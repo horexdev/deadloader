@@ -117,6 +117,9 @@ fn read_u32(r: &mut impl Read) -> Result<u32, VpkError> {
 fn parse_tree(tree: &[u8]) -> Result<Vec<Entry>, VpkError> {
     let mut c = Cursor { data: tree, pos: 0 };
     let mut entries = Vec::new();
+    // Each entry gets its own copy of its folder's name, so the paths can add up to far more than the tree's bytes.
+    // They get the same limit as the tree itself.
+    let mut path_bytes = 0usize;
     loop {
         let ext = c.cstr()?;
         if ext.is_empty() {
@@ -141,6 +144,10 @@ fn parse_tree(tree: &[u8]) -> Result<Vec<Entry>, VpkError> {
                     return Err(VpkError::Corrupt);
                 }
                 c.skip(usize::from(preload_len))?;
+                path_bytes = path_bytes.saturating_add(dir.len() + name.len() + ext.len() + 2);
+                if path_bytes > MAX_TREE_SIZE as usize {
+                    return Err(VpkError::TreeTooLarge);
+                }
                 entries.push(Entry {
                     path: join(dir, name, ext),
                     crc32,
@@ -235,6 +242,30 @@ mod tests {
     fn cstr(out: &mut Vec<u8>, s: &str) {
         out.extend_from_slice(s.as_bytes());
         out.push(0);
+    }
+
+    /// Every entry carries its folder's name, so a tree far below the size limit can ask for far more memory than
+    /// it holds: one folder name of a megabyte, named by a hundred small entries.
+    #[test]
+    fn a_tree_whose_paths_add_up_to_more_than_the_limit_is_refused() {
+        let mut tree = Vec::new();
+        cstr(&mut tree, "vmdl_c");
+        cstr(&mut tree, &"d".repeat(1 << 20));
+        for i in 0..100 {
+            cstr(&mut tree, &format!("n{i}"));
+            tree.extend_from_slice(&0u32.to_le_bytes());
+            tree.extend_from_slice(&0u16.to_le_bytes());
+            tree.extend_from_slice(&DIR_ARCHIVE.to_le_bytes());
+            tree.extend_from_slice(&0u32.to_le_bytes());
+            tree.extend_from_slice(&10u32.to_le_bytes());
+            tree.extend_from_slice(&ENTRY_TERMINATOR.to_le_bytes());
+        }
+        tree.extend_from_slice(&[0, 0, 0]);
+        assert!(tree.len() < 2 << 20, "a small file");
+        assert_eq!(
+            parse_tree(&tree).map(|e| e.len()),
+            Err(VpkError::TreeTooLarge)
+        );
     }
 
     /// Builds the tree the way Valve's tools do: grouped by extension, then by directory.
