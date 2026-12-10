@@ -64,6 +64,21 @@ impl Scan {
     }
 }
 
+/// `~dl-<transaction>-<number>.tmp`, lowercase: the only names an apply gives its temporary files. Such a file left
+/// behind is deleted without a question, so a file that merely starts with `~dl-` must not count.
+fn is_our_temporary_name(lower: &str) -> bool {
+    let Some(numbers) = lower
+        .strip_prefix("~dl-")
+        .and_then(|rest| rest.strip_suffix(".tmp"))
+    else {
+        return false;
+    };
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    numbers
+        .split_once('-')
+        .is_some_and(|(tx, n)| digits(tx) && digits(n))
+}
+
 pub fn scan(fs: &impl FileOps, addons: &Path, applied: &[AppliedFile]) -> io::Result<Scan> {
     let entries = match fs.list_dir(addons) {
         Ok(entries) => entries,
@@ -74,7 +89,7 @@ pub fn scan(fs: &impl FileOps, addons: &Path, applied: &[AppliedFile]) -> io::Re
     let mut seen_slots = Vec::new();
     for entry in entries {
         let lower = entry.name.to_ascii_lowercase();
-        if lower.starts_with("~dl-") && !entry.is_dir {
+        if is_our_temporary_name(&lower) && !entry.is_dir {
             result.leftovers.push(addons.join(&entry.name));
             continue;
         }
@@ -261,6 +276,32 @@ mod tests {
             ]
         );
         assert!(scan.foreign_slots().is_empty());
+    }
+
+    /// Leftovers are deleted without a question, so only names deadloader itself makes count: `~dl-<n>-<n>.tmp`.
+    #[test]
+    fn a_file_that_only_starts_like_ours_is_not_a_leftover() {
+        let fs = MemFs::default()
+            .with(&at("~dl-7-1.tmp"), b"ours")
+            .with(&at("~DL-12-3.TMP"), b"ours, as Windows may spell it")
+            .with(&at("~dl-notes.txt"), b"someone's notes")
+            .with(&at("~dl-7-1.tmp.bak"), b"someone's copy")
+            .with(&at("~dl-7.tmp"), b"not our pattern")
+            .with(&at("~dl--1.tmp"), b"not our pattern")
+            .with(&at("~dl-7-x.tmp"), b"not our pattern");
+        let scan = scan(&fs, Path::new(ADDONS), &[]).expect("scan");
+        let mut leftovers: Vec<String> = scan
+            .leftovers
+            .iter()
+            .map(|p| {
+                p.file_name()
+                    .expect("name")
+                    .to_string_lossy()
+                    .to_lowercase()
+            })
+            .collect();
+        leftovers.sort();
+        assert_eq!(leftovers, ["~dl-12-3.tmp", "~dl-7-1.tmp"]);
     }
 
     #[test]
