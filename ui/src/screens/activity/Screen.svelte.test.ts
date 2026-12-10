@@ -107,14 +107,14 @@ describe('the Activity screen', () => {
 
   it('says that no requests are made in local mode', async () => {
     const root = await open('activity-local');
-    expect(text(root)).toContain('Local mode — no requests are made');
+    expect(text(root)).toContain('Local mode. No requests are made');
     expect(one(root, '[role="tab"]').textContent).toContain('off');
     expect(all(root, '.act-row')).toHaveLength(0);
     // The filters stay, so a longer range can show requests made before local mode (185).
     expect(one<HTMLInputElement>(root, 'input[type="search"]').disabled).toBe(false);
     // F13: Enable catalog opens the wizard's network step.
     const { notice } = await import('../../lib/notice.svelte');
-    click(all<HTMLButtonElement>(root, 'button').find((b) => b.textContent?.includes('Enable catalog')) as HTMLElement);
+    click(all<HTMLButtonElement>(root, 'button').find((b) => b.textContent?.includes('Turn on the catalog')) as HTMLElement);
     expect(notice.current).toEqual({ mode: 'catalog' });
     notice.close();
   });
@@ -122,12 +122,12 @@ describe('the Activity screen', () => {
   it('keeps the requests made before local mode in view, under the local-mode banner (185)', async () => {
     const root = await open('activity-local-history');
     const banner = one(root, '.dl-banner');
-    expect(text(banner)).toContain('Local mode — no requests are made');
+    expect(text(banner)).toContain('Local mode. No requests are made');
     expect(text(banner)).toContain('made before local mode was turned on');
     expect(all(root, '.act-row').length).toBeGreaterThan(0);
     expect(one(root, '[role="tab"]').textContent).not.toContain('off');
     const { notice } = await import('../../lib/notice.svelte');
-    click(all<HTMLButtonElement>(banner, 'button').find((b) => b.textContent?.includes('Enable catalog')) as HTMLElement);
+    click(all<HTMLButtonElement>(banner, 'button').find((b) => b.textContent?.includes('Turn on the catalog')) as HTMLElement);
     expect(notice.current).toEqual({ mode: 'catalog' });
     notice.close();
     // Today's summary counts them too instead of saying there were none.
@@ -155,6 +155,6 @@ describe('the Activity screen', () => {
     const root = await open();
     click(all(root, 'button').find((b) => b.textContent?.includes('Open logs folder')) as HTMLElement);
     await settle();
-    expect(app.toasts.at(-1)).toMatchObject({ title: 'Logs folder opened in File Explorer.', text: expect.stringContaining('logs') });
+    expect(app.toasts.at(-1)).toMatchObject({ title: 'Logs folder opened in Explorer', text: expect.stringContaining('logs') });
   });
 });

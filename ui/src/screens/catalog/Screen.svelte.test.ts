@@ -119,7 +119,7 @@ describe('the catalog (S2)', () => {
     expect(target.textContent).toContain('The catalog is off (local mode)');
     expect(target.querySelector('input[type="search"]')).toBeNull();
     const before = location.hash;
-    r.click(button(target, 'Enable catalog'));
+    r.click(button(target, 'Turn on the catalog'));
     // F13: the wizard's network step over the window, not a detour through Settings.
     const { notice } = await import('../../lib/notice.svelte');
     expect(notice.current).toEqual({ mode: 'catalog' });
@@ -139,7 +139,7 @@ describe('the catalog (S2)', () => {
     const { target } = await open('#/catalog', 'catalog-rate-limited');
     const banner = target.querySelector('.dl-banner--warning');
     expect(banner?.textContent).toContain('GameBanana is busy.');
-    expect(banner?.textContent).toMatch(/retries automatically in 1[12] s/);
+    expect(banner?.textContent).toMatch(/tries again in 1[12] s/);
     expect(target.querySelectorAll('article.dl-card').length).toBeGreaterThan(0);
     r.click(button(target, 'Retry now'));
     await settle();
@@ -148,7 +148,7 @@ describe('the catalog (S2)', () => {
 
   it('shows saved pages while offline with the time they were saved (N7)', async () => {
     const { target } = await open('#/catalog', 'catalog-offline');
-    expect(target.querySelector('.dl-banner--neutral')?.textContent).toContain('Offline — showing the catalog saved');
+    expect(target.querySelector('.dl-banner--neutral')?.textContent).toContain('Offline. Showing the catalog saved');
     expect(target.querySelector<HTMLInputElement>('input[type="search"]')?.disabled).toBe(true);
     expect(target.querySelectorAll('article.dl-card').length).toBeGreaterThan(0);
   });
@@ -323,20 +323,20 @@ describe('the mod page (S3)', () => {
     const { target } = await open('#/catalog/mod/700000', 'modpage-removed');
     expect(target.textContent).toContain('This mod was removed from GameBanana');
     expect(target.textContent).toContain('stays in your library');
-    r.click(button(target, 'Show in library'));
+    r.click(button(target, 'Show in Library'));
     expect(location.hash).toBe('#/library/gb-700000');
   });
 
   it('shows a saved copy while offline, with installing unavailable', async () => {
     const { target } = await open('#/catalog/mod/700000', 'modpage-offline');
-    expect(target.querySelector('.dl-banner')?.textContent).toContain('Offline — showing the copy saved on');
+    expect(target.querySelector('.dl-banner')?.textContent).toContain('Offline. Showing the copy saved on');
     const install = button(target.querySelectorAll('.file')[2] as HTMLElement, 'Install');
     expect(install.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('says why a page that was never saved can’t be shown offline', async () => {
     const { target } = await open('#/catalog/mod/700003', 'modpage-offline');
-    expect(target.querySelector('[role="alert"]')?.textContent).toContain('Offline — this mod page wasn’t saved');
+    expect(target.querySelector('[role="alert"]')?.textContent).toContain('Offline. This mod page wasn’t saved');
   });
 
   it('goes back to the grid', async () => {

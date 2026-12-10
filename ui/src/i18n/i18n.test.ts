@@ -93,7 +93,7 @@ describe('choosing the language', () => {
 describe('t', () => {
   it('formats a value or an attribute', () => {
     expect(t('e15.todo')).toBe('Copy the link and open it yourself.');
-    expect(t('n2', { name: 'Haze V2' })).toBe('Haze V2 installed and enabled.');
+    expect(t('n2', { name: 'Haze V2' })).toBe('Haze V2 installed and enabled');
   });
 
   it('adds no bidi isolation marks around values (no right-to-left languages, decision 106)', () => {
@@ -111,7 +111,7 @@ describe('a message from the core', () => {
     expect(describeMessage({ id: 'E13', args: {} })).toEqual({
       what: 'Changes can’t be applied while Deadlock is running.',
       why: 'Windows locks the game’s files while it runs.',
-      todo: 'Close Deadlock; deadloader applies the changes right after.',
+      todo: 'Close Deadlock. deadloader applies the changes right after.',
       detail: null,
     });
   });
@@ -140,7 +140,7 @@ describe('a message from the core', () => {
 
   it('reads the HTTP status and the wait of a busy GameBanana', () => {
     const busy = describeMessage({ id: 'E5', args: { status: '429', retry_in_s: '12' } });
-    expect(busy.why).toContain('HTTP 429');
+    expect(busy.why).toBe('Too many requests in a short time.');
     expect(busy.todo).toContain('12 seconds');
     expect(describeMessage({ id: 'E5', args: { status: '503' } }).why).toMatch(/server reported an error/);
     expect(describeMessage({ id: 'E5', args: {} }).todo).toMatch(/in a moment/);
@@ -148,7 +148,7 @@ describe('a message from the core', () => {
 
   it('says why a download failed, in the words of the downloads crate', () => {
     expect(describeMessage({ id: 'E6', args: { reason: 'dns', host: 'files.gamebanana.com' } }).why).toMatch(
-      /couldn’t be found/,
+      /wasn’t found/,
     );
     const status = describeMessage({ id: 'E6', args: { reason: 'http_status', status: '404' } });
     expect(status.why).toContain('HTTP 404');
@@ -203,7 +203,7 @@ describe('a message from the core', () => {
       id: 'E9',
       args: { reason: 'too_large', limit, unpacked: String(3892 * MiB), entry: 'mina.vpk' },
     });
-    expect(measured.why).toBe(`It would unpack to 3.80${NBSP}GB; the limit is 2.00${NBSP}GB.`);
+    expect(measured.why).toBe(`It would unpack to 3.80${NBSP}GB. The limit is 2.00${NBSP}GB.`);
     // Headers that claim less than the limit are not believed: the limit was reached on real bytes.
     const lying = describeMessage({ id: 'E9', args: { reason: 'too_large', limit, unpacked: String(10 * MiB) } });
     expect(lying.why).toBe(`It unpacks to more than 2.00${NBSP}GB.`);
@@ -254,7 +254,7 @@ describe('messages that used to mislead', () => {
     expect(steam.what).toBe('Steam didn’t open.');
     expect(steam.todo).toBe('Open Steam yourself and continue there.');
     expect(describeMessage({ id: 'E2', args: {} }).what).toBe('Deadlock wasn’t found.');
-    expect(describeMessage({ id: 'E2', args: {} }).todo).toBe('Choose the game folder manually.');
+    expect(describeMessage({ id: 'E2', args: {} }).todo).toBe('Choose the game folder yourself.');
   });
 
   it('does not send the user to a Repair action that does not exist', () => {
@@ -282,8 +282,8 @@ describe('every message of the core with only the arguments it must have', () =>
 describe('notifications', () => {
   it('have the same shape, with an optional "why"', () => {
     expect(describeMessage({ id: 'N4', args: {} })).toEqual({
-      what: 'Deadlock is running.',
-      why: 'Changes will be applied automatically when you close the game.',
+      what: 'Deadlock is running',
+      why: 'Your changes are applied when you close the game.',
       todo: null,
       detail: null,
     });
@@ -293,14 +293,14 @@ describe('notifications', () => {
   it('say when the saved catalog is from', () => {
     const now = new Date(2026, 9, 15, 16, 0);
     const today = describeMessage({ id: 'N7', args: { saved: new Date(2026, 9, 15, 14, 20) } }, now);
-    expect(today.what).toBe(`Offline — showing the catalog saved at ${formatTime(new Date(2026, 9, 15, 14, 20))}.`);
+    expect(today.what).toBe(`Offline. Showing the catalog saved at ${formatTime(new Date(2026, 9, 15, 14, 20))}`);
     const before = describeMessage({ id: 'N7', args: { saved: new Date(2026, 9, 12, 9, 0) } }, now);
-    expect(before.what).toBe(`Offline — showing the catalog saved on ${formatDate(new Date(2026, 9, 12), now)}.`);
+    expect(before.what).toBe(`Offline. Showing the catalog saved on ${formatDate(new Date(2026, 9, 12), now)}`);
   });
 
   it('use plural forms', () => {
-    expect(describeMessage({ id: 'N3', args: { count: 1 } }).what).toBe('1 mod update available.');
-    expect(describeMessage({ id: 'N3', args: { count: '3' } }).what).toBe('3 mod updates available.');
+    expect(describeMessage({ id: 'N3', args: { count: 1 } }).what).toBe('1 mod update available');
+    expect(describeMessage({ id: 'N3', args: { count: '3' } }).what).toBe('3 mod updates available');
   });
 });
 

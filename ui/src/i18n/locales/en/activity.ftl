@@ -2,16 +2,16 @@
 activity-title = Activity
 activity-sub =
     { $days ->
-        [one] Everything deadloader did on this PC: network requests, file changes and app events. Logs stay on this PC for 1 day.
-       *[other] Everything deadloader did on this PC: network requests, file changes and app events. Logs stay on this PC for { $days } days.
+        [one] Network requests, file changes and app events of deadloader. Logs are kept on your PC for 1 day.
+       *[other] Network requests, file changes and app events of deadloader. Logs are kept on your PC for { $days } days.
     }
 activity-open-logs = Open logs folder
-activity-logs-opened = Logs folder opened in File Explorer.
+activity-logs-opened = Logs folder opened in Explorer
 
 ## Summary
 activity-summary = Today at a glance
 activity-net-today = Network today
-activity-hosts-label = Hosts contacted today — select one to filter
+activity-hosts-label = Hosts contacted today. Select one to filter
 activity-hosts-contacted =
     { $count ->
         [one] 1 host contacted
@@ -19,10 +19,10 @@ activity-hosts-contacted =
     }
 activity-host-title =
     { $count ->
-        [one] 1 request · { $source } — select to filter
-       *[other] { $count } requests · { $source } — select to filter
+        [one] 1 request · { $source }. Select to filter
+       *[other] { $count } requests · { $source }. Select to filter
     }
-activity-net-none-local = none — local mode
+activity-net-none-local = none (local mode)
 activity-net-none-yet = none yet
 activity-nothing-else = Nothing else.
 activity-blocked-lead =
@@ -37,8 +37,8 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] 1 request blocked, never contacted.
-       *[other] { $count } requests blocked, never contacted.
+        [one] 1 request blocked, host not contacted.
+       *[other] { $count } requests blocked, hosts not contacted.
     }
 activity-show-entry = Show entry
 activity-game-today = Game folder today
@@ -74,7 +74,7 @@ activity-game-gameinfo =
     }
 activity-no-requests-today = No requests today.
 activity-no-requests-yet = No requests yet.
-activity-local-short = The catalog is off, so deadloader doesn’t connect to anything.
+activity-local-short = The catalog is off and deadloader doesn’t go online.
 activity-never-contacted = deadloader hasn’t contacted any host since it was installed.
 
 ## Tabs, filters and search
@@ -151,10 +151,10 @@ activity-src-github = GitHub
 activity-src-user = User-added
 activity-src-user-image = Image host
 activity-src-blocked = Not allowed
-activity-src-long-builtin = Built-in — GameBanana, part of deadloader
-activity-src-long-github = GitHub — deadloader’s own update check, on in Settings
-activity-src-long-user = User-added — you added it in Settings → Advanced
-activity-src-long-user-image = Allowed image host — you allowed it when loading a description image
+activity-src-long-builtin = Built-in: GameBanana, part of deadloader
+activity-src-long-github = GitHub: deadloader’s update check, turned on in Settings
+activity-src-long-user = User-added: you added it in Settings → Advanced
+activity-src-long-user-image = Allowed image host: you allowed it when loading a description image
 activity-src-long-blocked = Not on the list of allowed hosts
 activity-by-auto = Auto
 activity-by-user = You
@@ -170,7 +170,7 @@ activity-lv-info = Info
 activity-lv-warn = Warning
 activity-lv-error = Error
 activity-st-blocked = Blocked
-activity-st-blocked-long = Blocked — not contacted
+activity-st-blocked-long = Blocked, not contacted
 activity-st-failed = Failed
 activity-redirects =
     { $count ->
@@ -194,12 +194,12 @@ activity-seconds = { $s } s
 activity-no-match = No entries match
 activity-no-match-text = Try another time range or clear the filters and search.
 activity-empty-title = Nothing yet
-activity-empty-text = deadloader writes every network request, every file change in the game folder and every app event here as it happens. Nothing has happened yet.
-activity-local-title = Local mode — no requests are made
-activity-local-why = The catalog is off, so deadloader doesn’t connect to anything — not to GameBanana, not anywhere else. File changes and app events are still logged in the other tabs.
-activity-local-do = Turn the catalog on in Settings to browse GameBanana. Every request will then show up here.
+activity-empty-text = Network requests, changes in the game folder and app events show up here as they happen.
+activity-local-title = Local mode. No requests are made
+activity-local-why = The catalog is off and deadloader doesn’t go online. File changes and app events are still logged in the other tabs.
+activity-local-do = Turn on the catalog in Settings to browse GameBanana. Every request then shows up here.
 activity-local-history = The requests below were made before local mode was turned on.
-activity-enable-catalog = Enable catalog
+activity-enable-catalog = Turn on the catalog
 
 ## Entry details
 activity-details = Log entry details
@@ -238,8 +238,8 @@ activity-d-change = Part of change
 activity-change-apply = Profile “{ $profile }” applied
 activity-change-rollback = Rollback
 activity-change-profile-removed = Profile “{ $profile }” deleted, its mods left the game
-activity-change-take-foreign = { $file } taken under management
-activity-change-gameinfo-fixed = Our lines added to gameinfo.gi
+activity-change-take-foreign = { $file } added to the library
+activity-change-gameinfo-fixed = deadloader’s lines added to gameinfo.gi
 activity-change-recovered = Interrupted change finished at start
 activity-d-sha256 = SHA-256
 activity-d-level = Level
@@ -247,6 +247,6 @@ activity-d-message = Message
 activity-d-fields = Details
 activity-status-after =
     { $count ->
-        [one] { $status } — after 1 redirect
-       *[other] { $status } — after { $count } redirects
+        [one] { $status } after 1 redirect
+       *[other] { $status } after { $count } redirects
     }

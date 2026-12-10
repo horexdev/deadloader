@@ -82,7 +82,7 @@ describe('the Profiles screen (S5)', () => {
     expect(commands()).toContain('select_profile');
     expect(commands()).not.toContain('apply');
     const banner = one(target, '.pending');
-    expect(plain(banner.textContent)).toContain('Profile “Evening” isn’t in the game yet.');
+    expect(plain(banner.textContent)).toContain('Profile “Evening” isn’t in the game yet');
     expect(plain(banner.textContent)).toContain('still has “Default”');
     const apply = all(banner, 'button').find((b) => b.textContent?.includes('Apply “Evening”'));
     click(apply as HTMLElement);
@@ -119,7 +119,7 @@ describe('the Profiles screen (S5)', () => {
   it('exports a profile, says where the file went and shows it in its folder', async () => {
     const { app, target } = await start();
     click(menuItem(target, 'Evening', 'Export as file…'));
-    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Profile “Evening” exported.'));
+    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Profile “Evening” exported'));
     expect(calls.find((c) => c.command === 'export_profile_dialog')?.args).toMatchObject({ name: 'Evening' });
     const toast = app.toasts.at(-1);
     expect(toast?.text).toBe('Saved as');
@@ -146,7 +146,7 @@ describe('the Profiles screen (S5)', () => {
     await vi.waitFor(() => expect(commands()).toContain('delete_profile'));
     expect(commands()).toContain('export_profile');
     const toast = app.toasts.at(-1);
-    expect(toast?.title).toBe('Profile “Ranked” deleted.');
+    expect(toast?.title).toBe('Profile “Ranked” deleted');
     expect(toast?.action?.label).toBe('Undo');
   });
 
@@ -207,9 +207,9 @@ describe('the Profiles screen (S5)', () => {
 
   it('moves a profile to another game installation', async () => {
     const { target } = await start();
-    click(menuItem(target, 'Evening', 'Change game installation…'));
+    click(menuItem(target, 'Evening', 'Change game folder…'));
     const dialog = one(document.body, '.dl-dialog');
-    expect(one(dialog, '.dl-dialog__title').textContent).toBe('Game installation for “Evening”');
+    expect(one(dialog, '.dl-dialog__title').textContent).toBe('Game folder for “Evening”');
     const options = all<HTMLInputElement>(dialog, 'input[type="radio"]');
     expect(options).toHaveLength(2);
     click(options[1] as HTMLElement);
@@ -232,14 +232,14 @@ describe('the Profiles screen (S5)', () => {
     const dialog = one(document.body, '.dl-dialog');
     expect(one(dialog, '.dl-dialog__title').textContent).toBe('3 mods from “Max ranked” aren’t in your library');
     expect(all(dialog, '.pf-miss')).toHaveLength(3);
-    expect(plain(dialog.textContent)).toContain('lists 8 mods. 5 are already in your library; these 3 aren’t:');
+    expect(plain(dialog.textContent)).toContain('lists 8 mods. 5 are already in your library. These 3 aren’t:');
     const download = one(dialog, '.dl-dialog__foot .dl-btn--primary');
     expect(plain(download.textContent)).toBe('Download missing (2)');
     click(download);
     await vi.waitFor(() => expect(commands()).toContain('profile_download_missing'));
     const mods = calls.find((c) => c.command === 'profile_download_missing')?.args.mods as unknown[];
     expect(mods).toHaveLength(2);
-    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Profile “Max ranked” imported — 2 mods are downloading.'));
+    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Profile “Max ranked” imported. 2 mods are downloading'));
   });
 
   it('cancelling D9 undoes the import', async () => {

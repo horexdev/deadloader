@@ -82,7 +82,7 @@ describe('the first-run wizard', () => {
     expect(text()).toContain('Choose one of the two options.');
     click(one(document.body, 'input[value="local"]'));
     click(button('Next'));
-    expect(text()).toContain('You chose local mode, so deadloader sends nothing at all.');
+    expect(text()).toContain('You chose local mode, so deadloader doesn’t go online.');
     click(button('Next'));
     // 157: no update check in local mode.
     expect(one<HTMLInputElement>(document.body, 'input[role="switch"]').disabled).toBe(true);
@@ -102,7 +102,7 @@ describe('the first-run wizard', () => {
     await start('wizard');
     const ondone = vi.fn();
     render(Wizard, { app, mode: { kind: 'first' }, ondone });
-    await walkTo('Updates of deadloader');
+    await walkTo('deadloader updates');
     const updates = one<HTMLInputElement>(document.body, 'input[role="switch"]');
     expect(updates.disabled).toBe(false);
     expect(one(document.body, '#wz-upd-state').textContent).toBe('Off (default)');
@@ -159,9 +159,9 @@ describe('the first-run wizard', () => {
     click(button('Open folder'));
     await settle();
     expect(text()).toContain('Opened in Explorer');
-    expect(text()).toContain('Mods will be copied, not linked');
-    expect(text()).toContain('deadloader is on C: and the game is on E:');
-    expect(text()).toContain('3 files from another source');
+    expect(text()).toContain('Mods will be copied');
+    expect(text()).toContain('deadloader is on C: and Deadlock is on E:');
+    expect(text()).toContain('3 other files in the mod folder');
     click(button('Show files'));
     expect(all(document.body, '.wz-row__more li').map((li) => li.firstElementChild?.textContent)).toEqual([
       'pak01_dir.vpk',
@@ -170,7 +170,7 @@ describe('the first-run wizard', () => {
     ]);
     expect(text()).toContain('Changed by another program');
     click(button('What is this?'));
-    expect(text()).toContain('verifying the game files in Steam');
+    expect(text()).toContain('Verifying the game files in Steam');
     click(button('Browse…'));
     await settle();
     expect(text()).toContain('Deadlock found');

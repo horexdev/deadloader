@@ -199,7 +199,7 @@
   {/each}
   <div class="st-item">
     <Button icon={FolderPlus} label={t('settings-add-manual')} onclick={() => void addManually()} />
-    <span class="st-meta">{t('settings-add-manual-hint')}</span>
+    <span class="st-meta"><Text value={t('settings-add-manual-hint')} /></span>
   </div>
 </Group>
 
