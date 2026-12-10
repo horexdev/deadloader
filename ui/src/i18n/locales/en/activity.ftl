@@ -2,8 +2,8 @@
 activity-title = Activity
 activity-sub =
     { $days ->
-        [one] Network requests, file changes and app events of deadloader. Logs are kept on your PC for 1 day.
-       *[other] Network requests, file changes and app events of deadloader. Logs are kept on your PC for { $days } days.
+        [one] deadloader’s network requests, file changes and app events. Logs are kept on your PC for 1 day.
+       *[other] deadloader’s network requests, file changes and app events. Logs are kept on your PC for { $days } days.
     }
 activity-open-logs = Open logs folder
 activity-logs-opened = Logs folder opened in Explorer

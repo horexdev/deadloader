@@ -164,7 +164,7 @@ e10 = No mod files in this archive.
         }
     .todo = Try another file of this mod. deadloader installs only .vpk mod files.
 e11 = Can’t unpack RAR archives on this PC.
-    .why = Windows’ built-in tool can’t read this RAR, and 7-Zip or WinRAR wasn’t found.
+    .why = Windows’ built-in tool can’t read this RAR, and neither 7-Zip nor WinRAR was found.
     .todo = Install 7-Zip (it’s free) and try again. The downloaded file is kept.
 e12 = Not enough disk space.
     .why =

@@ -22,8 +22,8 @@ library-applied-sub =
     }
 library-undoing-sub =
     { $count ->
-        [one] You undid the change applied at { $time }, and Deadlock is running again. The undo is applied when you close the game.
-       *[other] You undid the { $count } changes applied at { $time }, and Deadlock is running again. The undo is applied when you close the game.
+        [one] You undid the change applied at { $time }, and Deadlock is running again. The change is undone when you close the game.
+       *[other] You undid the { $count } changes applied at { $time }, and Deadlock is running again. The changes are undone when you close the game.
     }
 library-group-enable = Enable · { $count }
 library-group-disable = Disable · { $count }
