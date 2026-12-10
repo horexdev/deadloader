@@ -59,7 +59,7 @@
   <img src={icon} alt="" width="48" height="48" class="st-about-icon" />
   <div class="st-about-name">
     <div class="st-about-title">
-      deadloader <span class="st-about-version">{t('settings-version', { version: about?.version ?? '' })}</span>
+      <span class="dl-brand">deadloader</span> <span class="st-about-version">{t('settings-version', { version: about?.version ?? '' })}</span>
     </div>
     <div class="st-meta st-head-row">
       {#if about?.commit}
