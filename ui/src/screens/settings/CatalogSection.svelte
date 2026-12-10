@@ -243,21 +243,6 @@
     {/each}
   </div>
   <Row
-    label={t('settings-gif')}
-    help={t('settings-gif-help')}
-    changed={data.catalog.gif_autoplay !== DEFAULTS.gif}
-    defaultText={t('settings-off')}
-    onrestore={() => void saveSettings(app, (s) => (s.catalog.gif_autoplay = DEFAULTS.gif))}
-  >
-    {#snippet control()}
-      <Toggle
-        ariaLabel={t('settings-gif')}
-        checked={data.catalog.gif_autoplay}
-        onchange={(on) => void saveSettings(app, (s) => (s.catalog.gif_autoplay = on))}
-      />
-    {/snippet}
-  </Row>
-  <Row
     label={t('settings-links')}
     help={t('settings-links-help')}
     changed={data.catalog.external_links !== DEFAULTS.links}

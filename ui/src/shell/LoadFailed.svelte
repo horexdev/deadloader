@@ -23,6 +23,6 @@
 <EmptyState icon={TriangleAlert} title={text.what} text={[text.why, text.todo].filter(Boolean).join(' ')} error level={2}>
   {#snippet actions()}
     <Button variant="primary" icon={RefreshCw} label={t('action-retry')} onclick={onretry} />
-    <Button variant="ghost" label={t('errors-details')} onclick={() => app.fail(error)} />
+    <Button variant="ghost" label={t('errors-details')} onclick={() => app.showError(error)} />
   {/snippet}
 </EmptyState>

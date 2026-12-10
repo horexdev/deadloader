@@ -600,11 +600,15 @@ impl Session {
                 listed.broken.into_iter().map(|(name, _)| name).collect(),
             ));
         }
-        let selected = settings
-            .ui
-            .last_selected_profile
-            .clone()
-            .filter(|name| listed.profiles.iter().any(|p| &p.name == name))
+        // "Profile at start" names one profile for every start; it is selected, never applied by itself.
+        let at_start = match &settings.general.startup_profile {
+            settings::StartupProfile::Named(name) => Some(name.clone()),
+            settings::StartupProfile::LastSelected => None,
+        };
+        let exists = |name: &String| listed.profiles.iter().any(|p| &p.name == name);
+        let selected = at_start
+            .filter(exists)
+            .or_else(|| settings.ui.last_selected_profile.clone().filter(exists))
             .or_else(|| {
                 listed
                     .profiles
@@ -1354,6 +1358,14 @@ impl Session {
         self.reload_profiles()?;
         if self.selected.to_lowercase() == old.to_lowercase() {
             self.select_profile(new)?;
+        }
+        // "Profile at start" keeps pointing at the same profile under its new name.
+        if let settings::StartupProfile::Named(name) = &self.settings.general.startup_profile
+            && name.to_lowercase() == old.to_lowercase()
+        {
+            let mut settings = self.settings.clone();
+            settings.general.startup_profile = settings::StartupProfile::Named(new.to_owned());
+            self.update_settings(settings)?;
         }
         Ok(())
     }
@@ -3356,6 +3368,59 @@ mod tests {
             Err(SessionError::Profile(ProfileError::LastProfile))
         ));
         assert_eq!(open(&f).selected_profile(), "Main");
+    }
+
+    #[test]
+    fn the_start_selects_the_profile_named_in_the_settings_without_applying_it() {
+        let f = Fixture::new("startup-profile");
+        let mut s = open(&f);
+        s.create_profile("Evening").expect("created");
+        s.create_profile("Ranked").expect("created");
+        let mut settings = s.settings().clone();
+        settings.general.startup_profile =
+            crate::settings::StartupProfile::Named("Ranked".to_owned());
+        s.update_settings(settings).expect("saved");
+        s.select_profile("Evening").expect("selected");
+
+        let reopened = open(&f);
+        assert_eq!(reopened.selected_profile(), "Ranked");
+        assert_eq!(
+            reopened.library().applied_profile,
+            s.library().applied_profile,
+            "what is in the game stays as it was"
+        );
+    }
+
+    #[test]
+    fn the_startup_profile_follows_a_rename() {
+        let f = Fixture::new("startup-renamed");
+        let mut s = open(&f);
+        s.create_profile("Evening").expect("created");
+        s.create_profile("Ranked").expect("created");
+        let mut settings = s.settings().clone();
+        settings.general.startup_profile =
+            crate::settings::StartupProfile::Named("Ranked".to_owned());
+        s.update_settings(settings).expect("saved");
+        s.select_profile("Evening").expect("selected");
+        s.rename_profile("Ranked", "Scrims").expect("renamed");
+
+        assert_eq!(open(&f).selected_profile(), "Scrims");
+    }
+
+    #[test]
+    fn a_startup_profile_that_is_gone_falls_back_to_the_last_selected_one() {
+        let f = Fixture::new("startup-gone");
+        let mut s = open(&f);
+        s.create_profile("Evening").expect("created");
+        s.create_profile("Ranked").expect("created");
+        let mut settings = s.settings().clone();
+        settings.general.startup_profile =
+            crate::settings::StartupProfile::Named("Ranked".to_owned());
+        s.update_settings(settings).expect("saved");
+        s.select_profile("Evening").expect("selected");
+        s.delete_profile("Ranked").expect("deleted");
+
+        assert_eq!(open(&f).selected_profile(), "Evening");
     }
 
     #[test]

@@ -38,12 +38,25 @@ async function open(section: string, scenario?: string): Promise<HTMLElement> {
 }
 
 describe('the Settings screen', () => {
+  it('offers no control for what deadloader does not do: GIF autoplay, downloading updates ahead', async () => {
+    const catalog = await open('catalog');
+    expect(catalog.textContent).not.toContain('GIF');
+    const library = await open('library');
+    expect(library.textContent).toContain('Check for mod updates');
+    expect(library.textContent).not.toContain('Download updates automatically');
+  });
+
   it('says why the settings could not be read and offers to try again, instead of an empty section', async () => {
     const target = await open('general');
     app.settings = null;
     app.settingsError = { id: 'E23', args: { reason: 'damaged', file: 'settings.json' } };
     await settle();
     expect(target.textContent).toContain('settings.json');
+    all<HTMLButtonElement>(target, 'button')
+      .find((b) => b.textContent?.trim() === 'Details')
+      ?.click();
+    expect(app.error?.message.id, 'Details opens the dialog at once').toBe('E23');
+    app.error = null;
     all<HTMLButtonElement>(target, 'button')
       .find((b) => b.textContent?.trim() === 'Retry')
       ?.click();

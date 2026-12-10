@@ -444,6 +444,21 @@ export class AppState {
       case 'settings_unreadable':
         this.fail(notice.message);
         break;
+      case 'app_update': {
+        const url = notice.url;
+        this.toast({
+          kind: 'info',
+          title: describe({ id: 'N9', args: { version: notice.version } }).what,
+          // Said once per start, so it stays until the user closes it.
+          duration: null,
+          // Loaded on the click: `links` needs this module, which is still loading when it is read.
+          action: {
+            label: t('action-open-release-page'),
+            onclick: () => void import('./links').then((links) => links.openLink(url)),
+          },
+        });
+        break;
+      }
     }
   }
 
