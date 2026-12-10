@@ -61,9 +61,21 @@ e1 = deadloader ne peut pas enregistrer ses données.
             [in_use] Fermez les autres programmes et réessayez.
            *[other] Déplacez deadloader dans un dossier où vous pouvez écrire, par exemple D:\Games\deadloader.
         }
-e2 = Deadlock est introuvable.
-    .why = Steam ou le jeu n’est pas installé, ou le dossier du jeu a été déplacé.
-    .todo = Choisissez le dossier du jeu manuellement.
+e2 =
+    { $reason ->
+        [steam] Steam ne s’est pas ouvert.
+       *[other] Deadlock est introuvable.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam n’est pas installé, ou Windows ne sait pas ouvrir les liens Steam.
+           *[other] Steam ou le jeu n’est pas installé, ou le dossier du jeu a été déplacé.
+        }
+    .todo =
+        { $reason ->
+            [steam] Ouvrez Steam vous-même et continuez là-bas.
+           *[other] Choisissez le dossier du jeu manuellement.
+        }
 e3 = Un fichier du jeu a été modifié par un autre programme.
     .why = gameinfo.gi ne ressemble pas à l’original — souvent, c’est Deadlock Mod Manager qui l’a modifié. deadloader n’écrase pas les modifications des autres.
     .todo = Faites vérifier l’intégrité des fichiers du jeu par Steam ; deadloader ajoutera ensuite ses lignes.
@@ -166,7 +178,7 @@ e13 = Impossible d’appliquer les modifications tant que Deadlock est en cours 
     .todo = Fermez Deadlock ; deadloader appliquera les modifications juste après.
 e14 = Un fichier de mod est manquant ou endommagé dans la bibliothèque.
     .why = Il a été modifié ou supprimé en dehors de deadloader.
-    .todo = Réparez le mod pour retélécharger le fichier, ou supprimez le mod.
+    .todo = Supprimez le mod et installez-le de nouveau.
 e15 = Impossible d’ouvrir le lien.
     .why = Aucun navigateur par défaut n’est défini dans Windows.
     .todo = Copiez le lien et ouvrez-le vous-même.
@@ -241,7 +253,7 @@ e23 = deadloader ne peut pas lire son fichier { $file }.
            *[other] Restaurez le fichier à partir d’une sauvegarde, ou mettez à jour deadloader.
         }
 e24 = Le fichier n’est plus sur GameBanana.
-    .why = L’auteur l’a supprimé ou remplacé (HTTP { $status }).
+    .why = L’auteur l’a supprimé ou remplacé.
     .todo = Ouvrez la page du mod pour choisir un autre fichier, ou recherchez des mises à jour du mod.
 e25 = GameBanana a refusé la requête.
     .why = Le serveur a répondu avec le code { $status }. C’est généralement temporaire.

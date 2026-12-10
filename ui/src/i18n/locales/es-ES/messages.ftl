@@ -61,9 +61,21 @@ e1 = deadloader no puede guardar sus datos.
             [in_use] Cierra los demás programas y vuelve a intentarlo.
            *[other] Mueve deadloader a una carpeta en la que puedas escribir, por ejemplo D:\Games\deadloader.
         }
-e2 = No se ha encontrado Deadlock.
-    .why = Steam o el juego no están instalados, o la carpeta del juego se ha movido.
-    .todo = Elige la carpeta del juego manualmente.
+e2 =
+    { $reason ->
+        [steam] Steam no se ha abierto.
+       *[other] No se ha encontrado Deadlock.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam no está instalado o Windows no sabe cómo abrir los enlaces de Steam.
+           *[other] Steam o el juego no están instalados, o la carpeta del juego se ha movido.
+        }
+    .todo =
+        { $reason ->
+            [steam] Abre Steam por tu cuenta y continúa allí.
+           *[other] Elige la carpeta del juego manualmente.
+        }
 e3 = Otro programa ha modificado un archivo del juego.
     .why = gameinfo.gi no parece el original; a menudo lo modifica Deadlock Mod Manager. deadloader no sobrescribe los cambios de otros.
     .todo = Verifica la integridad de los archivos del juego en Steam; después, deadloader añadirá sus líneas.
@@ -166,7 +178,7 @@ e13 = No se pueden aplicar los cambios mientras Deadlock se está ejecutando.
     .todo = Cierra Deadlock; deadloader aplicará los cambios justo después.
 e14 = Falta un archivo de mod en la biblioteca o está dañado.
     .why = Se ha modificado o eliminado fuera de deadloader.
-    .todo = Repara el mod para volver a descargar el archivo, o quita el mod.
+    .todo = Elimina el mod e instálalo de nuevo.
 e15 = No se ha podido abrir el enlace.
     .why = No hay ningún navegador predeterminado configurado en Windows.
     .todo = Copia el enlace y ábrelo tú mismo.
@@ -241,7 +253,7 @@ e23 = deadloader no puede leer su archivo { $file }.
            *[other] Restaura el archivo desde una copia de seguridad o actualiza deadloader.
         }
 e24 = El archivo ya no está en GameBanana.
-    .why = El autor lo ha eliminado o sustituido (HTTP { $status }).
+    .why = El autor lo ha eliminado o sustituido.
     .todo = Abre la página del mod para elegir otro archivo, o busca actualizaciones del mod.
 e25 = GameBanana ha rechazado la solicitud.
     .why = El servidor ha respondido con el código { $status }. Suele ser algo temporal.

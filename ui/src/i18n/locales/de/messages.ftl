@@ -61,9 +61,21 @@ e1 = deadloader kann seine Daten nicht speichern.
             [in_use] Schließe andere Programme und versuche es erneut.
            *[other] Verschiebe deadloader in einen Ordner, in den du schreiben darfst, z. B. D:\Games\deadloader.
         }
-e2 = Deadlock wurde nicht gefunden.
-    .why = Steam oder das Spiel ist nicht installiert, oder der Spielordner wurde verschoben.
-    .todo = Wähle den Spielordner manuell aus.
+e2 =
+    { $reason ->
+        [steam] Steam wurde nicht geöffnet.
+       *[other] Deadlock wurde nicht gefunden.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam ist nicht installiert, oder Windows weiß nicht, wie Steam-Links geöffnet werden.
+           *[other] Steam oder das Spiel ist nicht installiert, oder der Spielordner wurde verschoben.
+        }
+    .todo =
+        { $reason ->
+            [steam] Öffne Steam selbst und mach dort weiter.
+           *[other] Wähle den Spielordner manuell aus.
+        }
 e3 = Eine Spieldatei wurde von einem anderen Programm geändert.
     .why = gameinfo.gi sieht nicht wie das Original aus — oft war das Deadlock Mod Manager. deadloader überschreibt keine fremden Änderungen.
     .todo = Lass Steam die Spieldateien auf Fehler überprüfen; danach ergänzt deadloader seine Zeilen.
@@ -166,7 +178,7 @@ e13 = Änderungen können nicht übernommen werden, solange Deadlock läuft.
     .todo = Schließe Deadlock; deadloader übernimmt die Änderungen direkt danach.
 e14 = Eine Mod-Datei in der Bibliothek fehlt oder ist beschädigt.
     .why = Sie wurde außerhalb von deadloader geändert oder gelöscht.
-    .todo = Repariere den Mod, um die Datei erneut herunterzuladen, oder entferne den Mod.
+    .todo = Lösche den Mod und installiere ihn erneut.
 e15 = Der Link konnte nicht geöffnet werden.
     .why = In Windows ist kein Standardbrowser festgelegt.
     .todo = Kopiere den Link und öffne ihn selbst.
@@ -241,7 +253,7 @@ e23 = deadloader kann seine Datei { $file } nicht lesen.
            *[other] Stelle die Datei aus einer Sicherung wieder her oder aktualisiere deadloader.
         }
 e24 = Die Datei ist nicht mehr auf GameBanana.
-    .why = Der Autor hat sie entfernt oder ersetzt (HTTP { $status }).
+    .why = Der Autor hat sie entfernt oder ersetzt.
     .todo = Öffne die Mod-Seite und wähle eine andere Datei, oder suche nach Updates für die Mod.
 e25 = GameBanana hat die Anfrage abgelehnt.
     .why = Der Server hat mit Code { $status } geantwortet. Das ist meist nur vorübergehend.

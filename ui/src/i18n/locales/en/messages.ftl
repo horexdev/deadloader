@@ -61,9 +61,21 @@ e1 = deadloader can’t save its data.
             [in_use] Close other programs and try again.
            *[other] Move deadloader to a folder you can write to, for example D:\Games\deadloader.
         }
-e2 = Deadlock wasn’t found.
-    .why = Steam or the game isn’t installed, or the game folder was moved.
-    .todo = Choose the game folder manually.
+e2 =
+    { $reason ->
+        [steam] Steam didn’t open.
+       *[other] Deadlock wasn’t found.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam isn’t installed, or Windows doesn’t know how to open Steam links.
+           *[other] Steam or the game isn’t installed, or the game folder was moved.
+        }
+    .todo =
+        { $reason ->
+            [steam] Open Steam yourself and continue there.
+           *[other] Choose the game folder manually.
+        }
 e3 = A game file was changed by another program.
     .why = gameinfo.gi doesn’t look like the original — often Deadlock Mod Manager changed it. deadloader won’t overwrite someone else’s changes.
     .todo = Verify the game files in Steam; deadloader then adds its lines.
@@ -166,7 +178,7 @@ e13 = Changes can’t be applied while Deadlock is running.
     .todo = Close Deadlock; deadloader applies the changes right after.
 e14 = A mod file is missing or damaged in the library.
     .why = It was changed or deleted outside deadloader.
-    .todo = Repair the mod to download the file again, or remove the mod.
+    .todo = Delete the mod and install it again.
 e15 = Couldn’t open the link.
     .why = No default browser is set in Windows.
     .todo = Copy the link and open it yourself.
@@ -241,7 +253,7 @@ e23 = deadloader can’t read its file { $file }.
            *[other] Restore the file from a backup, or update deadloader.
         }
 e24 = The file is no longer on GameBanana.
-    .why = The author removed or replaced it (HTTP { $status }).
+    .why = The author removed or replaced it.
     .todo = Open the mod page to choose another file, or check the mod for updates.
 e25 = GameBanana refused the request.
     .why = The server answered with code { $status }. This is usually temporary.

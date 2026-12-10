@@ -119,11 +119,13 @@ pub struct MissingStarted {
 #[tauri::command]
 pub async fn profile_download_missing(
     slot: Slot<'_>,
+    backend: Shared<'_>,
     downloads: State<'_, Arc<deadloader_downloads::Downloads>>,
     mods: Vec<crate::downloads::MissingMod>,
 ) -> Reply<MissingStarted> {
     let downloads = Arc::clone(downloads.inner());
-    on_catalog(slot, move |c| {
+    let reporter = Arc::clone(backend.inner());
+    let reply = on_catalog(slot, move |c| {
         let catalog = c.wait()?;
         let (tasks, mut failed) = crate::downloads::tasks_for_missing(
             &mods,
@@ -158,5 +160,6 @@ pub async fn profile_download_missing(
             failed,
         })
     })
-    .await
+    .await;
+    reported(&reporter, reply)
 }

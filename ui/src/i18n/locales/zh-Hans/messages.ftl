@@ -41,9 +41,21 @@ e1 = deadloader 无法保存其数据。
             [in_use] 请关闭其他程序后重试。
            *[other] 请将 deadloader 移动到你有写入权限的文件夹，例如 D:\Games\deadloader。
         }
-e2 = 未找到 Deadlock。
-    .why = 未安装 Steam 或游戏，或者游戏文件夹已被移动。
-    .todo = 请手动选择游戏文件夹。
+e2 =
+    { $reason ->
+        [steam] Steam 没有打开。
+       *[other] 未找到 Deadlock。
+    }
+    .why =
+        { $reason ->
+            [steam] 未安装 Steam，或 Windows 不知道如何打开 Steam 链接。
+           *[other] 未安装 Steam 或游戏，或者游戏文件夹已被移动。
+        }
+    .todo =
+        { $reason ->
+            [steam] 请自行打开 Steam，并在那里继续。
+           *[other] 请手动选择游戏文件夹。
+        }
 e3 = 游戏文件已被其他程序修改。
     .why = gameinfo.gi 与原始文件不一致——通常是 Deadlock Mod Manager 修改的。deadloader 不会覆盖其他程序所做的更改。
     .todo = 请在 Steam 中验证游戏文件的完整性，之后 deadloader 会添加它的那几行。
@@ -138,7 +150,7 @@ e13 = Deadlock 正在运行，无法应用更改。
     .todo = 请关闭 Deadlock；deadloader 会在关闭后立即应用更改。
 e14 = 库中的某个模组文件丢失或已损坏。
     .why = 它在 deadloader 之外被修改或删除。
-    .todo = 请修复该模组以重新下载文件，或移除该模组。
+    .todo = 请删除该模组，然后重新安装。
 e15 = 无法打开链接。
     .why = Windows 中未设置默认浏览器。
     .todo = 请复制链接并自行打开。
@@ -209,7 +221,7 @@ e23 = deadloader 无法读取其文件 { $file }。
            *[other] 请从备份中恢复该文件，或更新 deadloader。
         }
 e24 = 该文件已不在 GameBanana 上。
-    .why = 作者已将其删除或替换（HTTP { $status }）。
+    .why = 作者已将其删除或替换。
     .todo = 请打开模组页面选择其他文件，或检查该模组是否有更新。
 e25 = GameBanana 拒绝了请求。
     .why = 服务器返回了代码 { $status }。这通常是暂时的。

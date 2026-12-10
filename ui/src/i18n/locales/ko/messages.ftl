@@ -41,9 +41,21 @@ e1 = deadloader가 데이터를 저장할 수 없습니다.
             [in_use] 다른 프로그램을 닫고 다시 시도하세요.
            *[other] deadloader를 쓰기 권한이 있는 폴더(예: D:\Games\deadloader)로 옮기세요.
         }
-e2 = Deadlock을 찾을 수 없습니다.
-    .why = Steam 또는 게임이 설치되어 있지 않거나 게임 폴더가 이동되었습니다.
-    .todo = 게임 폴더를 직접 선택하세요.
+e2 =
+    { $reason ->
+        [steam] Steam이 열리지 않았습니다.
+       *[other] Deadlock을 찾을 수 없습니다.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam이 설치되어 있지 않거나 Windows가 Steam 링크를 여는 방법을 모릅니다.
+           *[other] Steam 또는 게임이 설치되어 있지 않거나 게임 폴더가 이동되었습니다.
+        }
+    .todo =
+        { $reason ->
+            [steam] Steam을 직접 열고 거기서 계속하세요.
+           *[other] 게임 폴더를 직접 선택하세요.
+        }
 e3 = 다른 프로그램이 게임 파일을 변경했습니다.
     .why = gameinfo.gi가 원본과 다릅니다. 대개 Deadlock Mod Manager가 변경한 것입니다. deadloader는 다른 프로그램이 변경한 내용을 덮어쓰지 않습니다.
     .todo = Steam에서 게임 파일 무결성을 확인하세요. 그러면 deadloader가 자체 줄을 추가합니다.
@@ -138,7 +150,7 @@ e13 = Deadlock이 실행 중일 때는 변경 사항을 적용할 수 없습니�
     .todo = Deadlock을 종료하세요. 종료 직후 deadloader가 변경 사항을 적용합니다.
 e14 = 라이브러리의 모드 파일이 없거나 손상되었습니다.
     .why = deadloader 외부에서 변경되거나 삭제되었습니다.
-    .todo = 모드를 복구해 파일을 다시 다운로드하거나 모드를 제거하세요.
+    .todo = 모드를 삭제한 뒤 다시 설치하세요.
 e15 = 링크를 열 수 없습니다.
     .why = Windows에 기본 브라우저가 설정되어 있지 않습니다.
     .todo = 링크를 복사해 직접 여세요.
@@ -209,7 +221,7 @@ e23 = deadloader 자체 파일을 읽을 수 없습니다: { $file }
            *[other] 백업에서 파일을 복원하거나 deadloader를 업데이트하세요.
         }
 e24 = 이 파일은 더 이상 GameBanana에 없습니다.
-    .why = 작성자가 파일을 삭제하거나 교체했습니다(HTTP { $status }).
+    .why = 작성자가 파일을 삭제하거나 교체했습니다.
     .todo = 모드 페이지를 열어 다른 파일을 선택하거나 모드 업데이트가 있는지 확인하세요.
 e25 = GameBanana가 요청을 거부했습니다.
     .why = 서버 응답 코드: { $status }. 보통 일시적인 문제입니다.
