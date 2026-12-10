@@ -17,7 +17,7 @@ profiles-new = Nouveau profil
 profiles-selected = Sélectionné
 profiles-applied = Appliqué
 profiles-not-applied = Pas encore appliqué
-profiles-selected-title = Le profil que vous modifiez dans la bibliothèque et avec lequel vous jouez
+profiles-selected-title = Le profil que vous modifiez dans la Bibliothèque et avec lequel vous jouez
 profiles-pending-title = Appliquer ou Jouer le place dans le dossier du jeu
 profiles-applied-title = Ses fichiers sont actuellement dans le dossier du jeu sur { $drive }
 profiles-select = Sélectionner
@@ -26,7 +26,7 @@ profiles-more-of = Autres actions pour « { $name } »
 profiles-rename = Renommer
 profiles-duplicate = Dupliquer
 profiles-export = Exporter dans un fichier…
-profiles-change-installation = Changer l’installation du jeu…
+profiles-change-installation = Changer de dossier du jeu…
 profiles-delete = Supprimer
 profiles-delete-confirm = Supprimer…
 profiles-delete-last = deadloader a besoin d’au moins un profil.
@@ -47,26 +47,26 @@ profiles-applied-when = Appliqué { $when }
 profiles-last-applied = Appliqué pour la dernière fois { $when }
 profiles-never-applied = Jamais appliqué
 profiles-just-now = à l’instant
-profiles-preview-empty = Sélectionnez ce profil, puis activez des mods dans la bibliothèque.
-profiles-footnote = Un profil est une liste de mods activés avec leur ordre, leurs variantes et leurs versions. Le sélectionner ne télécharge ni ne supprime rien ; Appliquer ne modifie que les fichiers qui diffèrent.
+profiles-preview-empty = Sélectionnez ce profil, puis activez-y des mods dans la Bibliothèque.
+profiles-footnote = Un profil est une liste de mods activés avec leur ordre, leurs variantes et leurs versions. Le sélectionner ne télécharge ni ne supprime rien. Appliquer ne modifie que les fichiers qui diffèrent.
 profiles-copy-name = { $name } (copie)
 profiles-copy-name-n = { $name } (copie { $number })
 profiles-new-title = Nouveau profil
 profiles-start-with = Commencer avec
 profiles-empty = Vide
-profiles-empty-hint = Aucun mod activé — choisissez-les ensuite dans la bibliothèque.
+profiles-empty-hint = Aucun mod activé. Choisissez-les ensuite dans la Bibliothèque.
 profiles-copy-of = Copie de « { $name } »
-profiles-copy-hint = { $mods } — même ordre, mêmes variantes et versions.
-profiles-installation = Installation du jeu
+profiles-copy-hint = { $mods }, avec le même ordre, les mêmes variantes et les mêmes versions.
+profiles-installation = Dossier du jeu
 profiles-installation-hint = La même que pour « { $name } ». Vous pourrez la changer plus tard depuis le menu du profil.
-profiles-new-note = Créer un profil ne le sélectionne ni ne l’applique — le jeu ne change pas.
+profiles-new-note = Créer un profil ne le sélectionne ni ne l’applique. Le jeu ne change pas.
 profiles-create = Créer le profil
-profiles-pending-what = Le profil « { $name } » n’est pas encore dans le jeu.
-profiles-pending-why-other = Le dossier du jeu sur { $drive } contient encore « { $other } ». Appliquez-le maintenant ou appuyez sur Jouer — deadloader l’applique avant le lancement.
-profiles-pending-why-empty = Le dossier du jeu sur { $drive } ne contient actuellement aucun mod de deadloader. Appliquez-le maintenant ou appuyez sur Jouer — deadloader l’applique avant le lancement.
+profiles-pending-what = Le profil « { $name } » n’est pas encore dans le jeu
+profiles-pending-why-other = Le dossier du jeu sur { $drive } contient encore « { $other } ». Appliquez ce profil maintenant, ou appuyez sur Jouer pour l’appliquer et lancer le jeu.
+profiles-pending-why-empty = Le dossier du jeu sur { $drive } ne contient actuellement aucun mod de deadloader. Appliquez ce profil maintenant, ou appuyez sur Jouer pour l’appliquer et lancer le jeu.
 profiles-keep = Garder « { $name } »
 profiles-apply = Appliquer « { $name } »
-profiles-other-what = « { $name } » utilise une autre installation du jeu.
+profiles-other-what = « { $name } » utilise un autre dossier du jeu
 profiles-other-why = Appliquer et Jouer utilisent { $path }. Le jeu sur { $drive } garde « { $other } ».
 profiles-other-why-empty = Appliquer et Jouer utilisent { $path }. Le jeu sur { $drive } ne change pas.
 profiles-delete-title = Supprimer le profil « { $name } » ?
@@ -76,13 +76,13 @@ profiles-delete-applied =
        *[other] « { $name } » est actuellement dans le jeu. deadloader retirera ses { $count } mods du dossier du jeu :
     }
 profiles-delete-applied-empty = « { $name } » est actuellement dans le jeu mais n’a aucun mod : le dossier du jeu ne change pas.
-profiles-delete-stay = Les mods restent dans votre bibliothèque et dans les autres profils. Tant que vous n’y appliquez pas un autre profil, Deadlock démarre sans mods de deadloader.
+profiles-delete-stay = Les mods restent dans votre bibliothèque et vos autres profils. Deadlock démarre sans mods jusqu’à ce que vous appliquiez un autre profil à ce dossier du jeu.
 profiles-delete-next = « { $name } » devient le profil sélectionné. Il n’est appliqué que lorsque vous appuyez sur Appliquer ou Jouer.
 profiles-delete-undoable = Cette action est irréversible. Pour garder une copie, exportez d’abord le profil.
 profiles-export-first = Exporter d’abord
 profiles-delete-profile = Supprimer le profil
-profiles-installation-title = Installation du jeu pour « { $name } »
-profiles-installation-lead = Choisissez le dossier de Deadlock auquel ce profil est appliqué.
+profiles-installation-title = Dossier du jeu pour « { $name } »
+profiles-installation-lead = Choisissez le dossier du jeu auquel ce profil est appliqué.
 profiles-used-by =
     { $count ->
         [one] utilisée par { $count } profil
@@ -91,15 +91,15 @@ profiles-used-by =
 profiles-used-by-none = utilisée par aucun profil
 profiles-installation-applied = « { $name } » est actuellement dans le jeu sur { $drive }. Ses fichiers y restent jusqu’à ce que vous appliquiez un autre profil sur { $drive }.
 profiles-installation-not-applied = Aucun dossier du jeu ne change tant que vous n’appliquez pas « { $name } ».
-profiles-manage-installations = Gérer les installations dans les Paramètres
-profiles-use-installation = Utiliser cette installation
+profiles-manage-installations = Gérer les dossiers du jeu dans Paramètres
+profiles-use-installation = Utiliser ce dossier du jeu
 profiles-d9-title =
     { $count ->
         [one] { $count } mod de « { $name } » n’est pas dans votre bibliothèque
        *[other] { $count } mods de « { $name } » ne sont pas dans votre bibliothèque
     }
 profiles-d9-file = Le fichier
-profiles-d9-lead = liste { $listed } mods. { $present } sont déjà dans votre bibliothèque ; ces { $count } n’y sont pas :
+profiles-d9-lead = liste { $listed } mods. { $present } sont déjà dans votre bibliothèque. Ces { $count } n’y sont pas :
 profiles-d9-list = Mods manquants
 profiles-d9-from-gamebanana = { $count } de GameBanana
 profiles-d9-local-count = { $count } local(aux)
@@ -107,9 +107,9 @@ profiles-gamebanana = GameBanana
 profiles-can-download = Peut être téléchargé
 profiles-local-mod = Mod local
 profiles-cant-download = Ne peut pas être téléchargé
-profiles-local-why = Ajouté depuis le disque sur un autre PC, il n’est donc pas sur GameBanana. Demandez le fichier à la personne qui a partagé le profil.
-profiles-d9-local-mode = Le catalogue est désactivé (mode local) : deadloader ne peut pas télécharger de mods. Importez sans eux, puis ajoutez-les depuis le disque — ou activez le catalogue dans les Paramètres.
-profiles-d9-after = Dans les deux cas, « { $name } » devient votre profil sélectionné sans être appliqué — le dossier du jeu ne change que lorsque vous appuyez sur Appliquer ou Jouer.
+profiles-local-why = Il a été ajouté depuis un autre PC, il n’est donc pas sur GameBanana. Demandez le fichier à la personne qui a partagé le profil.
+profiles-d9-local-mode = Le catalogue est désactivé (mode local), donc deadloader ne peut pas télécharger de mods. Importez sans eux et ajoutez-les depuis votre PC, ou activez le catalogue dans Paramètres.
+profiles-d9-after = Dans les deux cas, « { $name } » devient votre profil sélectionné mais n’est pas appliqué. Le dossier du jeu ne change pas tant que vous n’appuyez pas sur Appliquer ou Jouer.
 profiles-import-without = Importer sans eux
 profiles-download-missing = Télécharger les manquants ({ $count })
 profiles-turned-off =
@@ -123,27 +123,27 @@ profiles-turned-on =
        *[other] { $count } mods activés
     }
 profiles-differ = Seuls les fichiers qui diffèrent ont été modifiés.
-profiles-same = Les mêmes mods étaient déjà dans le jeu ; seuls l’ordre et les variantes ont été vérifiés.
-profiles-deleted = Profil « { $name } » supprimé.
+profiles-same = Les mêmes mods étaient déjà dans le jeu. Seuls l’ordre et les variantes ont été vérifiés.
+profiles-deleted = Profil « { $name } » supprimé
 profiles-deleted-not-applied = Il n’était pas appliqué : le dossier du jeu n’a pas changé.
 profiles-deleted-applied =
     { $count ->
         [one] { $count } mod a été retiré du dossier du jeu. Il est toujours dans votre bibliothèque.
        *[other] { $count } mods ont été retirés du dossier du jeu. Ils sont toujours dans votre bibliothèque.
     }
-profiles-exported = Profil « { $name } » exporté.
-profiles-imported = Profil « { $name } » importé.
+profiles-exported = Profil « { $name } » exporté
+profiles-imported = Profil « { $name } » importé
 profiles-imported-text = Il est sélectionné mais pas encore appliqué.
 profiles-imported-without =
     { $count ->
-        [one] Profil « { $name } » importé sans { $count } mod.
-       *[other] Profil « { $name } » importé sans { $count } mods.
+        [one] Profil « { $name } » importé sans { $count } mod
+       *[other] Profil « { $name } » importé sans { $count } mods
     }
 profiles-imported-without-text = Il est sélectionné mais pas encore appliqué. Vous pourrez ajouter les mods manquants plus tard.
 profiles-imported-downloading =
     { $count ->
-        [one] Profil « { $name } » importé — { $count } mod est en téléchargement.
-       *[other] Profil « { $name } » importé — { $count } mods sont en téléchargement.
+        [one] Profil « { $name } » importé. { $count } mod est en téléchargement
+       *[other] Profil « { $name } » importé. { $count } mods sont en téléchargement
     }
 profiles-imported-downloading-text = Il est sélectionné mais pas encore appliqué. Appliquez-le une fois les téléchargements terminés.
 profiles-open-downloads = Ouvrir les téléchargements

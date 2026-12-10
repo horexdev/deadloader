@@ -2,14 +2,14 @@
 activity-title = Actividad
 activity-sub =
     { $days ->
-        [one] Todo lo que deadloader hizo en este PC: solicitudes de red, cambios de archivos y eventos de la aplicación. Los registros se guardan en este PC durante { $days } día.
-       *[other] Todo lo que deadloader hizo en este PC: solicitudes de red, cambios de archivos y eventos de la aplicación. Los registros se guardan en este PC durante { $days } días.
+        [one] Solicitudes de red, cambios de archivos y eventos de la aplicación de deadloader. Los registros se guardan en tu PC durante { $days } día.
+       *[other] Solicitudes de red, cambios de archivos y eventos de la aplicación de deadloader. Los registros se guardan en tu PC durante { $days } días.
     }
 activity-open-logs = Abrir la carpeta de registros
-activity-logs-opened = Carpeta de registros abierta en el Explorador de archivos.
+activity-logs-opened = Carpeta de registros abierta en el Explorador
 activity-summary = Hoy de un vistazo
 activity-net-today = Red hoy
-activity-hosts-label = Hosts contactados hoy — elige uno para filtrar
+activity-hosts-label = Hosts contactados hoy. Elige uno para filtrar
 activity-hosts-contacted =
     { $count ->
         [one] { $count } host contactado
@@ -17,10 +17,10 @@ activity-hosts-contacted =
     }
 activity-host-title =
     { $count ->
-        [one] { $count } solicitud · { $source } — elige para filtrar
-       *[other] { $count } solicitudes · { $source } — elige para filtrar
+        [one] { $count } solicitud · { $source }. Elige para filtrar
+       *[other] { $count } solicitudes · { $source }. Elige para filtrar
     }
-activity-net-none-local = ninguna — modo local
+activity-net-none-local = ninguna (modo local)
 activity-net-none-yet = ninguna todavía
 activity-nothing-else = Nada más.
 activity-blocked-lead =
@@ -35,8 +35,8 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } solicitud bloqueada, nunca contactada.
-       *[other] { $count } solicitudes bloqueadas, nunca contactadas.
+        [one] { $count } solicitud bloqueada, host no contactado.
+       *[other] { $count } solicitudes bloqueadas, hosts no contactados.
     }
 activity-show-entry = Mostrar entrada
 activity-game-today = Carpeta del juego hoy
@@ -72,7 +72,7 @@ activity-game-gameinfo =
     }
 activity-no-requests-today = Hoy no hubo solicitudes.
 activity-no-requests-yet = Todavía no hay solicitudes.
-activity-local-short = El catálogo está desactivado, así que deadloader no se conecta a nada.
+activity-local-short = El catálogo está desactivado y deadloader no se conecta a Internet.
 activity-never-contacted = deadloader no ha contactado con ningún host desde que se instaló.
 activity-tab-network = Red
 activity-tab-files = Archivos
@@ -145,10 +145,10 @@ activity-src-github = GitHub
 activity-src-user = Añadido por ti
 activity-src-user-image = Host de imágenes
 activity-src-blocked = No permitido
-activity-src-long-builtin = Integrado — GameBanana, parte de deadloader
-activity-src-long-github = GitHub — la búsqueda de actualizaciones de deadloader, activada en Configuración
-activity-src-long-user = Añadido por ti — en Configuración → Avanzado
-activity-src-long-user-image = Host de imágenes permitido — lo permitiste al cargar una imagen de la descripción
+activity-src-long-builtin = Integrado: GameBanana, parte de deadloader
+activity-src-long-github = GitHub: la búsqueda de actualizaciones de deadloader, activada en Configuración
+activity-src-long-user = Añadido por ti: en Configuración → Avanzado
+activity-src-long-user-image = Host de imágenes permitido: lo permitiste al cargar una imagen de la descripción
 activity-src-long-blocked = No está en la lista de hosts permitidos
 activity-by-auto = Auto
 activity-by-user = Tú
@@ -164,7 +164,7 @@ activity-lv-info = Info
 activity-lv-warn = Advertencia
 activity-lv-error = Error
 activity-st-blocked = Bloqueada
-activity-st-blocked-long = Bloqueada — nunca contactada
+activity-st-blocked-long = Bloqueada, host no contactado
 activity-st-failed = Falló
 activity-redirects =
     { $count ->
@@ -186,12 +186,12 @@ activity-seconds = { $s } s
 activity-no-match = Ninguna entrada coincide
 activity-no-match-text = Prueba con otro periodo o borra los filtros y la búsqueda.
 activity-empty-title = Nada todavía
-activity-empty-text = deadloader anota aquí cada solicitud de red, cada cambio de archivos en la carpeta del juego y cada evento de la aplicación en cuanto ocurren. Todavía no ha pasado nada.
-activity-local-title = Modo local — no se hacen solicitudes
-activity-local-why = El catálogo está desactivado, así que deadloader no se conecta a nada: ni a GameBanana ni a ningún otro sitio. Los cambios de archivos y los eventos de la aplicación se siguen registrando en las otras pestañas.
-activity-local-do = Activa el catálogo en Configuración para explorar GameBanana. Entonces cada solicitud aparecerá aquí.
+activity-empty-text = Las solicitudes de red, los cambios en la carpeta del juego y los eventos de la aplicación aparecen aquí a medida que ocurren.
+activity-local-title = Modo local. No se hacen solicitudes
+activity-local-why = El catálogo está desactivado y deadloader no se conecta a Internet. Los cambios de archivos y los eventos de la aplicación se siguen registrando en las otras pestañas.
+activity-local-do = Activa el catálogo en Configuración para explorar GameBanana. Entonces cada solicitud aparece aquí.
 activity-local-history = Las solicitudes de abajo se hicieron antes de activar el modo local.
-activity-enable-catalog = Activar catálogo
+activity-enable-catalog = Activar el catálogo
 activity-details = Detalles de la entrada del registro
 activity-close-details = Cerrar detalles
 activity-close-esc = Cerrar (Esc)
@@ -228,8 +228,8 @@ activity-d-change = Parte del cambio
 activity-change-apply = Perfil «{ $profile }» aplicado
 activity-change-rollback = Reversión de la carpeta del juego
 activity-change-profile-removed = Perfil «{ $profile }» eliminado, sus mods salieron del juego
-activity-change-take-foreign = { $file } ahora gestionado con deadloader
-activity-change-gameinfo-fixed = Nuestras líneas añadidas a gameinfo.gi
+activity-change-take-foreign = { $file } añadido a la biblioteca
+activity-change-gameinfo-fixed = Líneas de deadloader añadidas a gameinfo.gi
 activity-change-recovered = Cambio interrumpido completado al iniciar
 activity-d-sha256 = SHA-256
 activity-d-level = Nivel
@@ -237,6 +237,6 @@ activity-d-message = Mensaje
 activity-d-fields = Detalles
 activity-status-after =
     { $count ->
-        [one] { $status } — tras { $count } redirección
-       *[other] { $status } — tras { $count } redirecciones
+        [one] { $status } tras { $count } redirección
+       *[other] { $status } tras { $count } redirecciones
     }
