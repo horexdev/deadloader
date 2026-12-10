@@ -222,7 +222,8 @@
     return run(async () => {
       const wasSelected = view?.selected === profile.name;
       const before = view?.selected ?? null;
-      const copy = profile.applied ? null : await api.exportProfile(profile.name).catch(() => null);
+      // Undo brings a profile back from this copy. No copy, no delete: the error says why (`run` shows it).
+      const copy = profile.applied ? null : await api.exportProfile(profile.name);
       await api.deleteProfile(profile.name);
       await refresh();
       const undo = async () => {

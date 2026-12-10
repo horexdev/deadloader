@@ -11,6 +11,7 @@
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Info from '@lucide/svelte/icons/info';
   import Link from '@lucide/svelte/icons/link';
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import { onMount } from 'svelte';
   import Button from '../lib/components/Button.svelte';
@@ -29,6 +30,8 @@
   const { app, review = false }: Props = $props();
 
   let check = $state<SetupCheck | null>(null);
+  /** The check itself failed (the toast says why): "Try again" instead of "Checking…" for ever. */
+  let failed = $state(false);
   let gameChosen = $state(false);
   let exeOpened = $state(false);
   let help = $state(false);
@@ -37,9 +40,11 @@
   let gameinfo = $state(false);
 
   async function load(): Promise<void> {
+    failed = false;
     try {
       check = await maintenance.setupCheck();
     } catch (error) {
+      failed = true;
       app.fail(error);
     }
   }
@@ -85,7 +90,9 @@
   const exeWarn = $derived(check !== null && check.exe_location !== 'permanent');
 </script>
 
-{#if check === null}
+{#if check === null && failed}
+  <Button icon={RefreshCw} label={t('catalog-try-again')} onclick={() => void load()} />
+{:else if check === null}
   <p>{t('wizard-checking')}</p>
 {:else}
   <div class="wz-list" role="list">
