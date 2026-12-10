@@ -61,3 +61,12 @@ play-confirm-keep = { $applied } zůstane ve vašich profilech — kdykoli se k 
 play-confirm-cancel = Zrušit
 play-confirm-play = Použít a hrát
 toast-dismiss = Zavřít
+
+# What the start found (toasts).
+notice-swept = Smazány zbylé soubory knihovny, které žádný mod nepoužíval: { $count }.
+notice-broken-profiles = Profily, které se nepodařilo přečíst: { $names }.
+notice-broken-profiles-text = Jejich soubory zůstaly beze změny.
+notice-settings-corrected = Některá nastavení byla vrácena na výchozí hodnoty.
+notice-settings-corrected-text = Tak, jak byla zapsána, je nešlo použít: { $fields }.
+notice-open-profiles = Otevřít profily
+notice-open-settings = Otevřít nastavení

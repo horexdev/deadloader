@@ -811,6 +811,10 @@ export async function invoke<T>(command: string, args: Args = {}): Promise<T> {
  */
 export const devtools = {
   invoke,
+  /** What the start found, pushed like the core does: `__mock.notice({ kind: 'swept', files: 3 })`. */
+  notice(data: Extract<UiEvent, { event: 'notice' }>['data']): void {
+    push({ event: 'notice', data });
+  },
   setGameRunning(running: boolean): void {
     state.gameRunning = running;
     push({ event: 'game', data: { running } });

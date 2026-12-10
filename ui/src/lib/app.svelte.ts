@@ -35,6 +35,7 @@ import {
   type CatalogError,
   type UpdateReport,
   type UserMessage,
+  type Notice,
 } from './api';
 
 /** D13: what Play would change, and the profiles involved. */
@@ -189,6 +190,8 @@ export class AppState {
           });
         } else if (event.data.kind === 'game_updated') {
           this.gameUpdated(event.data.fixed);
+        } else {
+          this.startFound(event.data);
         }
         break;
       case 'apply_after_game_failed':
@@ -407,6 +410,43 @@ export class AppState {
   }
 
   /** F5: the game was updated. Fixed by the core: N1. Not fixed (automatic fixing is off): "Fix now". */
+  /** What the start did or found on its own: said once, so a recovered crash or unused settings don't pass unseen. */
+  private startFound(notice: Exclude<Notice, { kind: 'foreign' | 'game_updated' }>): void {
+    switch (notice.kind) {
+      case 'recovered':
+        this.toast({
+          kind: 'info',
+          title: describe({ id: 'N5', args: { reason: notice.undone ? 'undone' : 'completed' } }).what,
+        });
+        break;
+      case 'swept':
+        this.toast({ kind: 'info', title: t('notice-swept', { count: notice.files }) });
+        break;
+      case 'broken_profiles':
+        this.toast({
+          kind: 'warning',
+          title: t('notice-broken-profiles', { names: notice.names.join(', ') }),
+          text: t('notice-broken-profiles-text'),
+          action: { label: t('notice-open-profiles'), onclick: () => router.go('profiles') },
+        });
+        break;
+      case 'damaged_files':
+        this.fail({ id: 'E14', args: { detail: notice.files.join(', ') } });
+        break;
+      case 'settings_corrected':
+        this.toast({
+          kind: 'warning',
+          title: t('notice-settings-corrected'),
+          text: t('notice-settings-corrected-text', { fields: notice.fields.join(', ') }),
+          action: { label: t('notice-open-settings'), onclick: () => router.go('settings') },
+        });
+        break;
+      case 'settings_unreadable':
+        this.fail(notice.message);
+        break;
+    }
+  }
+
   private gameUpdated(fixed: boolean): void {
     this.gameinfoReset = !fixed;
     if (fixed) {

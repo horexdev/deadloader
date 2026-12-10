@@ -43,3 +43,12 @@ play-confirm-keep = { $applied } 仍保留在你的配置方案中，你可以�
 play-confirm-cancel = 取消
 play-confirm-play = 应用并开始游戏
 toast-dismiss = 关闭
+
+# What the start found (toasts).
+notice-swept = 已删除库中没有任何模组使用的残留文件：{ $count } 个。
+notice-broken-profiles = 无法读取的配置方案：{ $names }。
+notice-broken-profiles-text = 这些文件保持原样。
+notice-settings-corrected = 部分设置已恢复为默认值。
+notice-settings-corrected-text = 原先写入的值无法使用：{ $fields }。
+notice-open-profiles = 打开配置方案
+notice-open-settings = 打开设置

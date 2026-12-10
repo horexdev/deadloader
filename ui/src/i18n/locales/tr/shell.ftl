@@ -43,3 +43,12 @@ play-confirm-keep = { $applied } profillerinizde kalır; istediğiniz zaman geri
 play-confirm-cancel = İptal
 play-confirm-play = Uygula ve oyna
 toast-dismiss = Kapat
+
+# What the start found (toasts).
+notice-swept = Kitaplıkta hiçbir modun kullanmadığı artık dosyalar silindi: { $count }.
+notice-broken-profiles = Okunamayan profiller: { $names }.
+notice-broken-profiles-text = Dosyaları olduğu gibi bırakıldı.
+notice-settings-corrected = Bazı ayarlar varsayılan değerlerine döndürüldü.
+notice-settings-corrected-text = Yazıldıkları hâliyle kullanılamadılar: { $fields }.
+notice-open-profiles = Profilleri aç
+notice-open-settings = Ayarları aç

@@ -55,3 +55,12 @@ play-confirm-keep = { $applied } continua nos seus perfis — você pode voltar 
 play-confirm-cancel = Cancelar
 play-confirm-play = Aplicar e jogar
 toast-dismiss = Dispensar
+
+# What the start found (toasts).
+notice-swept = Arquivos que sobraram na biblioteca e que nenhum mod usava foram excluídos: { $count }.
+notice-broken-profiles = Perfis que não puderam ser lidos: { $names }.
+notice-broken-profiles-text = Os arquivos deles ficam como estão.
+notice-settings-corrected = Algumas configurações voltaram aos valores padrão.
+notice-settings-corrected-text = Não dava para usá-las como estavam escritas: { $fields }.
+notice-open-profiles = Abrir Perfis
+notice-open-settings = Abrir Configurações

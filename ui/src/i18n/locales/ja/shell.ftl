@@ -43,3 +43,12 @@ play-confirm-keep = 「{ $applied }」はプロファイルに残ります。い
 play-confirm-cancel = キャンセル
 play-confirm-play = 適用してプレイ
 toast-dismiss = 閉じる
+
+# What the start found (toasts).
+notice-swept = どのMODも使っていないライブラリの残りファイルを削除しました：{ $count }件。
+notice-broken-profiles = 読み込めなかったプロファイル：{ $names }。
+notice-broken-profiles-text = ファイルはそのまま残しています。
+notice-settings-corrected = 一部の設定を既定値に戻しました。
+notice-settings-corrected-text = 書かれていた値は使用できませんでした：{ $fields }。
+notice-open-profiles = プロファイルを開く
+notice-open-settings = 設定を開く
