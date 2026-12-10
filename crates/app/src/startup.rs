@@ -12,7 +12,7 @@ use deadloader_core::log::{DiskLogDir, Level, Logger, SystemClock};
 use serde_json::{Map, Value};
 use std::fmt;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -67,6 +67,14 @@ pub fn run() -> Result<(), StartError> {
     let started = Instant::now();
     let exe = std::env::current_exe().map_err(StartError::Exe)?;
     let layout = DataLayout::beside(&exe).map_err(StartError::DataDir)?;
+    // Decision 92: a second launch asks the running copy to show its window and exits here, before it logs, opens
+    // or changes anything. Copies with different data folders don't see each other (204).
+    let instance = match first_instance(layout.root()) {
+        Some(Some(instance)) => Some(instance),
+        Some(None) => return Ok(()),
+        // Windows refused the check itself: starting is better than refusing to.
+        None => None,
+    };
     // D8: a deletion of all data that couldn't finish at the last exit is finished before anything opens a file there.
     let finished_wipe = deadloader_core::wipe::finish_pending(layout.root());
     // E1 (decision 57): without a writable data folder the window opens anyway, to say what to do, and nothing else
@@ -81,12 +89,7 @@ pub fn run() -> Result<(), StartError> {
         Err(e) => return Err(StartError::DataDir(e)),
     };
 
-    // Decision 92: a second launch hands over to the running instance and exits inside `build`, before it logs or
-    // opens anything.
     let app = crate::protocol::register(tauri::Builder::default())
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            focus_main_window(app);
-        }))
         .on_window_event(on_window_event)
         .invoke_handler(tauri::generate_handler![
             commands::system::subscribe,
@@ -185,6 +188,9 @@ pub fn run() -> Result<(), StartError> {
         ])
         .build(tauri::generate_context!())
         .map_err(StartError::Window)?;
+    if let Some(instance) = instance {
+        show_window_on_second_launch(app.handle().clone(), instance);
+    }
     if let Some(state) = blocked {
         return run_blocked(app, state);
     }
@@ -696,6 +702,38 @@ fn check_profile_folder(
 
 #[cfg(not(windows))]
 fn check_profile_folder(_: &Log, _: &std::path::Path, _: tauri::webview::PlatformWebview) {}
+
+/// `Some(Some(_))`: this is the only copy for the data folder. `Some(None)`: another copy has it and was asked to
+/// show its window. `None`: the check failed.
+#[cfg(windows)]
+fn first_instance(
+    data_folder: &Path,
+) -> Option<Option<deadloader_platform_windows::instance::Instance>> {
+    use deadloader_platform_windows::instance::{Start, start};
+    match start(data_folder) {
+        Ok(Start::First(instance)) => Some(Some(instance)),
+        Ok(Start::Second) => Some(None),
+        Err(_) => None,
+    }
+}
+
+/// Keeps the hold on the data folder for as long as the app runs and brings the window forward whenever another
+/// launch asks for it.
+#[cfg(windows)]
+fn show_window_on_second_launch(
+    app: AppHandle,
+    instance: deadloader_platform_windows::instance::Instance,
+) {
+    let watch = move || {
+        while let Ok(true) = instance.wait_for_second_launch(None) {
+            focus_main_window(&app);
+        }
+    };
+    // Without the thread a second launch still exits; only the window stays where it is.
+    let _ = std::thread::Builder::new()
+        .name("second-launch".to_owned())
+        .spawn(watch);
+}
 
 fn focus_main_window(app: &AppHandle) {
     if let Some(log) = app.try_state::<Log>() {

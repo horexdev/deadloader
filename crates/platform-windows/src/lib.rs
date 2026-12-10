@@ -1,10 +1,12 @@
-//! Windows specifics: Steam discovery, hard links, the recycle bin, free disk space, known folders, process detection, the system
+//! Windows specifics: Steam discovery, hard links, the recycle bin, free disk space, known folders, process detection, one copy per data folder, the system
 //! proxy, the user's languages and regional format, and WebView2 settings.
 
 #[cfg(windows)]
 pub mod disk;
 #[cfg(windows)]
 pub mod folders;
+#[cfg(windows)]
+pub mod instance;
 #[cfg(windows)]
 pub mod locale;
 #[cfg(windows)]
