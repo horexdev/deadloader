@@ -21,9 +21,11 @@
     type ProfileImported,
     type ProfileOverview,
     type ProfilesView,
+    type UserMessage,
   } from '../../lib/api';
   import { app as shared, type AppState } from '../../lib/app.svelte';
   import { describe, t } from '../../i18n';
+  import LoadFailed from '../../shell/LoadFailed.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
   import InstallationDialog from './InstallationDialog.svelte';
   import MissingDialog from './MissingDialog.svelte';
@@ -76,12 +78,20 @@
     void load();
   });
 
+  /** Why the list could not be read; shown in its place with "Try again". */
+  let failed = $state<UserMessage | null>(null);
+
   async function load(): Promise<void> {
     try {
       view = await api.profilesOverview();
       now = Date.now();
+      failed = null;
     } catch (error) {
-      app.fail(error);
+      if (view === null) {
+        failed = app.message(error);
+      } else {
+        app.fail(error);
+      }
     }
   }
 
@@ -397,7 +407,9 @@
   {/if}
 
   <div class="scroll">
-    {#if view}
+    {#if failed && !view}
+      <div class="pf-failed"><LoadFailed {app} error={failed} onretry={() => void load()} /></div>
+    {:else if view}
       {@const current = view}
       <div class="pf-list" role="list" aria-label={t('profiles-title')}>
         {#each current.profiles as profile (profile.name)}
@@ -524,6 +536,10 @@
     flex: none;
   }
 
+  .pf-failed {
+    display: grid;
+    padding-top: 56px;
+  }
   .scroll {
     flex: 1 1 auto;
     min-height: 0;

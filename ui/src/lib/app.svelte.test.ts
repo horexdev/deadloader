@@ -119,6 +119,34 @@ describe('the app state', () => {
     });
   });
 
+  describe('data that could not be loaded', () => {
+    it('keeps the reason when the library does not load at start, and drops it when a retry works', async () => {
+      const { api } = await import('./api');
+      const failing = new AppState();
+      vi.spyOn(api, 'library').mockRejectedValueOnce({ id: 'E23', args: { reason: 'damaged', file: 'manifest.json' } });
+      await failing.start();
+      expect(failing.library).toBeNull();
+      expect(failing.libraryError?.id).toBe('E23');
+
+      await failing.reloadLibrary();
+      expect(failing.library).not.toBeNull();
+      expect(failing.libraryError).toBeNull();
+    });
+
+    it('keeps the reason when the settings do not load, and retries them', async () => {
+      const { api } = await import('./api');
+      const failing = new AppState();
+      vi.spyOn(api, 'settings').mockRejectedValueOnce({ id: 'E1', args: { reason: 'other' } });
+      await failing.start();
+      expect(failing.settings).toBeNull();
+      expect(failing.settingsError?.id).toBe('E1');
+
+      await failing.reloadSettings();
+      expect(failing.settings).not.toBeNull();
+      expect(failing.settingsError).toBeNull();
+    });
+  });
+
   it('knows how many network requests are running (the sidebar)', () => {
     expect(app.running).toBe(0);
     devtools.setRunning(2);

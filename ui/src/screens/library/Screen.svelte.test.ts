@@ -97,6 +97,20 @@ describe('the Library screen', () => {
     app.gameinfoReset = false;
   });
 
+  it('says why the library could not be read and offers to try again, instead of an empty screen', async () => {
+    const target = await start();
+    app.library = null;
+    app.libraryError = { id: 'E23', args: { reason: 'damaged', file: 'manifest.json' } };
+    await settle();
+    expect(target.textContent).toContain('manifest.json');
+    const retry = vi.spyOn(app, 'reloadLibrary').mockResolvedValue();
+    button(target, 'Retry').click();
+    expect(retry).toHaveBeenCalled();
+    retry.mockRestore();
+    app.libraryError = null;
+    await app.reloadLibrary();
+  });
+
   it('says when Deadlock wasn’t found and keeps the toggles off', async () => {
     const target = await start('library-game-missing');
     expect(target.textContent).toContain('Deadlock wasn’t found.');

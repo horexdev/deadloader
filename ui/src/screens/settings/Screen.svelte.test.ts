@@ -38,6 +38,20 @@ async function open(section: string, scenario?: string): Promise<HTMLElement> {
 }
 
 describe('the Settings screen', () => {
+  it('says why the settings could not be read and offers to try again, instead of an empty section', async () => {
+    const target = await open('general');
+    app.settings = null;
+    app.settingsError = { id: 'E23', args: { reason: 'damaged', file: 'settings.json' } };
+    await settle();
+    expect(target.textContent).toContain('settings.json');
+    all<HTMLButtonElement>(target, 'button')
+      .find((b) => b.textContent?.trim() === 'Retry')
+      ?.click();
+    await vi.waitFor(() => expect(app.settings).not.toBeNull());
+    expect(app.settingsError).toBeNull();
+    expect(target.querySelector('.dl-empty--error')).toBeNull();
+  });
+
   beforeEach(() => {
     history.replaceState(null, '', '/');
   });

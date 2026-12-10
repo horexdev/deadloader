@@ -161,6 +161,23 @@ describe('the Profiles screen (S5)', () => {
     vi.restoreAllMocks();
   });
 
+  it('says why the profiles could not be read and offers to try again', async () => {
+    history.replaceState(null, '', '/');
+    resetMock();
+    const app = new AppState();
+    await app.start();
+    const { api } = await import('../../lib/api');
+    vi.spyOn(api, 'profilesOverview').mockRejectedValueOnce({ id: 'E23', args: { reason: 'damaged', file: 'profiles' } });
+    const { target } = render(Screen, { app });
+    await vi.waitFor(() => expect(target.querySelector('.dl-empty--error')).not.toBeNull());
+    expect(target.querySelectorAll('.pf-row').length).toBe(0);
+    const retry = all<HTMLButtonElement>(target, 'button').find((b) => b.textContent?.trim() === 'Retry');
+    retry?.click();
+    await vi.waitFor(() => expect(target.querySelectorAll('.pf-row').length).toBeGreaterThan(0));
+    expect(target.querySelector('.dl-empty--error')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   it('asks before deleting the applied profile and says what leaves the game', async () => {
     const { target } = await start();
     click(menuItem(target, 'Default', 'Delete…'));

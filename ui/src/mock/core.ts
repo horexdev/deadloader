@@ -243,8 +243,16 @@ function currentScenario(): string | null {
   return typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('scenario');
 }
 
+/**
+ * `?scenario=load-failed`: the data of the Library, Profiles and Settings is refused at start; "Retry" then works.
+ * The settings are read twice at start (the language, then the app state), so they are refused twice.
+ */
+const REFUSALS: Record<string, number> = { library: 1, settings: 2, profiles_overview: 1 };
+const refused = new Map<string, number>();
+
 /** Back to the first-start state (tests). */
 export function resetMock(): void {
+  refused.clear();
   state = applyScenario(fresh());
   maintenanceHandlers = settingsHandlers({
     settings: () => state.settings,
@@ -774,7 +782,21 @@ const handlers: Record<string, (args: Args) => unknown> = {
 };
 
 /** Tauri's `invoke`, answered from the mock state after a short, realistic delay. */
+function refusesToLoad(command: string): boolean {
+  const times = scenario() === 'load-failed' ? (REFUSALS[command] ?? 0) : 0;
+  const soFar = refused.get(command) ?? 0;
+  if (soFar >= times) {
+    return false;
+  }
+  refused.set(command, soFar + 1);
+  return true;
+}
+
 export async function invoke<T>(command: string, args: Args = {}): Promise<T> {
+  if (refusesToLoad(command)) {
+    const file = command === 'settings' ? 'settings.json' : 'manifest.json';
+    throw { id: 'E23', args: { reason: 'damaged', kind: 'manifest', file } };
+  }
   const handler = state.libraryMock.handlers()[command] ?? handlers[command] ?? maintenanceHandlers[command];
   if (!handler) {
     throw { id: 'Internal', args: { detail: `mock: ${command} is not implemented` } };
