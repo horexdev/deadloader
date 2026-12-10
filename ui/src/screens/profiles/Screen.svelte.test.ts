@@ -150,6 +150,17 @@ describe('the Profiles screen (S5)', () => {
     expect(toast?.action?.label).toBe('Undo');
   });
 
+  it('keeps a profile whose copy for Undo could not be made, and says why', async () => {
+    const { app, target } = await start();
+    const { api } = await import('../../lib/api');
+    vi.spyOn(api, 'exportProfile').mockRejectedValueOnce({ id: 'E1', args: { reason: 'other' } });
+    click(menuItem(target, 'Ranked', 'Delete'));
+    await vi.waitFor(() => expect(app.toasts.at(-1)?.kind).toBe('error'));
+    expect(commands()).not.toContain('delete_profile');
+    expect(row(target, 'Ranked')).toBeDefined();
+    vi.restoreAllMocks();
+  });
+
   it('asks before deleting the applied profile and says what leaves the game', async () => {
     const { target } = await start();
     click(menuItem(target, 'Default', 'Delete…'));

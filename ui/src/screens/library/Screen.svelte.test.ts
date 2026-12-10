@@ -16,7 +16,7 @@ const { app } = await import('../../lib/app.svelte');
 const { router } = await import('../../lib/router.svelte');
 const { devtools, invoke, resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, keydown, one, render } = await import('../../lib/test/render');
+const { all, click, fire, keydown, one, render } = await import('../../lib/test/render');
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 6; i += 1) {
@@ -141,6 +141,30 @@ describe('the Library screen', () => {
     await settle();
     expect(names(target)[2]).toBe('McGinnis — Brass Knight');
     expect(target.textContent).toContain('back at position 3 of 11');
+  });
+
+  it('starts the details of each mod afresh: what was typed for one mod does not stay for the next', async () => {
+    const target = await start();
+    const mods = app.library?.mods ?? [];
+    const local = mods.find((m) => m.source.kind === 'local');
+    const other = mods.find((m) => m.id !== local?.id);
+    if (!local || !other) {
+      throw new Error('the mock library needs a local mod and another one');
+    }
+    const field = () => one<HTMLInputElement>(one(target, 'aside'), 'input:not([type="checkbox"])');
+    router.open('library', local.id);
+    await settle();
+    expect(field().value).toBe(local.name);
+    field().value = 'typed for this mod';
+    fire(field(), 'input');
+    await settle();
+    expect(field().value).toBe('typed for this mod');
+
+    router.open('library', other.id);
+    await settle();
+    router.open('library', local.id);
+    await settle();
+    expect(field().value).toBe(local.name);
   });
 
   it('opens a mod’s details from the address and deletes it through D6', async () => {

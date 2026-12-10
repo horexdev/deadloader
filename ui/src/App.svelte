@@ -7,7 +7,11 @@
   import { screenLoader } from './lib/screens';
   import { watchZoom } from './lib/zoom';
   import Prompts from './lib/dialogs/Prompts.svelte';
+  import ToastStack from './lib/components/ToastStack.svelte';
+  import ErrorHost from './shell/ErrorHost.svelte';
   import Shell from './shell/Shell.svelte';
+  import TitleBar from './shell/TitleBar.svelte';
+  import { t } from './i18n';
   import NoWrite from './wizard/NoWrite.svelte';
 
   // Each screen is src/screens/<route>/Screen.svelte, loaded the first time it is shown; a route without one shows an
@@ -48,7 +52,9 @@
           await app.start();
           loaded = true;
         }
-      });
+      })
+      // The core did not start: the window keeps its title bar and says why.
+      .catch((error: unknown) => app.fail(error));
   });
 
   /** E1, the wizard (S1, F13, "Read it again") or the app. */
@@ -88,7 +94,34 @@
       <!-- The toast says what failed. -->
     {/await}
   </Shell>
+{:else}
+  <!-- Still starting, or the core did not answer: the window can be moved and closed. -->
+  <div class="starting dl-root"><TitleBar /></div>
+{/if}
+
+<!-- The shell shows errors and toasts itself. The wizard, E1 and the starting window have no shell, and what fails
+     there must be seen too. -->
+{#if view.kind !== 'shell'}
+  <div class="dl-root outside">
+    <ErrorHost {app} />
+    <ToastStack toasts={app.toasts} dismissLabel={t('toast-dismiss')} ondismiss={(id) => app.dismiss(id)} />
+  </div>
 {/if}
 
 <!-- D1 and D3 answer `openLink` / `chooseNsfw` over whatever is on screen: the wizard, E1 or the shell. -->
 <Prompts />
+
+<style>
+  /* The window before the app is there: the title bar on the app's background, nothing else. */
+  .starting {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg-app);
+  }
+
+  /* Only a place to hang the error dialog and the toasts; it takes no room itself. */
+  .outside {
+    display: contents;
+  }
+</style>

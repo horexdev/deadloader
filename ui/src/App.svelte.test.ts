@@ -75,6 +75,39 @@ describe('the app', () => {
     expect(await shown(target, '.wz-window')).not.toBeNull();
   });
 
+  it('shows an error that happens while the first-run wizard is on screen', async () => {
+    history.replaceState(null, '', '/?scenario=wizard#/catalog');
+    resetMock();
+    const { target } = render(App, {});
+    await settle();
+    await shown(target, '.wz-window');
+    app.fail({ id: 'E2', args: {} });
+    flushSync();
+    expect(one(target, '.dl-toast').textContent).toContain('Deadlock');
+    // "Details" opens the error dialog over the wizard too.
+    app.showError({ id: 'E2', args: {} });
+    flushSync();
+    expect(target.querySelector('[role="alertdialog"], [role="dialog"][aria-modal="true"]')).not.toBeNull();
+    app.closeError();
+    app.toasts = [];
+  });
+
+  it('keeps the title bar and says what failed when the core does not start', async () => {
+    history.replaceState(null, '', '/#/catalog');
+    resetMock();
+    const start = vi.spyOn(app, 'start').mockRejectedValue({ id: 'E23', args: { reason: 'damaged', file: 'manifest.json' } });
+    const settings = app.settings;
+    app.settings = null;
+    const { target } = render(App, {});
+    await settle();
+    // The window can still be closed, and the reason is on screen.
+    expect(target.querySelector('header')).not.toBeNull();
+    expect(target.querySelector('.dl-toast')).not.toBeNull();
+    start.mockRestore();
+    app.settings = settings;
+    app.toasts = [];
+  });
+
   it('opens the catalog without an error when the first-run wizard is finished with the catalog on', async () => {
     history.replaceState(null, '', '/?scenario=wizard#/library');
     resetMock();

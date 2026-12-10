@@ -620,6 +620,8 @@
   </div>
 
   {#if details}
+    <!-- A panel of its own per mod: what was typed for one mod (a new name, a link) must not stay for the next. -->
+    {#key details.id}
     <Details
       mod={details}
       {profile}
@@ -643,6 +645,7 @@
       update={updateOf(details.id, app.updates)?.kind === 'update_available'}
       onupdate={() => (updating = details)}
     />
+    {/key}
   {:else if conflictsOpen}
     <Conflicts
       {mods}
