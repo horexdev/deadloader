@@ -106,7 +106,6 @@ pub fn run() -> Result<(), StartError> {
             commands::profiles::select_profile,
             commands::profiles::create_profile,
             commands::profiles::profile_names,
-            commands::library::import_paths,
             commands::library::apply,
             commands::library::removal_plan,
             commands::library::remove,

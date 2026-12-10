@@ -13,7 +13,6 @@ use deadloader_core::message::UserMessage;
 use deadloader_core::remove::{RemovalPlan, Removed};
 use deadloader_core::session::{ImportOutcome, LibraryView, ProfileImported};
 use deadloader_core::settings::Settings;
-use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;

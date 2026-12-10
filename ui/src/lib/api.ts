@@ -866,11 +866,9 @@ export const api = {
   selectProfile: (name: string) => call<LibraryView>('select_profile', { name }),
   createProfile: (name: string) => call<string[]>('create_profile', { name }),
   profileNames: () => call<string[]>('profile_names'),
-  importPaths: (paths: string[]) => call<ImportResult[]>('import_paths', { paths }),
   apply: () => call<ApplyResult>('apply'),
   removalPlan: (modId: string, files?: string[]) =>
     call<RemovalPlan>('removal_plan', { modId, files: files ?? null }),
-  remove: (modId: string, files?: string[]) => call<Removed>('remove', { modId, files: files ?? null }),
   renameProfile: (old: string, newName: string) => call<string[]>('rename_profile', { old, new: newName }),
   duplicateProfile: (name: string, newName: string) => call<string[]>('duplicate_profile', { name, newName }),
   deleteProfile: (name: string) => call<string[]>('delete_profile', { name }),
