@@ -2,16 +2,16 @@
 activity-title = Aktywność
 activity-sub =
     { $days ->
-        [one] Wszystko, co deadloader zrobił na tym komputerze: żądania sieciowe, zmiany plików i zdarzenia aplikacji. Dzienniki zostają na tym komputerze przez { $days } dzień.
-        [few] Wszystko, co deadloader zrobił na tym komputerze: żądania sieciowe, zmiany plików i zdarzenia aplikacji. Dzienniki zostają na tym komputerze przez { $days } dni.
-        [many] Wszystko, co deadloader zrobił na tym komputerze: żądania sieciowe, zmiany plików i zdarzenia aplikacji. Dzienniki zostają na tym komputerze przez { $days } dni.
-       *[other] Wszystko, co deadloader zrobił na tym komputerze: żądania sieciowe, zmiany plików i zdarzenia aplikacji. Dzienniki zostają na tym komputerze przez { $days } dnia.
+        [one] Żądania sieciowe, zmiany plików i zdarzenia aplikacji deadloader. Dzienniki są przechowywane na twoim komputerze przez { $days } dzień.
+        [few] Żądania sieciowe, zmiany plików i zdarzenia aplikacji deadloader. Dzienniki są przechowywane na twoim komputerze przez { $days } dni.
+        [many] Żądania sieciowe, zmiany plików i zdarzenia aplikacji deadloader. Dzienniki są przechowywane na twoim komputerze przez { $days } dni.
+       *[other] Żądania sieciowe, zmiany plików i zdarzenia aplikacji deadloader. Dzienniki są przechowywane na twoim komputerze przez { $days } dnia.
     }
 activity-open-logs = Otwórz folder dzienników
-activity-logs-opened = Folder dzienników otwarty w Eksploratorze plików.
+activity-logs-opened = Folder dzienników otwarty w Eksploratorze
 activity-summary = Dziś w skrócie
 activity-net-today = Sieć dziś
-activity-hosts-label = Hosty, z którymi łączono się dziś — wybierz, aby filtrować
+activity-hosts-label = Hosty, z którymi łączono się dziś. Wybierz, aby filtrować
 activity-hosts-contacted =
     { $count ->
         [one] { $count } host
@@ -21,12 +21,12 @@ activity-hosts-contacted =
     }
 activity-host-title =
     { $count ->
-        [one] { $count } żądanie · { $source } — wybierz, aby filtrować
-        [few] { $count } żądania · { $source } — wybierz, aby filtrować
-        [many] { $count } żądań · { $source } — wybierz, aby filtrować
-       *[other] { $count } żądania · { $source } — wybierz, aby filtrować
+        [one] { $count } żądanie · { $source }. Wybierz, aby filtrować
+        [few] { $count } żądania · { $source }. Wybierz, aby filtrować
+        [many] { $count } żądań · { $source }. Wybierz, aby filtrować
+       *[other] { $count } żądania · { $source }. Wybierz, aby filtrować
     }
-activity-net-none-local = brak — tryb lokalny
+activity-net-none-local = brak (tryb lokalny)
 activity-net-none-yet = jeszcze brak
 activity-nothing-else = Nic więcej.
 activity-blocked-lead =
@@ -45,10 +45,10 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } żądanie zablokowane, bez połączenia.
-        [few] { $count } żądania zablokowane, bez połączenia.
-        [many] { $count } żądań zablokowanych, bez połączenia.
-       *[other] { $count } żądania zablokowane, bez połączenia.
+        [one] { $count } żądanie zablokowane, bez połączenia z hostem.
+        [few] { $count } żądania zablokowane, bez połączenia z hostami.
+        [many] { $count } żądań zablokowanych, bez połączenia z hostami.
+       *[other] { $count } żądania zablokowane, bez połączenia z hostami.
     }
 activity-show-entry = Pokaż wpis
 activity-game-today = Folder gry dziś
@@ -92,7 +92,7 @@ activity-game-gameinfo =
     }
 activity-no-requests-today = Dziś nie było żądań.
 activity-no-requests-yet = Jeszcze nie było żądań.
-activity-local-short = Katalog jest wyłączony, więc deadloader z niczym się nie łączy.
+activity-local-short = Katalog jest wyłączony i deadloader nie łączy się z internetem.
 activity-never-contacted = Od instalacji deadloader nie łączył się z żadnym hostem.
 activity-tab-network = Sieć
 activity-tab-files = Pliki
@@ -171,10 +171,10 @@ activity-src-github = GitHub
 activity-src-user = Dodany przez ciebie
 activity-src-user-image = Host obrazów
 activity-src-blocked = Niedozwolony
-activity-src-long-builtin = Wbudowany — GameBanana, część deadloadera
-activity-src-long-github = GitHub — sprawdzanie aktualizacji samego deadloadera, włączone w ustawieniach
-activity-src-long-user = Dodany przez ciebie — w Ustawienia → Zaawansowane
-activity-src-long-user-image = Dozwolony host obrazów — zezwoliłeś na niego, wczytując obraz w opisie
+activity-src-long-builtin = Wbudowany: GameBanana, część deadloader
+activity-src-long-github = GitHub: sprawdzanie aktualizacji deadloader, włączone w Ustawieniach
+activity-src-long-user = Dodany przez użytkownika: dodano go w sekcji Ustawienia → Zaawansowane
+activity-src-long-user-image = Dozwolony host obrazów: zezwolono na niego przy wczytywaniu obrazu w opisie
 activity-src-long-blocked = Nie ma go na liście dozwolonych hostów
 activity-by-auto = Auto
 activity-by-user = Ty
@@ -190,7 +190,7 @@ activity-lv-info = Info
 activity-lv-warn = Ostrzeżenie
 activity-lv-error = Błąd
 activity-st-blocked = Zablokowane
-activity-st-blocked-long = Zablokowane — bez połączenia
+activity-st-blocked-long = Zablokowane, bez połączenia z hostem
 activity-st-failed = Niepowodzenie
 activity-redirects =
     { $count ->
@@ -216,10 +216,10 @@ activity-seconds = { $s } s
 activity-no-match = Brak pasujących wpisów
 activity-no-match-text = Wybierz inny okres albo wyczyść filtry i wyszukiwanie.
 activity-empty-title = Jeszcze nic
-activity-empty-text = deadloader zapisuje tu każde żądanie sieciowe, każdą zmianę plików w folderze gry i każde zdarzenie aplikacji od razu, gdy się wydarzą. Na razie nic się nie wydarzyło.
-activity-local-title = Tryb lokalny — żadne żądania nie są wysyłane
-activity-local-why = Katalog jest wyłączony, więc deadloader z niczym się nie łączy — ani z GameBanana, ani z niczym innym. Zmiany plików i zdarzenia aplikacji są nadal zapisywane w pozostałych kartach.
-activity-local-do = Włącz katalog w ustawieniach, aby przeglądać GameBanana. Każde żądanie pojawi się wtedy tutaj.
+activity-empty-text = Tutaj na bieżąco pojawiają się żądania sieciowe, zmiany w folderze gry i zdarzenia aplikacji.
+activity-local-title = Tryb lokalny. Żadne żądania nie są wysyłane
+activity-local-why = Katalog jest wyłączony i deadloader nie łączy się z internetem. Zmiany plików i zdarzenia aplikacji są nadal zapisywane w pozostałych kartach.
+activity-local-do = Włącz katalog w Ustawieniach, aby przeglądać GameBanana. Każde żądanie pojawi się wtedy tutaj.
 activity-local-history = Poniższe żądania zostały wysłane przed włączeniem trybu lokalnego.
 activity-enable-catalog = Włącz katalog
 activity-details = Szczegóły wpisu dziennika
@@ -258,8 +258,8 @@ activity-d-change = Część zmiany
 activity-change-apply = Profil „{ $profile }” zastosowany
 activity-change-rollback = Przywrócenie folderu gry
 activity-change-profile-removed = Profil „{ $profile }” usunięty, jego mody opuściły grę
-activity-change-take-foreign = { $file } przejęty do zarządzania
-activity-change-gameinfo-fixed = Nasze wiersze dodane do gameinfo.gi
+activity-change-take-foreign = { $file } dodany do biblioteki
+activity-change-gameinfo-fixed = Wiersze deadloader dodane do gameinfo.gi
 activity-change-recovered = Przerwana zmiana dokończona przy starcie
 activity-d-sha256 = SHA-256
 activity-d-level = Poziom
@@ -267,8 +267,8 @@ activity-d-message = Komunikat
 activity-d-fields = Szczegóły
 activity-status-after =
     { $count ->
-        [one] { $status } — po { $count } przekierowaniu
-        [few] { $status } — po { $count } przekierowaniach
-        [many] { $status } — po { $count } przekierowaniach
-       *[other] { $status } — po { $count } przekierowania
+        [one] { $status } po { $count } przekierowaniu
+        [few] { $status } po { $count } przekierowaniach
+        [many] { $status } po { $count } przekierowaniach
+       *[other] { $status } po { $count } przekierowania
     }
