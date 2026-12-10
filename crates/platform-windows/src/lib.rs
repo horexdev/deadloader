@@ -6,6 +6,8 @@ pub mod dialog;
 #[cfg(windows)]
 pub mod disk;
 #[cfg(windows)]
+pub mod dll;
+#[cfg(windows)]
 pub mod folders;
 #[cfg(windows)]
 pub mod instance;
