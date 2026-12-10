@@ -12,4 +12,4 @@ workspace = true
 
 [dependencies]
 html5ever = "=0.40.1"
-url = "2.5.8"
+url = "2.5.9"
