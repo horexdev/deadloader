@@ -679,7 +679,7 @@ impl Session {
             .installations
             .iter()
             .filter(|i| !i.applied.is_empty())
-            .map(|i| PathBuf::from(&i.game_root))
+            .filter_map(|i| local_root(&i.game_root))
             .collect()
     }
 
@@ -687,7 +687,7 @@ impl Session {
         self.profile()
             .and_then(|p| p.game_root.clone())
             .or_else(|| self.installation().map(|i| i.game_root.clone()))
-            .map(PathBuf::from)
+            .and_then(|root| local_root(&root))
     }
 
     pub fn library(&self) -> LibraryView {
@@ -2395,6 +2395,12 @@ fn unique_number() -> u64 {
     }
 }
 
+/// A game folder written in a profile or the manifest, if it is on a drive of this PC. Both files can be edited by
+/// hand; a network or device path in them must not be read from or written to.
+fn local_root(root: &str) -> Option<PathBuf> {
+    crate::settings::is_local_drive_path(root).then(|| PathBuf::from(root))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3831,6 +3837,31 @@ mod tests {
                 .find(|i| i.name == "pak01_dir.vpk")
                 .expect("listed")
                 .takeable
+        );
+    }
+
+    #[test]
+    fn a_game_folder_on_another_machine_is_never_used() {
+        let f = Fixture::new("uncroot");
+        let mut s = open(&f);
+        // A hand-edited manifest: an installation on a network share, said to hold our files.
+        s.manifest
+            .installations
+            .push(crate::library::InstallationState {
+                game_root: r"\\host\share\Deadlock".to_owned(),
+                applied: vec![crate::library::AppliedRecord {
+                    slot: 1,
+                    file: "x".to_owned(),
+                    len: 1,
+                }],
+                ..crate::library::InstallationState::default()
+            });
+        assert!(s.roots_with_our_files().is_empty());
+        assert_eq!(local_root(r"\\host\share\Deadlock"), None);
+        assert_eq!(local_root(r"//host/share/Deadlock"), None);
+        assert_eq!(
+            local_root(r"D:\SteamLibrary\steamapps\common\Deadlock"),
+            Some(PathBuf::from(r"D:\SteamLibrary\steamapps\common\Deadlock"))
         );
     }
 
