@@ -12,7 +12,7 @@ settings-remove-item = { $item } を削除
 settings-add = 追加
 settings-open-folder = フォルダーを開く
 settings-open-folder-at = フォルダーを開く: { $path }
-settings-copied = クリップボードにコピーしました。
+settings-copied = クリップボードにコピーしました
 settings-folder = フォルダー
 settings-example = 例:
 
@@ -27,13 +27,13 @@ settings-section-library-lead = Mod の更新、Mod の削除、古いバージ�
 settings-section-downloads = ダウンロード
 settings-section-downloads-lead = ダウンロードキュー、アーカイブ、展開。
 settings-section-network = ネットワーク
-settings-section-network-lead = deadloader と GameBanana の通信方法。
+settings-section-network-lead = リクエスト、タイムアウト、プロキシ。
 settings-section-cache = キャッシュ
 settings-section-cache-lead = この PC に保存されたサムネイルとカタログのページ。
 settings-section-logs = ログ
 settings-section-logs-lead = アクティビティが何をどれだけの期間保持するか。
 settings-section-advanced = 詳細
-settings-section-advanced-lead = 設定ファイルと追加の許可ドメイン。
+settings-section-advanced-lead = 設定ファイルと追加の許可ホスト。
 settings-section-about = deadloader について
 settings-section-about-lead = バージョン、ライセンス、このダウンロードの確認方法、データの保存場所。
 
@@ -43,12 +43,12 @@ settings-language = 言語
 settings-language-help = システムの言語: deadloader が対応していれば Windows の表示言語、なければ英語です。
 settings-language-system = システムの言語 ({ $language })
 settings-startup-profile = 起動時のプロファイル
-settings-startup-profile-help = deadloader の起動時に選択されるプロファイルです。選択しても適用はされません。
+settings-startup-profile-help = deadloader の起動時に選択されるプロファイルです。適用またはプレイを押すまで適用されません。
 settings-startup-last = 最後に選択したもの ({ $name })
 settings-startup-last-plain = 最後に選択したもの
 settings-app-updates = 起動時に deadloader の更新を確認
-settings-app-updates-help = 起動時に GitHub (api.github.com) へ新しいバージョンがあるかを 1 回だけ問い合わせます。更新は常に手動です。初回起動時に選択した設定です。
-settings-app-updates-local = 利用できません: ローカルモードではネットワークリクエストを一切行いません。カタログをオンにすると利用できます (設定 → カタログ)。
+settings-app-updates-help = 起動のたびに 1 回、deadloader が GitHub (api.github.com) に新しいバージョンがあるかを問い合わせます。更新は手動で行います。
+settings-app-updates-local = ローカルモードでは deadloader がインターネットに接続しないため、利用できません。使うには 設定 → カタログ でカタログをオンにしてください。
 settings-zoom = ズーム
 settings-zoom-keys-1 = Ctrl + マウスホイールでも変更でき、
 settings-zoom-keys-2 = で拡大・縮小、
@@ -57,8 +57,8 @@ settings-ctrl = Ctrl
 settings-percent = { $value }%
 
 # Game
-settings-installs-group = ゲームのインストール
-settings-installs-lead = deadloader は Steam にある Deadlock のインストールを自動で見つけます。各プロファイルはそのうち 1 つを使います。変更はプロファイルで行います。
+settings-installs-group = ゲームフォルダー
+settings-installs-lead = deadloader は Steam にある Deadlock のフォルダーを自動で見つけます。各プロファイルはゲームフォルダーを 1 つ使います。変更はプロファイルで行います。
 settings-install-library = Steam ライブラリ { $library }
 settings-install-build = ビルド { $build }
 settings-install-used =
@@ -72,57 +72,57 @@ settings-install-steam = Steam で検出
 settings-install-manual = 手動で追加
 settings-install-known = deadloader のファイルがまだ残っています
 settings-install-manual-meta = 手動で追加
-settings-gi-ours = gameinfo.gi: OK — deadloader の行があります
+settings-gi-ours = gameinfo.gi: OK、deadloader の行があります
 settings-gi-wait = gameinfo.gi: プロファイルで使用するときに設定されます
-settings-gi-rolled = gameinfo.gi: 元のまま — 適用すると deadloader の行が再び追加されます
+settings-gi-rolled = gameinfo.gi: 元のまま。適用すると deadloader の行が再び追加されます
 settings-gi-foreign = gameinfo.gi: 別のプログラムが変更しています
-settings-gi-missing = gameinfo.gi: 見つかりません — フォルダーが移動された可能性があります
-settings-installs-none = まだインストールが見つかっていません。
+settings-gi-missing = gameinfo.gi: 見つかりません。フォルダーが移動された可能性があります
+settings-installs-none = まだゲームフォルダーが見つかっていません。
 settings-add-manual = 手動で追加…
-settings-add-manual-hint = 見つからなかった Deadlock のフォルダーを選択します。
-settings-add-manual-title = Deadlock のフォルダーを選択
-settings-install-added = インストールを追加しました。
-settings-install-removed = インストールを一覧から削除しました。
+settings-add-manual-hint = deadloader が見つけられなかったゲームフォルダーを選択します。
+settings-add-manual-title = ゲームフォルダーを選択
+settings-install-added = ゲームフォルダーを追加しました
+settings-install-removed = ゲームフォルダーを一覧から取り除きました
 settings-install-removed-text = そのフォルダー内は何も変更していません。
 settings-gameinfo-group = ゲームの更新後
 settings-autofix = gameinfo.gi を自動で修正
-settings-autofix-help = Deadlock を更新すると、Mod を読み込むよう指示するゲームファイルが元に戻ります。deadloader はバックアップを取り、自分の行を戻して通知します。オフの場合は先にバナーで確認します。
+settings-autofix-help = Deadlock を更新すると、gameinfo.gi から Mod 用の行がなくなります。オンの場合、deadloader はファイルをバックアップし、行を追加し直して通知します。オフの場合は、先に確認を求めます。
 settings-danger-group = 元に戻す・削除
 settings-rollback = 選択中のプロファイルのゲームフォルダーをロールバック
-settings-rollback-help = 選択中のプロファイル { $profile } のインストール ({ $drive }): deadloader が置いた Mod ファイル { $files } 個と gameinfo.gi の行を削除します。ライブラリとプロファイルは残り、適用ですべて元に戻ります。
-settings-rollback-help-others = ほかのゲームフォルダーは変更しません。ロールバックするには、それを使うプロファイルを選択してください。
-settings-rollback-nothing = { $drive } にはロールバックするものがありません — 現在 deadloader のファイルはありません。
+settings-rollback-help = deadloader が { $profile } ({ $drive }) のゲームフォルダーに追加した Mod ファイル { $files } 個と、gameinfo.gi の行を取り除きます。ライブラリとプロファイルは残ります。適用ですべて元に戻ります。
+settings-rollback-help-others = ほかのゲームフォルダーは変更しません。ロールバックするには、そのフォルダーを使うプロファイルを選択してください。
+settings-rollback-nothing = { $drive } にはロールバックするものがありません。現在 deadloader のファイルはありません。
 settings-rollback-no-game = Deadlock が見つからないため、ロールバックするゲームフォルダーがありません。
 settings-rollback-button = ロールバック…
-settings-rolled-title = { $drive } のゲームフォルダーをロールバックしました。
+settings-rolled-title = { $drive } のゲームフォルダーをロールバックしました
 settings-rolled-text =
     { $foreign ->
-        [0] { $drive } で Mod ファイル { $files } 個と gameinfo.gi の deadloader の行を削除しました。ライブラリとプロファイルはそのままです — 適用またはプレイで Mod が戻ります。
-       *[other] { $drive } で Mod ファイル { $files } 個、gameinfo.gi の deadloader の行、ほかのファイル { $foreign } 個を削除しました。ライブラリとプロファイルはそのままです — 適用またはプレイで Mod が戻ります。
+        [0] { $drive } で Mod ファイル { $files } 個と gameinfo.gi の deadloader の行を取り除きました。ライブラリとプロファイルはそのままです。適用またはプレイで Mod が戻ります。
+       *[other] { $drive } で Mod ファイル { $files } 個、gameinfo.gi の deadloader の行、ほかのファイル { $foreign } 個を取り除きました。ライブラリとプロファイルはそのままです。適用またはプレイで Mod が戻ります。
     }
 settings-wipe = deadloader のデータをすべて削除
-settings-wipe-help = ライブラリ、プロファイル、ログ、キャッシュ、設定 ({ $size }) を削除し、deadloader を閉じます。deadloader.exe は残るので、あとでご自身で削除してください。
+settings-wipe-help = ライブラリ、プロファイル、ログ、キャッシュ、設定 ({ $size }) を削除し、deadloader を閉じます。deadloader.exe は残ります。あとでご自身で削除してください。
 settings-wipe-button = すべてのデータを削除…
 
 # Catalog
 settings-catalog-group = GameBanana カタログ
 settings-catalog = カタログを使う
-settings-catalog-help-on = GameBanana の Mod を閲覧してインストールします。deadloader は GameBanana とだけ通信し、すべてのリクエストはアクティビティに表示されます。オフはローカルモードです。
-settings-catalog-help-off = オフ — ローカルモード: deadloader はネットワークリクエストを一切行いません。ディスクからの Mod 追加は引き続き可能です。
-settings-consent-title = その前に 1 ステップ。
-settings-consent-text = カタログをオンにする前に、接続するホストと GameBanana の規約を表示します。
+settings-catalog-help-on = GameBanana の Mod を閲覧してインストールします。すべてのリクエストはアクティビティに表示されます。オフはローカルモードです。
+settings-catalog-help-off = オフ (ローカルモード): deadloader はインターネットに接続しません。PC からの Mod 追加は引き続き可能です。
+settings-consent-title = その前に 1 ステップ
+settings-consent-text = カタログをオンにする前に、deadloader が接続するホストと GameBanana の規約が表示されます。
 settings-consent-go = 確認してオンにする
-settings-local-on = ローカルモードがオンです。
-settings-local-on-text = カタログはオフで、deadloader はネットワークリクエストを行いません。
+settings-local-on = ローカルモードがオンです
+settings-local-on-text = カタログはオフで、deadloader はインターネットに接続しません。
 settings-ttl = 読み込んだカタログページを再利用する期間
 settings-ttl-help = この期間内にページへ戻っても、GameBanana に再度問い合わせません。
 settings-minutes = { $count } 分
 settings-hours = { $count } 時間
 settings-prefetch = 次のページを先読み
-settings-prefetch-help = 結果の約 70% までスクロールすると、グリッドが続くよう次の結果を読み込みます。
+settings-prefetch-help = 結果の約 70% までスクロールすると次の結果が読み込まれ、グリッドが続きます。
 settings-nsfw-group = センシティブなコンテンツ
 settings-nsfw = コンテンツレーティング付きの Mod (NSFW)
-settings-nsfw-help = 非表示: まったく表示しません。ぼかし: 「センシティブなコンテンツ」ラベル付きのぼかした画像。クリックで表示。表示: ぼかしなし。
+settings-nsfw-help = 非表示: 表示しません。ぼかし: 「センシティブな内容」ラベル付きのぼかした画像で、クリックすると表示されます。表示: ぼかしなし。
 settings-nsfw-age-done = { $date } に年齢を確認済み。
 settings-nsfw-age-ask = 「非表示」から変更すると、一度だけ年齢の確認を求めます。
 settings-nsfw-hidden = 非表示
@@ -138,7 +138,7 @@ settings-prechecked-help = 説明内の画像が新しいホストから初め�
 settings-hosts = 許可した画像ホスト
 settings-hosts-help = これらのホストの画像は確認なしで読み込まれます。アクティビティではリクエストに「許可した画像ホスト」と表示されます。
 settings-hosts-built-in = 組み込み
-settings-hosts-none = 追加したホストはありません — 新しいホストは毎回まず確認します。
+settings-hosts-none = 追加したホストはありません。新しいホストは毎回まず確認します。
 settings-host-removed = { $host } を削除しました
 settings-host-removed-text = このホストの画像は読み込み前に再び確認します。
 settings-undo = 元に戻す
@@ -150,7 +150,7 @@ settings-links-open = すぐに開く
 # Library
 settings-updates-group = Mod の更新
 settings-check-updates = 起動時に Mod の更新を確認
-settings-check-updates-help = GameBanana から入手した Mod をカタログと比較します。ローカルモードでは行いません。
+settings-check-updates-help = GameBanana の Mod をカタログと比較します。ローカルモードでは実行しません。
 settings-disk-group = 削除と古いバージョン
 settings-deletion = Mod を削除するとき
 settings-deletion-help = 削除ダイアログで毎回別の方法を選べます。
@@ -163,9 +163,9 @@ settings-old-keep-all = すべて保持
 # Downloads
 settings-queue-group = キュー
 settings-parallel = 同時ダウンロード数
-settings-parallel-help = 同時にダウンロードするファイルの数。
+settings-parallel-help = 同時に多くダウンロードするとキューは早く終わりますが、各ファイルのダウンロードは遅くなります。
 settings-speed = 速度制限
-settings-speed-help = Mod のダウンロードのみ — カタログとサムネイルは制限しません。
+settings-speed-help = Mod のダウンロードに適用されます。カタログとサムネイルは制限しません。
 settings-speed-none = 制限なし
 settings-speed-value = { $value } MB/秒
 settings-keep-archives = インストール後もアーカイブを保持
@@ -184,8 +184,8 @@ settings-unit-s = 秒
 settings-number-error = { $field }: { $min }～{ $max } の整数を入力してください。それまでは以前の値が使われます。
 
 # Network
-settings-network-local = ローカルモードがオンです。
-settings-network-local-text = deadloader はネットワークリクエストを行いません。これらの設定はカタログをオンにすると有効になります。
+settings-network-local = ローカルモードがオンです
+settings-network-local-text = deadloader はインターネットに接続しません。これらの設定はカタログをオンにすると有効になります。
 settings-requests-group = GameBanana へのリクエスト
 settings-api-parallel = カタログの同時リクエスト数
 settings-api-parallel-help = GameBanana の API への同時リクエスト数です。画像とダウンロードは別に数えます。
@@ -195,7 +195,7 @@ settings-timeouts-default = 10 秒 · 30 秒
 settings-timeout-connect = 接続
 settings-timeout-read = 応答
 settings-retries = 再試行
-settings-retries-help = 失敗したリクエストを間隔を延ばしながら繰り返す回数です。その後 deadloader がエラーを表示します。
+settings-retries-help = 失敗したリクエストを、間隔を延ばしながら繰り返す回数です。その後、エラーが表示されます。
 settings-connection-group = 接続
 settings-proxy = プロキシ
 settings-proxy-help = なし: 直接接続。システム: Windows で設定したプロキシ。手動: 下に入力します。
@@ -215,14 +215,14 @@ settings-size-mb = { $value } MB
 settings-size-gb = { $value } GB
 settings-cache-now = 現在のサイズ
 settings-cache-breakdown = サムネイル { $thumbnails } 個 · カタログページ { $pages } 個
-settings-cache-empty = 空 — まだ何もキャッシュされていません。
+settings-cache-empty = 空です。まだ何もキャッシュされていません。
 settings-cache-used = { $used } / { $limit }
 settings-cache-clear = キャッシュを消去
-settings-cache-cleared = キャッシュを消去しました — { $size } を解放しました。サムネイルは必要なときに再び読み込まれます。
+settings-cache-cleared = キャッシュを消去し、{ $size } を解放しました。サムネイルは必要なときに再び読み込まれます。
 settings-cache-cleared-partly = 使用中だったファイル { $failed } 個は次回の消去まで残ります。
 
 # Logs
-settings-keep-group = ログの保持
+settings-keep-group = ログの保存期間
 settings-log-days = ログの保持期間
 settings-log-days-help = 古い記録は deadloader の起動時に削除されます。
 settings-days = { $count ->
@@ -233,23 +233,23 @@ settings-log-size = 最大サイズ
 settings-log-size-help = このサイズを超えると、古いログファイルから削除されます。
 settings-privacy-group = プライバシー
 settings-mask = Windows のユーザー名を隠す
-settings-mask-help = ログ内のパスでは名前の代わりに { $masked } と表示します — ログを共有するときに安全です。
+settings-mask-help = ログ内のパスには名前の代わりに { $masked } と表示されるため、ログを共有するときに安全です。
 settings-logs-folder-group = ログフォルダー
 settings-logs-folder = ログの保存場所
 settings-logs-now = { $size } · { $files } 個のファイル · 最も古いのは { $date }
 settings-open-logs = ログフォルダーを開く
 
 # Advanced
-settings-advanced-warning = 上級者向けです。
-settings-advanced-warning-text = ここでの誤りは deadloader の動作を変える可能性があります。保存前にファイルを検査し、以前のバージョンのバックアップを残します。
+settings-advanced-warning = 上級者向け
+settings-advanced-warning-text = ここでの誤りは deadloader の動作を変える可能性があります。ファイルは保存前に検査され、以前のバージョンはバックアップとして残ります。
 settings-files-group = 設定ファイルの編集
 settings-file-settings = 設定
 settings-file-manifest = ゲームフォルダーのマニフェスト
 settings-file-label = 編集するファイル
 settings-file-settings-lead = これらのページの内容すべてを 1 つのファイルにまとめたものです。保存後に変更がページに反映されます。
-settings-file-manifest-lead = deadloader がゲームフォルダーに置いたものの一覧です。ロールバックはこれに依存するため、誤った項目があるとファイルが残る場合があります。
+settings-file-manifest-lead = deadloader がゲームフォルダーに置いたものの一覧です。ロールバックはこれに依存しており、誤った項目があるとファイルが残る場合があります。
 settings-json-error = 有効な JSON ではないため、保存していません。
-settings-json-where = { $line } 行目、{ $column } 列目: この位置かその直前に過不足があります — カンマや引用符であることがよくあります。
+settings-json-where = { $line } 行目、{ $column } 列目: この位置かその直前に過不足があります (多くはカンマか引用符)。
 settings-json-fix = その箇所を直して再度保存してください。それまで deadloader は現在のファイルを使い続けます。
 settings-json-refused = これらの値は使用できないため、何も保存していません。
 settings-json-newer = このファイルは新しい deadloader で作成されたため (形式 { $found }、このバージョンは { $supported } まで対応)、保存していません。
@@ -268,12 +268,12 @@ settings-json-saved-plain = 有効なので保存しました。
 settings-json-save = 検査して保存
 settings-json-discard = 編集を破棄
 settings-json-backup = 保存前に以前のファイルをバックアップします。最新の 10 個が残ります。
-settings-domains-group = 追加の許可ドメイン
-settings-domains-lead = deadloader は GameBanana とだけ通信します。ダウンロードが別のホストにリダイレクトされてブロックされた場合、ここでそのホストを許可できます。アクティビティでは、そのホストへのリクエストに「ユーザーが追加」と表示されます。
+settings-domains-group = 追加の許可ホスト
+settings-domains-lead = ダウンロードが GameBanana 以外のホストに移動してブロックされた場合、ここでそのホストを許可できます。アクティビティでは、そのホストへのリクエストに「ユーザー追加」と表示されます。
 settings-domains-built-in = 組み込み:
 settings-domain-user = ユーザーが追加
-settings-domains-none = 追加のドメインはありません。
-settings-domain-add = ドメインを追加
+settings-domains-none = 追加のホストはありません。
+settings-domain-add = ホストを追加
 settings-domain-hint = ホスト名のみ (例: files.example.com)。
 settings-domain-empty = まずホスト名を入力してください (例: files.example.com)。
 settings-domain-not-host = https:// やパスを付けず、ホスト名のみを入力してください (例: files.example.com)。
@@ -284,7 +284,7 @@ settings-domain-listed = { $host } はすでに一覧にあります。
 # About
 settings-version = バージョン { $version }
 settings-commit = ビルド元のコミット
-settings-commit-local = ローカルビルド — GitHub Actions でビルドされていません
+settings-commit-local = ローカルビルド (GitHub Actions によるビルドではありません)
 settings-copy-commit = コミット ID をコピー
 settings-release-page = リリースページ
 settings-licence-group = ライセンス
@@ -300,17 +300,17 @@ settings-verify-attest = ビルドの証明を確認
 settings-verify-attest-help = このファイルが公開されたソースコードから GitHub Actions でビルドされたことを証明します。GitHub CLI が必要です:
 settings-copy-hash = チェックサムをコピー
 settings-copy-command = コマンドをコピー
-settings-unsigned = deadloader.exe はコード署名されていません。
+settings-unsigned = deadloader.exe はコード署名されていません
 settings-unsigned-text = 初回起動時に Windows SmartScreen が「Windows によって PC が保護されました」と表示することがあります。上の 2 つの確認で、ファイルが本物であることを確かめられます。
 settings-webview-group = ウィンドウエンジン
-settings-webview-help = deadloader のウィンドウは Windows の一部である WebView2 が描画します。WebView2 は Windows が自動で更新します。deadloader が無効にしているもの:
+settings-webview-help = ウィンドウには WebView2 を使っています。WebView2 は Windows に含まれ、Windows が更新します。deadloader が無効にしているもの:
 settings-webview-off-1 = DNS-over-HTTPS の問い合わせ
 settings-webview-off-2 = ウィンドウ内での Microsoft アカウントのサインイン
 settings-webview-off-3 = SmartScreen
 settings-webview-off-4 = バックグラウンドの通信とコンポーネントの更新
 settings-webview-off-5 = フォーム自動入力のサーバー呼び出し
 settings-webview-off-6 = Microsoft へのエラー報告 (domain reliability)
-settings-webview-no-route = そして、ウィンドウにはインターネットへの経路がまったくありません。
+settings-webview-no-route = さらに deadloader は、ウィンドウ自体のインターネット接続をブロックしています。
 settings-webview-unknown = バージョン不明
 settings-data-group = あなたのデータ
 settings-data-folder = データフォルダー
@@ -324,27 +324,27 @@ settings-notice-again = もう一度読む
 settings-d7-title = { $drive } のゲームフォルダーをロールバックしますか?
 settings-d7-from =
     { $others ->
-        [0] 選択中のプロファイル { $profile } のインストールです。deadloader が次の場所から削除します:
-       *[other] 選択中のプロファイル { $profile } のインストールです ({ $others } も使用)。deadloader が次の場所から削除します:
+        [0] 選択中のプロファイル { $profile } のゲームフォルダーです。deadloader が次の場所から取り除きます:
+       *[other] 選択中のプロファイル { $profile } のゲームフォルダーです ({ $others } も使用)。deadloader が次の場所から取り除きます:
     }
 settings-d7-files =
     { $count ->
        *[other] 追加した Mod ファイル { $count } 個 —
     }
 settings-d7-line = gameinfo.gi 内の行
-settings-d7-line-why = — Steam がインストールした状態に戻ります。
+settings-d7-line-why = (ファイルは Steam がインストールした状態に戻ります)
 settings-d7-stays = そのまま残るもの:
-settings-d7-library = ライブラリ — Mod { $mods } 個、{ $size }
+settings-d7-library = ライブラリ: Mod { $mods } 個、{ $size }
 settings-d7-profiles =
     { $count ->
-       *[other] { $count } 個のプロファイル — { $names }
+       *[other] プロファイル { $count } 個: { $names }
     }
-settings-d7-other = { $path } のインストール ({ $profile }) — 変更しません。ロールバックするには、それを使うプロファイルを選択して再度ロールバックしてください。
-settings-d7-other-plain = { $path } のインストール — 変更しません。
+settings-d7-other = { $path } のゲームフォルダー ({ $profile }) は変更しません。ロールバックするには、そのフォルダーを使うプロファイルを選択して再度ロールバックしてください。
+settings-d7-other-plain = { $path } のゲームフォルダーは変更しません。
 settings-d7-back = 適用またはプレイですべて元に戻ります。
 settings-d7-foreign =
     { $count ->
-       *[other] deadloader が作成していないファイル { $count } 個も削除する
+       *[other] Mod フォルダー内のほかのファイル { $count } 個も取り除く
     }
 settings-d7-foreign-why = 別のプログラムまたは手動インストールによるものです。完全に削除され、deadloader では元に戻せません。
 settings-d7-confirm = ロールバック
@@ -377,10 +377,10 @@ settings-d8-settings-has =
     }
 settings-d8-other = その他
 settings-d8-other-has = 途中のダウンロード、gameinfo.gi のバックアップ、ウィンドウエンジンのデータ
-settings-d8-exe = 削除されないもの: deadloader.exe 本体 — 不要になったらご自身で削除してください。
+settings-d8-exe = 削除されないもの: deadloader.exe。不要になったらご自身で削除してください。
 settings-d8-rollback = 先に deadloader が使うすべてのゲームフォルダーをロールバックする (推奨)
-settings-d8-rollback-why = 削除の前に、すべてのゲームフォルダーから deadloader の Mod ファイルと gameinfo.gi の行を取り除きます。ほかのファイルは残ります。
-settings-d8-rollback-off = チェックなし: deadloader の Mod ファイルはゲームフォルダーに残り、Deadlock は読み込み続けます — それを取り除く deadloader はもうありません。
+settings-d8-rollback-why = 削除の前に、すべてのゲームフォルダーから deadloader の Mod ファイルと gameinfo.gi の行を取り除きます。Mod フォルダー内のほかのファイルは残ります。
+settings-d8-rollback-off = チェックなし: deadloader の Mod ファイルはゲームフォルダーに残り、Deadlock は読み込み続けます。手動で取り除く必要があります。
 settings-d8-type-1 = 確認のため
 settings-d8-type-2 = と入力してください
 settings-d8-word = 削除
@@ -393,9 +393,9 @@ settings-d8-confirm-rollback = ロールバック・削除して閉じる
 
 # Reset
 settings-reset-title = すべての設定をリセットしますか?
-settings-reset-body = 許可した画像ホストや追加のドメインも含め、すべての設定が既定に戻ります。
+settings-reset-body = 許可した画像ホストや追加のホストも含め、すべての設定が既定に戻ります。
 settings-reset-keeps = ライブラリ、プロファイル、ログは変更されず、ゲームフォルダーもそのままです。
 settings-reset-backup = 現在の設定のバックアップを settings.json.bak-… として残します。
 settings-reset-confirm = 設定をリセット
-settings-reset-done = すべての設定を既定に戻しました。
+settings-reset-done = すべての設定を既定に戻しました
 settings-reset-done-text = バックアップ: { $backup }
