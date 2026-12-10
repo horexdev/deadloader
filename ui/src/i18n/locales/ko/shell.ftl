@@ -43,3 +43,12 @@ play-confirm-keep = { $applied } 프로필은 그대로 남으며 언제든지 �
 play-confirm-cancel = 취소
 play-confirm-play = 적용하고 플레이
 toast-dismiss = 닫기
+
+# What the start found (toasts).
+notice-swept = 어떤 모드도 쓰지 않는 라이브러리의 남은 파일을 삭제했습니다: { $count }개.
+notice-broken-profiles = 읽을 수 없는 프로필: { $names }.
+notice-broken-profiles-text = 해당 파일은 그대로 두었습니다.
+notice-settings-corrected = 일부 설정을 기본값으로 되돌렸습니다.
+notice-settings-corrected-text = 적혀 있던 값은 사용할 수 없었습니다: { $fields }.
+notice-open-profiles = 프로필 열기
+notice-open-settings = 설정 열기

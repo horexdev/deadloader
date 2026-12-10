@@ -82,6 +82,63 @@ describe('the app state', () => {
     });
   });
 
+  describe('what the start found', () => {
+    afterEach(() => {
+      history.replaceState(null, '', '/');
+    });
+
+    it('says that an interrupted change was completed or undone (N5)', () => {
+      app.handle({ event: 'notice', data: { kind: 'recovered', undone: false } });
+      expect(app.toasts.at(-1)?.title).toBe('An interrupted change was completed.');
+      app.handle({ event: 'notice', data: { kind: 'recovered', undone: true } });
+      expect(app.toasts.at(-1)?.title).toContain('was undone');
+    });
+
+    it('says how many leftover library files were deleted', () => {
+      app.handle({ event: 'notice', data: { kind: 'swept', files: 3 } });
+      expect(app.toasts.at(-1)?.title).toBe('Deleted leftover library files that no mod used: 3.');
+    });
+
+    it('names the profiles that could not be read and leads to Profiles', () => {
+      app.handle({ event: 'notice', data: { kind: 'broken_profiles', names: ['Evening', 'Ranked'] } });
+      const toast = app.toasts.at(-1);
+      expect(toast?.kind).toBe('warning');
+      expect(toast?.title).toBe('Profiles that couldn’t be read: Evening, Ranked.');
+      expect(toast?.text).toBe('Their files are left as they are.');
+      toast?.action?.onclick();
+      expect(location.hash).toBe('#/profiles');
+    });
+
+    it('reports damaged library files as E14 with the files in the details', () => {
+      app.handle({ event: 'notice', data: { kind: 'damaged_files', files: ['a1b2.vpk', 'c3d4.vpk'] } });
+      const toast = app.toasts.at(-1);
+      expect(toast?.kind).toBe('error');
+      expect(toast?.title).toBe('A mod file is missing or damaged in the library.');
+      toast?.action?.onclick();
+      expect(app.error?.message.id).toBe('E14');
+      expect(app.error?.message.args.detail).toContain('a1b2.vpk');
+      app.error = null;
+    });
+
+    it('names the settings that were set back to their defaults and leads to Settings', () => {
+      app.handle({ event: 'notice', data: { kind: 'settings_corrected', fields: ['general.zoom_percent'] } });
+      const toast = app.toasts.at(-1);
+      expect(toast?.kind).toBe('warning');
+      expect(toast?.title).toBe('Some settings were set back to their defaults.');
+      expect(toast?.text).toBe('They couldn’t be used as written: general.zoom_percent.');
+      toast?.action?.onclick();
+      expect(location.hash).toBe('#/settings');
+    });
+
+    it('shows the core’s message when settings.json could not be read (E23)', () => {
+      const message = { id: 'E23' as const, args: { reason: 'damaged', kind: 'settings', file: 'settings.json' } };
+      app.handle({ event: 'notice', data: { kind: 'settings_unreadable', message } });
+      const toast = app.toasts.at(-1);
+      expect(toast?.kind).toBe('error');
+      expect(toast?.title).toContain('settings.json');
+    });
+  });
+
   describe('a game update that put the original gameinfo.gi back (F5)', () => {
     // "Fix now" can open the Library; the mock core picks its data by the address, so put it back.
     afterEach(() => {

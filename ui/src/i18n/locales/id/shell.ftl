@@ -43,3 +43,12 @@ play-confirm-keep = { $applied } tetap ada di profil Anda — Anda bisa beralih 
 play-confirm-cancel = Batal
 play-confirm-play = Terapkan dan main
 toast-dismiss = Tutup
+
+# What the start found (toasts).
+notice-swept = Berkas sisa di pustaka yang tidak dipakai mod mana pun dihapus: { $count }.
+notice-broken-profiles = Profil yang tidak bisa dibaca: { $names }.
+notice-broken-profiles-text = Berkasnya dibiarkan apa adanya.
+notice-settings-corrected = Beberapa pengaturan dikembalikan ke nilai bawaan.
+notice-settings-corrected-text = Tidak bisa dipakai seperti yang tertulis: { $fields }.
+notice-open-profiles = Buka Profil
+notice-open-settings = Buka Pengaturan
