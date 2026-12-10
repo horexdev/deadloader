@@ -183,7 +183,9 @@ export type Notice =
   | { kind: 'damaged_files'; files: string[] }
   | { kind: 'foreign'; files: number }
   /** F5: a game update put the original gameinfo.gi back; `fixed`: our lines are in again. */
-  | { kind: 'game_updated'; fixed: boolean };
+  | { kind: 'game_updated'; fixed: boolean }
+  /** N9: a newer deadloader is out; `url` is its release page. Only with the update check on. */
+  | { kind: 'app_update'; version: string; url: string };
 
 /** A push from the core (crates/app/src/events.rs `UiEvent`). */
 export type UiEvent =

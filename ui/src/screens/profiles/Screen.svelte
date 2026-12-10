@@ -177,7 +177,8 @@
       .renameProfile(edit.name, next)
       .then(async () => {
         renaming = null;
-        await refresh();
+        // "Profile at start" may name this profile; the core has moved it to the new name.
+        await Promise.all([refresh(), app.reloadSettings()]);
       })
       .catch((error: unknown) => {
         const text = describe(isUserMessage(error) ? error : { id: 'Internal', args: {} });

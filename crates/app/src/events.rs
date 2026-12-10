@@ -89,6 +89,8 @@ pub enum Notice {
     /// A game update put Valve's `gameinfo.gi` back (F5). `fixed`: our lines are in again (N1); otherwise automatic
     /// fixing is off and mods won't load until the user fixes it.
     GameUpdated { fixed: bool },
+    /// A newer deadloader is out (N9); `url` is its release page. Only with the update check on.
+    AppUpdate { version: String, url: String },
 }
 
 impl From<&session::Notice> for Notice {

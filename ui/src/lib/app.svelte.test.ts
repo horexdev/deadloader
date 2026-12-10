@@ -130,6 +130,21 @@ describe('the app state', () => {
       expect(location.hash).toBe('#/settings');
     });
 
+    it('says that a newer deadloader is out and offers its release page (N9)', async () => {
+      const url = 'https://github.com/horexdev/deadloader/releases/tag/v9.0.0';
+      app.handle({ event: 'notice', data: { kind: 'app_update', version: '9.0.0', url } });
+      const toast = app.toasts.at(-1);
+      expect(toast?.kind).toBe('info');
+      expect(toast?.title).toBe('A new deadloader version is available: 9.0.0.');
+      expect(toast?.action?.label).toBe('Open release page');
+      expect(toast?.duration, 'it stays until closed').toBeNull();
+      const { prompts } = await import('./prompts.svelte');
+      const asked = vi.spyOn(prompts, 'askLink').mockResolvedValue({ open: false, always: false });
+      toast?.action?.onclick();
+      await vi.waitFor(() => expect(asked).toHaveBeenCalledWith(url));
+      asked.mockRestore();
+    });
+
     it('shows the core’s message when settings.json could not be read (E23)', () => {
       const message = { id: 'E23' as const, args: { reason: 'damaged', kind: 'settings', file: 'settings.json' } };
       app.handle({ event: 'notice', data: { kind: 'settings_unreadable', message } });

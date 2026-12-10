@@ -377,6 +377,7 @@ fn open_catalog(app: AppHandle, slot: Arc<CatalogSlot>, parts: CatalogParts, log
         .spawn(move || {
             let log = thread_log;
             let backend = parts.backend;
+            let client = Arc::clone(&parts.client);
             let opened = catalog::open(
                 &parts.cache_dir,
                 &backend.settings().unwrap_or_default(),
@@ -412,6 +413,7 @@ fn open_catalog(app: AppHandle, slot: Arc<CatalogSlot>, parts: CatalogParts, log
             if let Ok(catalog) = &opened {
                 check_updates_at_start(&backend, catalog, &outbox, &log);
             }
+            check_app_update_at_start(&backend, &client, &outbox, &log);
         });
     if let Err(e) = spawned {
         write(
@@ -460,6 +462,46 @@ fn check_updates_at_start(
         ],
     );
     outbox.send(UiEvent::Updates(report));
+}
+
+/// Decisions 54/70 and 209: deadloader's own update check, once per start, only when the user turned it on. A newer
+/// release becomes N9; a failed check is logged and nothing is shown.
+fn check_app_update_at_start(
+    backend: &Backend,
+    client: &deadloader_net::Client,
+    outbox: &Outbox,
+    log: &Log,
+) {
+    let Ok(settings) = backend.settings() else {
+        return;
+    };
+    let current = env!("CARGO_PKG_VERSION");
+    match crate::app_update::at_start(&settings, client, current) {
+        None => {}
+        Some(Ok(newer)) => {
+            write(
+                log,
+                Level::Info,
+                "deadloader update check at start",
+                [
+                    ("running", current.into()),
+                    ("newer", newer.as_ref().map(|n| n.version.clone()).into()),
+                ],
+            );
+            if let Some(newer) = newer {
+                outbox.send(UiEvent::Notice(crate::events::Notice::AppUpdate {
+                    version: newer.version,
+                    url: newer.url,
+                }));
+            }
+        }
+        Some(Err(e)) => write(
+            log,
+            Level::Warn,
+            "deadloader update check at start failed",
+            [("error", e.to_string().into())],
+        ),
+    }
 }
 
 /// Decision 143's watcher: looks for the game every [`push::GAME_POLL`] on its own thread, for the life of the process.

@@ -42,22 +42,6 @@
       />
     {/snippet}
   </Row>
-  <Row
-    label={t('settings-auto-download')}
-    help={t('settings-auto-download-help')}
-    changed={data.library.download_updates_automatically !== DEFAULTS.autoDownload}
-    defaultText={t('settings-off')}
-    onrestore={() =>
-      void saveSettings(app, (s) => (s.library.download_updates_automatically = DEFAULTS.autoDownload))}
-  >
-    {#snippet control()}
-      <Toggle
-        ariaLabel={t('settings-auto-download')}
-        checked={data.library.download_updates_automatically}
-        onchange={(on) => void saveSettings(app, (s) => (s.library.download_updates_automatically = on))}
-      />
-    {/snippet}
-  </Row>
 </Group>
 
 <Group title={t('settings-disk-group')}>
