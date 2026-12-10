@@ -1757,7 +1757,7 @@ impl Session {
         let mut out: Vec<ForeignView> = found
             .foreign
             .iter()
-            .map(|item| {
+            .filter_map(|item| {
                 let path = addons.join(&item.name);
                 let modified_unix_ms = std::fs::metadata(&path)
                     .and_then(|m| m.modified())
@@ -1766,6 +1766,10 @@ impl Session {
                     .and_then(|d| i64::try_from(d.as_millis()).ok());
                 let (bytes, files) = if item.kind == ForeignKind::Folder {
                     let (bytes, files) = folder_size(&path);
+                    // A folder tree with no file in it is nothing to show or to decide about.
+                    if files == 0 {
+                        return None;
+                    }
                     (bytes, Some(files))
                 } else {
                     (item.len, None)
@@ -1776,7 +1780,10 @@ impl Session {
                 let read = dir_file.then(|| summarize(&path)).flatten();
                 let takeable = read.as_ref().is_some_and(|(_, inline)| *inline)
                     && !item.slot.is_some_and(chunked);
-                ForeignView {
+                // Only a mod file loads in the game and holds a slot, so only it waits for the user's decision.
+                // Anything else is left as it is from the start.
+                let decided = matches!(item.kind, ForeignKind::OtherFile | ForeignKind::Folder);
+                Some(ForeignView {
                     name: item.name.clone(),
                     kind: item.kind,
                     slot: item.slot,
@@ -1786,12 +1793,13 @@ impl Session {
                     origin: item.origin,
                     vpk: read.map(|(summary, _)| summary),
                     takeable,
-                    left: installation.is_some_and(|i| {
-                        i.left_foreign
-                            .iter()
-                            .any(|n| n.eq_ignore_ascii_case(&item.name))
-                    }),
-                }
+                    left: decided
+                        || installation.is_some_and(|i| {
+                            i.left_foreign
+                                .iter()
+                                .any(|n| n.eq_ignore_ascii_case(&item.name))
+                        }),
+                })
             })
             .collect();
         out.sort_by_key(|i| i.name.to_lowercase());
@@ -3773,28 +3781,52 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_without_files_is_not_listed_among_other_files() {
+        let f = Fixture::new("foreignempty");
+        let s = open(&f);
+        let game = foreign_game(&f);
+        // What 0.1.0 left behind: a folder tree of the game's own reports with nothing in it.
+        std::fs::create_dir_all(addons(&game).join("rpt").join("2026_10_16")).expect("folders");
+        let items = s.foreign(&game);
+        assert!(items.iter().all(|i| i.name != "rpt"), "{items:?}");
+        assert!(
+            items.iter().any(|i| i.name == "replays"),
+            "a folder with files stays listed"
+        );
+        assert!(addons(&game).join("rpt").exists(), "never touched");
+    }
+
+    #[test]
+    fn only_mod_files_wait_for_a_decision() {
+        let f = Fixture::new("foreigndecide");
+        let s = open(&f);
+        let game = foreign_game(&f);
+        let items = s.foreign(&game);
+        let left = |name: &str| items.iter().find(|i| i.name == name).expect("listed").left;
+        // A mod file loads in the game and holds a slot: the user decides. A folder or a settings file of another
+        // tool does neither; deadloader leaves it as it is without asking.
+        assert!(!left("pak01_dir.vpk"));
+        assert!(left("replays"));
+        assert!(left(".dmm.json"));
+    }
+
+    #[test]
     fn leaving_a_foreign_item_as_it_is_is_remembered() {
         let f = Fixture::new("foreignleave");
         let mut s = open(&f);
         let game = foreign_game(&f);
-        s.leave_foreign(&game, "replays").expect("left");
+        let left = |s: &Session, name: &str| {
+            let items = s.foreign(&game);
+            items.iter().find(|i| i.name == name).expect("listed").left
+        };
+        assert!(!left(&s, "pak01_dir.vpk"));
+        s.leave_foreign(&game, "pak01_dir.vpk").expect("left");
         let again = open(&f);
-        let items = again.foreign(&game);
+        assert!(left(&again, "pak01_dir.vpk"));
         assert!(
-            items
-                .iter()
-                .find(|i| i.name == "replays")
-                .expect("listed")
-                .left
+            addons(&game).join("pak01_dir.vpk").exists(),
+            "never touched"
         );
-        assert!(
-            !items
-                .iter()
-                .find(|i| i.name == "pak01_dir.vpk")
-                .expect("listed")
-                .left
-        );
-        assert!(addons(&game).join("replays").exists(), "never touched");
     }
 
     #[test]

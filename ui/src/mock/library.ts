@@ -185,7 +185,7 @@ const FOREIGN: ForeignReport['items'] = [
     origin: 'deadlock_mod_manager',
     vpk: null,
     takeable: false,
-    left: false,
+    left: true,
   },
   {
     name: 'pak01_dir.vpk',
@@ -209,7 +209,7 @@ const FOREIGN: ForeignReport['items'] = [
     origin: null,
     vpk: null,
     takeable: false,
-    left: false,
+    left: true,
   },
 ];
 
