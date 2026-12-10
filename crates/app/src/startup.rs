@@ -75,6 +75,12 @@ pub fn run() -> Result<(), StartError> {
         // Windows refused the check itself: starting is better than refusing to.
         None => None,
     };
+    // Decision 86: from here on a mistake in the code leaves a report next to the logs and says so.
+    crate::crash::install(
+        layout.logs(),
+        env!("CARGO_PKG_VERSION"),
+        show_outside_the_window,
+    );
     // D8: a deletion of all data that couldn't finish at the last exit is finished before anything opens a file there.
     let finished_wipe = deadloader_core::wipe::finish_pending(layout.root());
     // E1 (decision 57): without a writable data folder the window opens anyway, to say what to do, and nothing else
@@ -702,6 +708,14 @@ fn check_profile_folder(
 
 #[cfg(not(windows))]
 fn check_profile_folder(_: &Log, _: &std::path::Path, _: tauri::webview::PlatformWebview) {}
+
+/// A message when deadloader's own window can't show it: the app could not start, or it has to stop.
+pub fn show_outside_the_window(text: &str) {
+    #[cfg(windows)]
+    deadloader_platform_windows::dialog::error(crate::crash::TITLE, text);
+    #[cfg(not(windows))]
+    let _ = text;
+}
 
 /// `Some(Some(_))`: this is the only copy for the data folder. `Some(None)`: another copy has it and was asked to
 /// show its window. `None`: the check failed.

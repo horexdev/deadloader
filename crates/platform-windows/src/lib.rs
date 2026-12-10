@@ -2,6 +2,8 @@
 //! proxy, the user's languages and regional format, and WebView2 settings.
 
 #[cfg(windows)]
+pub mod dialog;
+#[cfg(windows)]
 pub mod disk;
 #[cfg(windows)]
 pub mod folders;

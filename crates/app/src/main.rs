@@ -7,6 +7,7 @@ mod activity;
 mod backend;
 mod catalog;
 mod commands;
+mod crash;
 mod downloads;
 mod events;
 mod game;
@@ -28,8 +29,9 @@ fn main() -> ExitCode {
     match startup::run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            // The proper error screen comes later; until then the console and the log carry the message.
+            // The window never came up, and a release build has no console: say it in a message box.
             eprintln!("deadloader: {error}");
+            startup::show_outside_the_window(&error.to_string());
             ExitCode::FAILURE
         }
     }
