@@ -50,6 +50,38 @@ describe('the app state', () => {
     expect(app.updates).toEqual(report);
   });
 
+  describe('a check for updates that could not ask GameBanana', () => {
+    // The time of the last real check, taken before the stopped one: it must stay.
+    let checkedAt: number | null = null;
+    const stoppedBy = async (stopped: import('./api').CatalogError): Promise<void> => {
+      const { updates } = await import('./api');
+      vi.spyOn(updates, 'check').mockResolvedValue({ checks: [], available: 0, stopped });
+      checkedAt = app.updatesAt;
+      vi.useFakeTimers({ now: Date.now() + 60_000 });
+      await app.checkUpdates();
+    };
+
+    it('says that the catalog is off in local mode and does not count as a check', async () => {
+      await stoppedBy({ kind: 'local_mode' });
+      expect(app.toasts.at(-1)?.title).toBe('The catalog is off (local mode)');
+      expect(app.toasts.at(-1)?.text).toContain('Turn the catalog on');
+      expect(app.updatesAt).toBe(checkedAt);
+    });
+
+    it('says that it is offline', async () => {
+      await stoppedBy({ kind: 'offline', since_unix_ms: 5 });
+      expect(app.toasts.at(-1)?.title).toBe('Offline');
+      expect(app.toasts.at(-1)?.text).toBe('Updates not checked yet');
+      expect(app.updatesAt).toBe(checkedAt);
+    });
+
+    it('shows the message the core sent with the reason', async () => {
+      await stoppedBy({ kind: 'api_changed', message: { id: 'E3', args: { endpoint: 'Mod/1/Files' } } });
+      expect(app.toasts.at(-1)?.kind).toBe('error');
+      expect(app.updatesAt).toBe(checkedAt);
+    });
+  });
+
   it('knows how many network requests are running (the sidebar)', () => {
     expect(app.running).toBe(0);
     devtools.setRunning(2);
