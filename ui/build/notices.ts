@@ -115,7 +115,7 @@ function main([crates, pnpm, out, version]: string[]): void {
         title: 'Vendored C libraries',
         notices: [
           {
-            name: 'libarchive 3.8.9 (RAR reading)',
+            name: 'libarchive 3.8.11 (RAR reading)',
             license: 'BSD-2-Clause and others, see below',
             text: text(join(root, 'crates', 'archive', 'vendor', 'libarchive', 'COPYING')),
           },

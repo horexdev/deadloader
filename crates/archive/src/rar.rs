@@ -442,7 +442,7 @@ fn damaged(entry: Option<&str>, detail: &str) -> ArchiveError {
 
 #[cfg(test)]
 mod tests {
-    //! The archives come from libarchive 3.8.9's test suite (`libarchive/test/*.rar.uu`, decoded; BSD-2-Clause,
+    //! The archives come from libarchive's test suite (3.8.9 and 3.8.11) (`libarchive/test/*.rar.uu`, decoded; BSD-2-Clause,
     //! see `vendor/libarchive/COPYING`). Entry names are renamed in place to `.vpk` where a test needs VPKs, and
     //! the CRC of the changed header is recomputed, so the archives stay valid. Expected hashes were taken from
     //! 7-Zip's extraction of the original files.
@@ -836,6 +836,19 @@ mod tests {
             }
             assert_nothing_written(&out);
         }
+    }
+
+    /// A 100-byte archive whose link target claims an enormous length. libarchive 3.8.9 asked for that much
+    /// memory while reading the header and, failing, ended the whole process.
+    #[test]
+    fn a_link_target_of_absurd_length_is_an_error_not_the_end_of_the_app() {
+        let dir = TempDir::new("rar-redir");
+        let archive = dir.file(
+            "redir.rar",
+            &fixture("test_read_format_rar5_redir_overflow.rar"),
+        );
+        let err = list(&archive).expect_err("refused");
+        assert!(matches!(err, ArchiveError::Damaged { .. }), "{err:?}");
     }
 
     #[test]
