@@ -2,14 +2,14 @@
 activity-title = Etkinlik
 activity-sub =
     { $days ->
-        [one] deadloader’ın bu bilgisayarda yaptığı her şey: ağ istekleri, dosya değişiklikleri ve uygulama olayları. Günlükler bu bilgisayarda { $days } gün tutulur.
-       *[other] deadloader’ın bu bilgisayarda yaptığı her şey: ağ istekleri, dosya değişiklikleri ve uygulama olayları. Günlükler bu bilgisayarda { $days } gün tutulur.
+        [one] deadloader’ın ağ istekleri, dosya değişiklikleri ve uygulama olayları. Günlükler bilgisayarınızda { $days } gün tutulur.
+       *[other] deadloader’ın ağ istekleri, dosya değişiklikleri ve uygulama olayları. Günlükler bilgisayarınızda { $days } gün tutulur.
     }
 activity-open-logs = Günlük klasörünü aç
-activity-logs-opened = Günlük klasörü Dosya Gezgini’nde açıldı.
+activity-logs-opened = Günlük klasörü Dosya Gezgini’nde açıldı
 activity-summary = Bugün bir bakışta
 activity-net-today = Bugün ağ
-activity-hosts-label = Bugün bağlanılan sunucular — filtrelemek için birini seçin
+activity-hosts-label = Bugün bağlanılan sunucular. Filtrelemek için birini seçin
 activity-hosts-contacted =
     { $count ->
         [one] { $count } sunucuya bağlanıldı
@@ -17,10 +17,10 @@ activity-hosts-contacted =
     }
 activity-host-title =
     { $count ->
-        [one] { $count } istek · { $source } — filtrelemek için seçin
-       *[other] { $count } istek · { $source } — filtrelemek için seçin
+        [one] { $count } istek · { $source }. Filtrelemek için seçin
+       *[other] { $count } istek · { $source }. Filtrelemek için seçin
     }
-activity-net-none-local = yok — yerel mod
+activity-net-none-local = yok (yerel mod)
 activity-net-none-yet = henüz yok
 activity-nothing-else = Başka bir şey yok.
 activity-blocked-lead =
@@ -35,8 +35,8 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } istek engellendi, hiç bağlanılmadı.
-       *[other] { $count } istek engellendi, hiç bağlanılmadı.
+        [one] { $count } istek engellendi, sunucuya bağlanılmadı.
+       *[other] { $count } istek engellendi, sunuculara bağlanılmadı.
     }
 activity-show-entry = Kaydı göster
 activity-game-today = Bugün oyun klasörü
@@ -72,7 +72,7 @@ activity-game-gameinfo =
     }
 activity-no-requests-today = Bugün istek yok.
 activity-no-requests-yet = Henüz istek yok.
-activity-local-short = Katalog kapalı, bu yüzden deadloader hiçbir yere bağlanmıyor.
+activity-local-short = Katalog kapalı ve deadloader internete bağlanmıyor.
 activity-never-contacted = deadloader kurulduğundan beri hiçbir sunucuya bağlanmadı.
 activity-tab-network = Ağ
 activity-tab-files = Dosyalar
@@ -145,10 +145,10 @@ activity-src-github = GitHub
 activity-src-user = Sizin eklediğiniz
 activity-src-user-image = Görsel sunucusu
 activity-src-blocked = İzin verilmiyor
-activity-src-long-builtin = Yerleşik — GameBanana, deadloader’ın parçası
-activity-src-long-github = GitHub — deadloader’ın kendi güncelleme denetimi, ayarlarda açık
-activity-src-long-user = Sizin eklediğiniz — Ayarlar → Gelişmiş bölümünde
-activity-src-long-user-image = İzin verilen görsel sunucusu — bir açıklama görselini yüklerken izin verdiniz
+activity-src-long-builtin = Yerleşik: GameBanana, deadloader’ın parçası
+activity-src-long-github = GitHub: deadloader’ın güncelleme denetimi, Ayarlar’da açıldı
+activity-src-long-user = Sizin eklediğiniz: Ayarlar → Gelişmiş bölümünde eklediniz
+activity-src-long-user-image = İzin verilen görsel sunucusu: bir açıklama görselini yüklerken izin verdiniz
 activity-src-long-blocked = İzin verilen sunucular listesinde yok
 activity-by-auto = Otomatik
 activity-by-user = Siz
@@ -164,7 +164,7 @@ activity-lv-info = Bilgi
 activity-lv-warn = Uyarı
 activity-lv-error = Hata
 activity-st-blocked = Engellendi
-activity-st-blocked-long = Engellendi — bağlanılmadı
+activity-st-blocked-long = Engellendi, bağlanılmadı
 activity-st-failed = Başarısız
 activity-redirects =
     { $count ->
@@ -186,12 +186,12 @@ activity-seconds = { $s } sn
 activity-no-match = Eşleşen kayıt yok
 activity-no-match-text = Başka bir dönem seçin ya da filtreleri ve aramayı temizleyin.
 activity-empty-title = Henüz bir şey yok
-activity-empty-text = deadloader her ağ isteğini, oyun klasöründeki her dosya değişikliğini ve her uygulama olayını gerçekleştiği anda buraya yazar. Henüz bir şey olmadı.
-activity-local-title = Yerel mod — hiçbir istek yapılmıyor
-activity-local-why = Katalog kapalı, bu yüzden deadloader hiçbir yere bağlanmıyor — ne GameBanana’ya ne de başka bir yere. Dosya değişiklikleri ve uygulama olayları diğer sekmelerde kaydedilmeye devam eder.
-activity-local-do = GameBanana’ya göz atmak için katalogu ayarlardan açın. Her istek o zaman burada görünür.
+activity-empty-text = Ağ istekleri, oyun klasöründeki değişiklikler ve uygulama olayları gerçekleştikçe burada görünür.
+activity-local-title = Yerel mod. Hiçbir istek yapılmıyor
+activity-local-why = Katalog kapalı ve deadloader internete bağlanmıyor. Dosya değişiklikleri ve uygulama olayları diğer sekmelerde kaydedilmeye devam eder.
+activity-local-do = GameBanana’ya göz atmak için Ayarlar’da kataloğu açın. Her istek o zaman burada görünür.
 activity-local-history = Aşağıdaki istekler yerel mod açılmadan önce yapıldı.
-activity-enable-catalog = Katalogu aç
+activity-enable-catalog = Kataloğu aç
 activity-details = Günlük kaydının ayrıntıları
 activity-close-details = Ayrıntıları kapat
 activity-close-esc = Kapat (Esc)
@@ -228,8 +228,8 @@ activity-d-change = Ait olduğu değişiklik
 activity-change-apply = “{ $profile }” profili uygulandı
 activity-change-rollback = Oyun klasörünü geri alma
 activity-change-profile-removed = “{ $profile }” profili silindi, modları oyundan çıkarıldı
-activity-change-take-foreign = { $file } yönetime alındı
-activity-change-gameinfo-fixed = Satırlarımız gameinfo.gi dosyasına eklendi
+activity-change-take-foreign = { $file } kütüphaneye eklendi
+activity-change-gameinfo-fixed = deadloader’ın satırları gameinfo.gi dosyasına eklendi
 activity-change-recovered = Yarıda kalan değişiklik başlangıçta tamamlandı
 activity-d-sha256 = SHA-256
 activity-d-level = Düzey
@@ -237,6 +237,6 @@ activity-d-message = İleti
 activity-d-fields = Ayrıntılar
 activity-status-after =
     { $count ->
-        [one] { $status } — { $count } yönlendirmeden sonra
-       *[other] { $status } — { $count } yönlendirmeden sonra
+        [one] { $status }, { $count } yönlendirmeden sonra
+       *[other] { $status }, { $count } yönlendirmeden sonra
     }
