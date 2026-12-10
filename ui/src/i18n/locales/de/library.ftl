@@ -7,13 +7,13 @@ library-not-checked = Noch nicht nach Updates gesucht
 library-checked-today = Updates geprüft heute um { $time }
 library-checked-on = Updates geprüft am { $date }
 library-game-not-found = Spiel nicht gefunden
-library-add-disk = Von Festplatte hinzufügen
-library-add-title = Mods von der Festplatte hinzufügen
+library-add-disk = Von deinem PC hinzufügen
+library-add-title = Mods von deinem PC hinzufügen
 library-add-filter = Mod-Dateien
 library-added =
     { $count ->
-        [one] { $count } Mod zur Bibliothek hinzugefügt.
-       *[other] { $count } Mods zur Bibliothek hinzugefügt.
+        [one] { $count } Mod zu deiner Bibliothek hinzugefügt
+       *[other] { $count } Mods zu deiner Bibliothek hinzugefügt
     }
 library-check = Nach Updates suchen
 library-checking = Suche…
@@ -21,22 +21,22 @@ library-update-all = Alle aktualisieren
 library-review = Ansehen
 library-undo = Rückgängig
 library-cancel = Abbrechen
-library-missing-what = Deadlock wurde nicht gefunden.
-library-missing-why = Steam oder das Spiel ist nicht installiert, oder der Spielordner wurde verschoben. Deine Bibliothek funktioniert weiter; Anwenden und Spielen sind aus, bis das Spiel gefunden ist.
+library-missing-what = Deadlock wurde nicht gefunden
+library-missing-why = Steam oder Deadlock ist vielleicht nicht installiert, oder der Spielordner wurde verschoben. Deine Bibliothek funktioniert weiter. Anwenden und Spielen sind wieder verfügbar, sobald der Spielordner gefunden ist.
 library-choose-folder = Spielordner wählen
 library-search-again = Erneut suchen
-library-gameinfo-reset-title = Deadlock wurde aktualisiert — Mods sind aus
-library-gameinfo-reset-text = Das Update hat die ursprüngliche gameinfo.gi wiederhergestellt, ohne die Zeilen, die Mods laden. Bis sie wieder eingefügt sind, startet Deadlock ohne Mods.
+library-gameinfo-reset-title = Deadlock wurde aktualisiert. Mods sind aus
+library-gameinfo-reset-text = Das Update hat die Mod-Zeilen aus gameinfo.gi entfernt. Deadlock startet ohne Mods, bis du „Jetzt beheben“ drückst.
 library-gameinfo-fix-now = Jetzt beheben
-library-running-what = Deadlock läuft.
-library-running-why = Änderungen werden automatisch übernommen, sobald du das Spiel schließt.
+library-running-what = Deadlock läuft
+library-running-why = Deine Änderungen werden übernommen, sobald du das Spiel schließt.
 library-pending = Ausstehende Änderungen
-library-switch-what = Profil „{ $name }“ ist noch nicht im Spiel.
-library-switch-why = Im Spiel ist noch „{ $applied }“. Wende „{ $name }“ jetzt an oder drücke Spielen — deadloader wendet es vor dem Start an.
-library-switch-why-first = Wende „{ $name }“ jetzt an oder drücke Spielen — deadloader wendet es vor dem Start an.
+library-switch-what = Profil „{ $name }“ ist noch nicht im Spiel
+library-switch-why = Im Spiel ist noch „{ $applied }“. Wende „{ $name }“ jetzt an oder drücke Spielen, um es anzuwenden und das Spiel zu starten.
+library-switch-why-first = Wende „{ $name }“ jetzt an oder drücke Spielen, um es anzuwenden und das Spiel zu starten.
 library-review-switch = Wechsel prüfen
 library-applying-what = Profil „{ $name }“ wird angewendet…
-library-applying-why = Du kannst weiter stöbern; Spielen ist danach wieder verfügbar.
+library-applying-why = Du kannst weiter stöbern. Spielen ist danach wieder verfügbar.
 library-applying-step = Schritt { $done } von { $total }
 library-applying-linked =
     { $count ->
@@ -68,19 +68,19 @@ library-higher-wins = Weiter oben in der Liste gewinnt, wenn zwei Mods dieselbe 
 library-reorder-hint = Umsortieren: Griff ziehen oder fokussieren und Leertaste drücken
 library-list-label = Mods im Profil „{ $name }“, nach Priorität
 library-toggle = { $name } aktiviert
-library-toggle-missing = Deadlock wurde nicht gefunden — wähle den Spielordner, um Änderungen anzuwenden
+library-toggle-missing = Deadlock wurde nicht gefunden. Wähle den Spielordner, um Änderungen anzuwenden
 library-grip = { $name } verschieben, Position { $position } von { $total }
 library-more = Weitere Aktionen für { $name }
 library-show-variants = Varianten anzeigen
 library-hide-variants = Varianten ausblenden
 library-show-addons = Add-ons anzeigen
 library-hide-addons = Add-ons ausblenden
-library-live-picked = { $name } — aufgenommen, Position { $position } von { $total }. ↑ ↓ verschieben, Leertaste ablegen, Esc abbrechen.
-library-live-moved = { $name } — Position { $position } von { $total }.
-library-live-moved-grabbed = { $name } — Position { $position } von { $total }. Leertaste ablegen, Esc abbrechen.
-library-live-dropped = { $name } — abgelegt auf Position { $position } von { $total }.
-library-live-back = { $name } — zurück auf Position { $position } von { $total }.
-library-live-drag = { $name } — loslassen, um über { $above } abzulegen, auf Position { $position } von { $total }.
+library-live-picked = { $name } aufgenommen, Position { $position } von { $total }. ↑ ↓ verschieben, Leertaste ablegen, Esc abbrechen.
+library-live-moved = { $name }, Position { $position } von { $total }.
+library-live-moved-grabbed = { $name }, Position { $position } von { $total }. Leertaste ablegen, Esc abbrechen.
+library-live-dropped = { $name } abgelegt auf Position { $position } von { $total }.
+library-live-back = { $name } ist zurück auf Position { $position } von { $total }.
+library-live-drag = Loslassen, um { $name } über { $above } abzulegen, auf Position { $position } von { $total }.
 library-badge-pending = Ausstehend
 library-badge-damaged = Dateien beschädigt
 library-badge-update = Update verfügbar
@@ -96,7 +96,7 @@ library-badge-copied = Kopiert · +{ $size }
 library-local = Lokal
 library-unknown-author = Unbekannter Autor
 library-gamebanana = GameBanana
-library-from-disk = von der Festplatte
+library-from-disk = von deinem PC
 library-addons-sub =
     { $count ->
         [one] + { $count } Add-on
@@ -111,12 +111,12 @@ library-main-files = Hauptdateien
 library-from = aus { $archive }
 library-on-with-mod = An mit dem Mod · { $size }
 library-remove-addon = Add-on entfernen
-library-toast-enabled = { $name } aktiviert.
-library-toast-disabled = { $name } deaktiviert.
-library-toast-variant = { $name } auf { $variant } umgestellt.
+library-toast-enabled = { $name } aktiviert
+library-toast-disabled = { $name } deaktiviert
+library-toast-variant = { $name } auf { $variant } umgestellt
 library-empty-title = Deine Bibliothek ist leer
-library-empty-text = Installiere Mods aus dem Katalog oder füge .vpk-, .zip-, .7z- oder .rar-Dateien von deinem Computer hinzu. Du kannst Dateien auch irgendwo auf dieses Fenster ziehen.
-library-empty-local-text = Im lokalen Modus ist der Katalog aus. Füge .vpk-, .zip-, .7z- oder .rar-Dateien von deinem Computer hinzu oder zieh sie irgendwo auf dieses Fenster.
+library-empty-text = Installiere Mods aus dem Katalog oder füge .vpk-, .zip-, .7z- oder .rar-Dateien von deinem PC hinzu. Du kannst Dateien auch auf dieses Fenster ziehen.
+library-empty-local-text = Im lokalen Modus ist der Katalog aus. Füge .vpk-, .zip-, .7z- oder .rar-Dateien von deinem PC hinzu oder zieh sie auf dieses Fenster.
 library-browse = Katalog durchsuchen
 library-no-match-title = Keine Mods hier
 library-no-match-text = Kein Mod passt zu diesem Tab und dieser Suche. Wähle einen anderen Tab oder leere die Suche.
@@ -130,7 +130,7 @@ library-position = Position { $position } von { $total }
 library-version = Version
 library-no-version = Keine Version angegeben
 library-from-gamebanana = Von GameBanana
-library-imported = Von der Festplatte importiert
+library-imported = Von deinem PC hinzugefügt
 library-newer-in-library = Eine neuere Version ist in der Bibliothek.
 library-switch-to = Wechseln zu
 library-delete-old = Alte Versionen löschen
@@ -142,8 +142,8 @@ library-older =
     }
 library-files = Dateien
 library-on-disk = { $size } auf dem Datenträger
-library-linked = Verknüpft – kein zusätzlicher Speicherplatz
-library-copied = Kopiert – { $size } zusätzlicher Speicherplatz
+library-linked = Verknüpft · kein zusätzlicher Speicherplatz
+library-copied = Kopiert · { $size } mehr Speicherplatz
 library-not-in-game = Nicht im Spielordner
 library-local-mod = Lokaler Mod
 library-name = Name in deiner Bibliothek
@@ -181,8 +181,8 @@ library-off = Aus
 library-in-use = Wird verwendet
 library-conflict-text =
     { $count ->
-        [one] Beide ändern { $count } Datei. Im Spiel siehst du die Version von { $winner }; die Kopie von { $loser } wird nicht verwendet.
-       *[other] Beide ändern { $count } Dateien. Im Spiel siehst du die Versionen von { $winner }; die Kopien von { $loser } werden nicht verwendet.
+        [one] Beide ändern { $count } Datei. Das Spiel verwendet die Version von { $winner }. Die Kopie von { $loser } wird nicht verwendet.
+       *[other] Beide ändern { $count } Dateien. Das Spiel verwendet die Versionen von { $winner }. Die Kopien dieser Dateien von { $loser } werden nicht verwendet.
     }
 library-conflict-off =
     { $count ->
@@ -199,8 +199,8 @@ library-move-above = { $name } nach oben verschieben
 library-disable = { $name } deaktivieren
 library-pick-variant = Andere Variante wählen
 library-no-variants = Keiner der Mods hat Varianten
-library-done-wins = Erledigt — { $name } gewinnt jetzt
-library-done-off = Erledigt — { $off } ist aus; im Spiel werden die Dateien von { $other } verwendet
+library-done-wins = Erledigt. { $name } gewinnt jetzt
+library-done-off = Erledigt. { $off } ist aus, und die Dateien von { $other } werden verwendet
 library-identical = Identische Dateien (gleiche Prüfsumme) sind keine Konflikte und werden nicht aufgeführt.
 
 ## D6 Delete mod
@@ -213,20 +213,20 @@ library-d6-what =
     }
 library-d6-profiles =
     { $count ->
-        [one] Verwendet in { $count } Profil: { $names } — er wird daraus und aus dem Spielordner entfernt.
-       *[other] Verwendet in { $count } Profilen: { $names } — er wird daraus und aus dem Spielordner entfernt.
+        [one] Verwendet in { $count } Profil: { $names }. Er wird aus diesem Profil und aus dem Spielordner entfernt.
+       *[other] Verwendet in { $count } Profilen: { $names }. Er wird aus ihnen und aus dem Spielordner entfernt.
     }
 library-d6-no-profiles = Kein Profil verwendet ihn.
 library-d6-where = Löschen
 library-d6-permanently = Endgültig
 library-d6-recycle-bin = In den Papierkorb
-library-d6-permanent-hint = Die Dateien werden endgültig gelöscht — das lässt sich nicht rückgängig machen.
+library-d6-permanent-hint = Die Dateien werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.
 library-d6-bin-hint = Du kannst ihn aus dem Windows-Papierkorb wiederherstellen.
 library-d6-confirm = Mod löschen
 library-d6-confirm-files = Dateien löschen
-library-deleted = { $name } gelöscht.
+library-deleted = { $name } gelöscht
 library-deleted-files =
     { $count ->
-        [one] { $count } Datei von { $name } gelöscht.
-       *[other] { $count } Dateien von { $name } gelöscht.
+        [one] { $count } Datei von { $name } gelöscht
+       *[other] { $count } Dateien von { $name } gelöscht
     }

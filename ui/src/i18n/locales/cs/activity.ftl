@@ -2,16 +2,16 @@
 activity-title = Aktivita
 activity-sub =
     { $days ->
-        [one] Vše, co deadloader na tomto počítači udělal: síťové požadavky, změny souborů a události aplikace. Protokoly zůstávají na tomto počítači { $days } den.
-        [few] Vše, co deadloader na tomto počítači udělal: síťové požadavky, změny souborů a události aplikace. Protokoly zůstávají na tomto počítači { $days } dny.
-        [many] Vše, co deadloader na tomto počítači udělal: síťové požadavky, změny souborů a události aplikace. Protokoly zůstávají na tomto počítači { $days } dne.
-       *[other] Vše, co deadloader na tomto počítači udělal: síťové požadavky, změny souborů a události aplikace. Protokoly zůstávají na tomto počítači { $days } dní.
+        [one] Síťové požadavky, změny souborů a události programu deadloader. Protokoly zůstávají ve vašem počítači { $days } den.
+        [few] Síťové požadavky, změny souborů a události programu deadloader. Protokoly zůstávají ve vašem počítači { $days } dny.
+        [many] Síťové požadavky, změny souborů a události programu deadloader. Protokoly zůstávají ve vašem počítači { $days } dne.
+       *[other] Síťové požadavky, změny souborů a události programu deadloader. Protokoly zůstávají ve vašem počítači { $days } dní.
     }
 activity-open-logs = Otevřít složku protokolů
-activity-logs-opened = Složka protokolů je otevřená v Průzkumníkovi souborů.
+activity-logs-opened = Složka protokolů je otevřená v Průzkumníkovi
 activity-summary = Dnešek v kostce
 activity-net-today = Síť dnes
-activity-hosts-label = Hostitelé kontaktovaní dnes — vyberte jednoho pro filtr
+activity-hosts-label = Hostitelé kontaktovaní dnes. Vyberte jednoho pro filtr
 activity-hosts-contacted =
     { $count ->
         [one] { $count } kontaktovaný hostitel
@@ -21,12 +21,12 @@ activity-hosts-contacted =
     }
 activity-host-title =
     { $count ->
-        [one] { $count } požadavek · { $source } — vyberte pro filtr
-        [few] { $count } požadavky · { $source } — vyberte pro filtr
-        [many] { $count } požadavku · { $source } — vyberte pro filtr
-       *[other] { $count } požadavků · { $source } — vyberte pro filtr
+        [one] { $count } požadavek · { $source }. Vyberte pro filtr
+        [few] { $count } požadavky · { $source }. Vyberte pro filtr
+        [many] { $count } požadavku · { $source }. Vyberte pro filtr
+       *[other] { $count } požadavků · { $source }. Vyberte pro filtr
     }
-activity-net-none-local = žádné — místní režim
+activity-net-none-local = žádné (místní režim)
 activity-net-none-yet = zatím žádné
 activity-nothing-else = Nic dalšího.
 activity-blocked-lead =
@@ -45,10 +45,10 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } požadavek zablokován, bez spojení.
-        [few] { $count } požadavky zablokovány, bez spojení.
-        [many] { $count } požadavku zablokováno, bez spojení.
-       *[other] { $count } požadavků zablokováno, bez spojení.
+        [one] { $count } požadavek zablokován, hostitel nekontaktován.
+        [few] { $count } požadavky zablokovány, hostitelé nekontaktováni.
+        [many] { $count } požadavku zablokováno, hostitelé nekontaktováni.
+       *[other] { $count } požadavků zablokováno, hostitelé nekontaktováni.
     }
 activity-show-entry = Zobrazit záznam
 activity-game-today = Složka hry dnes
@@ -92,7 +92,7 @@ activity-game-gameinfo =
     }
 activity-no-requests-today = Dnes žádné požadavky.
 activity-no-requests-yet = Zatím žádné požadavky.
-activity-local-short = Katalog je vypnutý, takže se deadloader k ničemu nepřipojuje.
+activity-local-short = Katalog je vypnutý a deadloader se nepřipojuje k internetu.
 activity-never-contacted = deadloader od instalace nekontaktoval žádného hostitele.
 activity-tab-network = Síť
 activity-tab-files = Soubory
@@ -171,10 +171,10 @@ activity-src-github = GitHub
 activity-src-user = Přidaný vámi
 activity-src-user-image = Hostitel obrázků
 activity-src-blocked = Nepovolený
-activity-src-long-builtin = Vestavěný — GameBanana, součást deadloaderu
-activity-src-long-github = GitHub — vlastní kontrola aktualizací deadloaderu, zapnutá v nastavení
-activity-src-long-user = Přidaný vámi — v části Nastavení → Pokročilé
-activity-src-long-user-image = Povolený hostitel obrázků — povolili jste ho při načítání obrázku v popisu
+activity-src-long-builtin = Vestavěný: GameBanana, součást programu deadloader
+activity-src-long-github = GitHub: kontrola aktualizací programu deadloader, zapnutá v Nastavení
+activity-src-long-user = Přidaný uživatelem: přidali jste ho v části Nastavení → Pokročilé
+activity-src-long-user-image = Povolený hostitel obrázků: povolili jste ho při načítání obrázku v popisu
 activity-src-long-blocked = Není na seznamu povolených hostitelů
 activity-by-auto = Auto
 activity-by-user = Vy
@@ -190,7 +190,7 @@ activity-lv-info = Info
 activity-lv-warn = Upozornění
 activity-lv-error = Chyba
 activity-st-blocked = Zablokováno
-activity-st-blocked-long = Zablokováno — bez spojení
+activity-st-blocked-long = Zablokováno, bez spojení
 activity-st-failed = Selhalo
 activity-redirects =
     { $count ->
@@ -216,10 +216,10 @@ activity-seconds = { $s } s
 activity-no-match = Žádné odpovídající záznamy
 activity-no-match-text = Zvolte jiné období nebo zrušte filtry a hledání.
 activity-empty-title = Zatím nic
-activity-empty-text = deadloader sem zapisuje každý síťový požadavek, každou změnu souborů ve složce hry a každou událost aplikace hned, jak k nim dojde. Zatím se nic nestalo.
-activity-local-title = Místní režim — žádné požadavky se neodesílají
-activity-local-why = Katalog je vypnutý, takže se deadloader k ničemu nepřipojuje — ani ke GameBanana, ani nikam jinam. Změny souborů a události aplikace se dál zapisují na ostatních kartách.
-activity-local-do = Zapněte katalog v nastavení, abyste mohli procházet GameBanana. Každý požadavek se pak zobrazí tady.
+activity-empty-text = Síťové požadavky, změny ve složce hry a události aplikace se tu zobrazí, jakmile k nim dojde.
+activity-local-title = Místní režim. Žádné požadavky se neodesílají
+activity-local-why = Katalog je vypnutý a deadloader se nepřipojuje k internetu. Změny souborů a události aplikace se dál zapisují na ostatních kartách.
+activity-local-do = Zapněte katalog v Nastavení, abyste mohli procházet GameBanana. Každý požadavek se pak zobrazí tady.
 activity-local-history = Požadavky níže byly odeslány dříve, než byl zapnut místní režim.
 activity-enable-catalog = Zapnout katalog
 activity-details = Podrobnosti záznamu protokolu
@@ -258,8 +258,8 @@ activity-d-change = Součást změny
 activity-change-apply = Profil „{ $profile }“ použit
 activity-change-rollback = Vrácení složky hry
 activity-change-profile-removed = Profil „{ $profile }“ smazán, jeho mody opustily hru
-activity-change-take-foreign = { $file } převzat do správy
-activity-change-gameinfo-fixed = Naše řádky přidány do gameinfo.gi
+activity-change-take-foreign = { $file } přidán do knihovny
+activity-change-gameinfo-fixed = Řádky programu deadloader přidány do gameinfo.gi
 activity-change-recovered = Přerušená změna dokončena při spuštění
 activity-d-sha256 = SHA-256
 activity-d-level = Úroveň
@@ -267,8 +267,8 @@ activity-d-message = Zpráva
 activity-d-fields = Podrobnosti
 activity-status-after =
     { $count ->
-        [one] { $status } — po { $count } přesměrování
-        [few] { $status } — po { $count } přesměrováních
-        [many] { $status } — po { $count } přesměrování
-       *[other] { $status } — po { $count } přesměrováních
+        [one] { $status } po { $count } přesměrování
+        [few] { $status } po { $count } přesměrováních
+        [many] { $status } po { $count } přesměrování
+       *[other] { $status } po { $count } přesměrováních
     }

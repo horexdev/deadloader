@@ -19,26 +19,26 @@ game-found = Deadlock nalezen
 game-running = Deadlock běží
 game-missing = Deadlock nenalezen
 game-on-drive = { $status } · { $drive }
-game-at-path = { $status } — { $path }
+game-at-path = { $status } · { $path }
 network-online = Online
 network-offline = Offline
 network-offline-detail = uložený katalog z { $time }
 network-local = Místní režim
 network-local-detail = žádné požadavky
-network-title-online = Online — otevřít Aktivitu
+network-title-online = Online. Kliknutím otevřete Aktivitu
 network-title-running =
-    Online — { $count ->
-        [one] běží { $count } požadavek
-        [few] běží { $count } požadavky
-        [many] běží { $count } požadavku
-       *[other] běží { $count } požadavků
-    } — otevřít Aktivitu
-network-title-offline = Offline — uložený katalog z { $time } — otevřít Aktivitu
-network-title-local = Místní režim — žádné síťové požadavky — otevřít Aktivitu
+    Online. { $count ->
+        [one] Běží { $count } požadavek
+        [few] Běží { $count } požadavky
+        [many] Běží { $count } požadavku
+       *[other] Běží { $count } požadavků
+    }. Kliknutím otevřete Aktivitu
+network-title-offline = Offline. Zobrazuje se katalog uložený v { $time }. Kliknutím otevřete Aktivitu
+network-title-local = Místní režim. Žádné síťové požadavky. Kliknutím otevřete Aktivitu
 play = Hrát
 play-applying = Používání…
 play-running = Deadlock už běží
-play-missing = Deadlock nebyl nalezen — nejprve vyberte složku hry
+play-missing = Deadlock nebyl nalezen. Nejprve vyberte složku hry
 window-minimize = Minimalizovat
 window-maximize = Maximalizovat
 window-close = Zavřít
@@ -57,16 +57,16 @@ play-confirm-on =
         [many] { $count } modu bude zapnuto: { $mods }.
        *[other] { $count } modů bude zapnuto: { $mods }.
     }
-play-confirm-keep = { $applied } zůstane ve vašich profilech — kdykoli se k němu můžete vrátit.
+play-confirm-keep = { $applied } zůstane ve vašich profilech. Kdykoli se k němu můžete vrátit.
 play-confirm-cancel = Zrušit
 play-confirm-play = Použít a hrát
 toast-dismiss = Zavřít
 
 # What the start found (toasts).
-notice-swept = Smazány zbylé soubory knihovny, které žádný mod nepoužíval: { $count }.
-notice-broken-profiles = Profily, které se nepodařilo přečíst: { $names }.
+notice-swept = Smazány zbylé soubory knihovny, které žádný mod nepoužíval: { $count }
+notice-broken-profiles = Profily, které se nepodařilo přečíst: { $names }
 notice-broken-profiles-text = Jejich soubory zůstaly beze změny.
-notice-settings-corrected = Některá nastavení byla vrácena na výchozí hodnoty.
+notice-settings-corrected = Některá nastavení byla vrácena na výchozí hodnoty
 notice-settings-corrected-text = Tak, jak byla zapsána, je nešlo použít: { $fields }.
 notice-open-profiles = Otevřít profily
 notice-open-settings = Otevřít nastavení
