@@ -1,45 +1,45 @@
 ## Notifications
 
-n1 = Deadlockが更新されました。MODを復元しました。
-    .why = アップデートでgameinfo.giがリセットされたため、deadloaderが自分の行を追加し直しました。
-n2 = { $name }をインストールして有効にしました。
-n3 = { $count }件のMODアップデートがあります。
-n4 = Deadlockが実行中です。
-    .why = ゲームを終了すると、変更が自動的に適用されます。
+n1 = Deadlockが更新されました。MODは再び有効です
+    .why = アップデートにより、gameinfo.giからMOD用の行がなくなりました。deadloaderがこの行を再び追加しました。
+n2 = { $name }をインストールして有効にしました
+n3 = { $count }件のMODアップデートがあります
+n4 = Deadlockが実行中です
+    .why = ゲームを終了すると変更が適用されます。
     .pending = 保留中の変更: { $count }件
 n5 =
     { $reason ->
-        [completed] 中断された変更を完了しました。
-       *[undone] 中断された変更を元に戻しました。ゲームフォルダーは以前の状態のままです。
+        [completed] 中断された変更を完了しました
+       *[undone] 中断された変更を元に戻しました。ゲームフォルダーは元の状態のままです
     }
-n6 = deadloaderが作成していないファイルが、ゲームのMODフォルダーに{ $count }個見つかりました。
+n6 = MODフォルダー内の{ $count }個のファイルは、deadloaderが追加したものではありません
 n7 =
     { $when ->
-        [today] オフライン — { $saved }に保存したカタログを表示しています。
-       *[earlier] オフライン — { $saved }に保存したカタログを表示しています。
+        [today] オフラインです。{ $saved }に保存したカタログを表示しています
+       *[earlier] オフラインです。{ $saved }に保存したカタログを表示しています
     }
-    .why = オンラインに戻ると、ダウンロードが再開されます。
-n8 = プロファイル「{ $name }」を適用しました。{ $count }個のMODが有効です。
-n9 = deadloaderの新しいバージョン（{ $version }）を利用できます。
-n10 = ローカルモードがオンです。
-    .why = カタログはオフで、deadloaderはネットワーク要求を一切行いません。
-n11 = deadloaderとゲームが別のドライブにあるため、MODはリンクではなくコピーされます。
-    .why = そのため、ディスク容量を{ $size }余分に使用します。
-n12 = Deadlockが終了しました。{ $count }件の変更を適用しました。
+    .why = オンラインに戻るとダウンロードが再開されます。
+n8 = プロファイル「{ $name }」を適用しました。{ $count }個のMODが有効です
+n9 = deadloader { $version }を利用できます
+n10 = ローカルモードがオンです
+    .why = カタログはオフで、deadloaderはインターネットに接続しません。
+n11 = deadloaderとDeadlockが別のドライブにあるため、MODはコピーされます
+    .why = ディスク容量を{ $size }余分に使用します。
+n12 = Deadlockが終了しました。{ $count }件の変更を適用しました
 
 ## Errors: what happened, why, what to do
 
 e1 = deadloaderがデータを保存できません。
     .why =
         { $reason ->
-            [access_denied] deadloader.exeのあるフォルダーは読み取り専用です。たとえば、WindowsではProgram Files内へのプログラムによる書き込みが許可されていません。
+            [access_denied] Windowsが、deadloader.exeのあるフォルダー（Program Files内など）へのファイルの保存を許可していません。
             [in_use] 別のプログラム（多くの場合はウイルス対策ソフト）が、deadloaderのファイルを開いています。
-           *[other] Windowsがdeadloader.exeのあるフォルダーに書き込めませんでした。
+           *[other] Windowsがdeadloader.exeのあるフォルダーにファイルを保存できませんでした。
         }
     .todo =
         { $reason ->
             [in_use] ほかのプログラムを閉じてから、もう一度お試しください。
-           *[other] deadloaderを書き込み可能なフォルダー（例: D:\Games\deadloader）に移動してください。
+           *[other] deadloaderのフォルダーを、ファイルを保存できる場所（例: D:\Games\deadloader）に移動してください。
         }
 e2 =
     { $reason ->
@@ -49,35 +49,35 @@ e2 =
     .why =
         { $reason ->
             [steam] Steamがインストールされていないか、WindowsがSteamのリンクの開き方を認識していません。
-           *[other] Steamまたはゲームがインストールされていないか、ゲームフォルダーが移動されています。
+           *[other] SteamまたはDeadlockがインストールされていないか、ゲームフォルダーが移動されています。
         }
     .todo =
         { $reason ->
             [steam] 自分でSteamを開いて、そこで続けてください。
-           *[other] ゲームフォルダーを手動で選択してください。
+           *[other] ゲームフォルダーを自分で選択してください。
         }
-e3 = ゲームファイルが別のプログラムによって変更されています。
-    .why = gameinfo.giが元の状態と異なります。多くの場合、Deadlock Mod Managerによる変更です。deadloaderはほかのプログラムによる変更を上書きしません。
+e3 = 別のプログラムがgameinfo.giを変更しました。
+    .why = このファイルは元の状態と一致しません。多くの場合、Deadlock Mod Managerによる変更です。deadloaderはほかのプログラムによる変更を上書きしません。
     .todo = Steamでゲームファイルの整合性を確認してください。その後、deadloaderが自分の行を追加します。
 e4 = カタログを利用できません。
-    .why = GameBananaのAPIが変更されたため、deadloaderが読み取れません。ライブラリとプロファイルは通常どおり使えます。
+    .why = GameBananaのカタログの仕組みが変わったため、このバージョンのdeadloaderでは読み取れません。ライブラリとプロファイルは引き続き使えます。
     .todo = deadloaderのアップデートを確認するか、しばらくしてからもう一度お試しください。
 e5 = GameBananaが混雑しています。
     .why =
         { $reason ->
-            [rate_limited] 短時間にリクエストが多すぎます（HTTP 429）。
+            [rate_limited] 短時間にリクエストが多すぎます。
             [server] GameBananaのサーバーがエラーを返しました。
            *[other] リクエストが多すぎるか、サーバーでエラーが発生しています。
         }
     .todo =
         { $wait ->
-            [seconds] { $retry_in_s }秒後にdeadloaderが自動的に再試行します。
-           *[later] まもなくdeadloaderが自動的に再試行します。
+            [seconds] { $retry_in_s }秒後にdeadloaderが再試行します。
+           *[later] まもなくdeadloaderが再試行します。
         }
 e6 = ダウンロードに失敗しました。
     .why =
         { $reason ->
-            [local_mode] deadloaderはローカルモードのため、ネットワーク要求を行いません。
+            [local_mode] ローカルモードがオンで、deadloaderはインターネットに接続しません。
             [dns] ダウンロードサーバーのアドレスが見つかりませんでした。
             [connect] deadloaderがダウンロードサーバーに接続できませんでした。
             [tls] ダウンロードサーバーとの安全な接続を確立できませんでした。
@@ -104,7 +104,7 @@ e8 = アーカイブを展開できません。
             [not_an_archive] このファイルはZIP、7z、RARのいずれのアーカイブでもありません。ダウンロードが完了していない可能性があります。
             [damaged] アーカイブが破損しています。
             [encrypted] アーカイブがパスワードで保護されています。
-            [unsupported] deadloaderが対応していない圧縮方式が使われています。
+            [unsupported] deadloaderが読み取れない圧縮方式が使われています。
             [not_a_vpk] { $entry }は有効な.vpkファイルではありません。
            *[other] 破損しているか、対応していない形式です。
         }
@@ -114,18 +114,18 @@ e9 = アーカイブが大きすぎるため、安全に展開できません。
         { $reason ->
             [too_large]
                 { $measured ->
-                    [yes] 展開後は{ $unpacked }になりますが、上限は{ $limit }です。
+                    [yes] 展開後は{ $unpacked }になります。上限は{ $limit }です。
                    *[no] 展開後のサイズが{ $limit }を超えます。
                 }
-            [too_many_files] MODファイルが{ $found }個含まれていますが、上限は{ $limit }個です。
-            [ratio] { $entry }の圧縮率が不自然に高すぎます（{ $limit }倍超）。 悪意のあるアーカイブによく見られる特徴です。
-            [memory] 展開に{ $needed }のメモリが必要ですが、上限は{ $limit }です。
+            [too_many_files] MODファイルが{ $found }個含まれています。上限は{ $limit }個です。
+            [ratio] { $entry }は{ $limit }倍を超える圧縮率で、悪意のあるアーカイブによく見られる特徴です。
+            [memory] 展開には{ $needed }のメモリが必要です。上限は{ $limit }です。
            *[other] アーカイブの安全上の上限のいずれかを超えています。
         }
     .todo =
         { $reason ->
             [memory] このMODの別のファイルを試してください。
-            [ratio] 入手元を信頼できる場合を除き、インストールしないでください。信頼できる場合に限り、設定 → 詳細で上限を引き上げてください。
+            [ratio] 入手元を信頼できる場合にのみインストールしてください。その場合は、設定 → 詳細で上限を引き上げてください。
            *[other] 信頼できるアーカイブであれば、設定 → ダウンロードで上限を引き上げてください。
         }
 e10 = このアーカイブにはMODファイルがありません。
@@ -134,9 +134,9 @@ e10 = このアーカイブにはMODファイルがありません。
             [files] .vpkファイルは含まれておらず、{ $contents }のみです。
            *[empty] アーカイブが空です。
         }
-    .todo = このファイルは、deadloaderでインストールできる形式のDeadlock MODではありません。
+    .todo = このMODの別のファイルを試してください。deadloaderがインストールできるのは.vpkのMODファイルだけです。
 e11 = このPCではRARアーカイブを展開できません。
-    .why = Windows標準のツールではこのRARを読み取れず、7-ZipもWinRARも見つかりませんでした。
+    .why = Windows標準のツールではこのRARを読み取れず、7-ZipやWinRARも見つかりませんでした。
     .todo = 7-Zip（無料）をインストールしてから、もう一度お試しください。ダウンロードしたファイルは保持されます。
 e12 = ディスクの空き容量が不足しています。
     .why =
@@ -164,8 +164,8 @@ e16 = リクエストをブロックしました。
         }
     .todo =
         { $reason ->
-            [not_listed] 対処は不要です。deadloaderはGameBananaとだけ通信します。このホストを信頼できる場合は、設定 → 詳細設定で追加してください。
-           *[not_https] 対処は不要です。deadloaderは安全なリダイレクトにのみ従います。しばらくしてからもう一度お試しください。
+            [not_listed] このホストを信頼できる場合は、設定 → 詳細で許可してください。それ以外の場合は、このメッセージを無視してかまいません。
+           *[not_https] しばらくしてからもう一度お試しください。
         }
 e17 = プロファイルをインポートできませんでした。
     .why =
@@ -198,13 +198,13 @@ e19 = 画像を読み込めませんでした。
         }
     .todo = プレースホルダーはそのまま表示されます。もう一度試すこともできます。
 e20 = 有効なMODが多すぎます。
-    .why = ゲームが追加で読み込めるMODファイルは{ $free }個ですが、このプロファイルには{ $wanted }個必要です。
+    .why = ゲームが追加で読み込めるMODファイルは{ $free }個です。このプロファイルには{ $wanted }個必要です。
     .todo = いくつかのMODを無効にするか、アドオンの数を減らしてください。
 e21 = 「{ $name }」という名前のプロファイルはすでにあります。
-    .why = ファイル名と同じく、名前は大文字と小文字を区別せずに比較されます。
+    .why = 大文字と小文字は区別されないため、「Main」と「main」は同じ名前として扱われます。
     .todo = 別の名前を選んでください。
 e22 = 「{ $name }」はプロファイル名に使用できません。
-    .why = Windowsではファイル名として使用できない名前です（例: CON、末尾のピリオド、\ / : * ? " < > | のいずれかの文字）。
+    .why = Windowsではファイル名として使用できない名前です。例: CON、末尾のピリオド、\ / : * ? " < > | のいずれかの文字。
     .todo = 別の名前を選んでください。
 e23 = deadloaderが自身のファイル{ $file }を読み取れません。
     .why =
@@ -216,7 +216,7 @@ e23 = deadloaderが自身のファイル{ $file }を読み取れません。
         }
     .todo =
         { $kind ->
-            [settings] 当面は既定の設定を使用し、ファイルはそのまま残します。
+            [settings] 当面は既定の設定が使用されます。ファイルはそのまま残ります。
             [manifest] manifest.json.bakを復元するか、deadloaderをアップデートしてください。
            *[other] バックアップからファイルを復元するか、deadloaderをアップデートしてください。
         }
@@ -227,8 +227,8 @@ e25 = GameBananaがリクエストを拒否しました。
     .why = サーバーがコード{ $status }で応答しました。通常は一時的なものです。
     .todo = しばらくしてからもう一度お試しください。繰り返し起こる場合は、deadloaderのGitHubページで報告してください。
 internal = deadloaderの内部で問題が発生しました。
-    .why = deadloader側の不具合であり、操作ミスによるものではありません。
-    .todo = もう一度お試しください。繰り返し発生する場合は、[詳細]にあるログエントリを添えて報告してください。
+    .why = これはdeadloaderの不具合です。あなたの操作に問題はありません。
+    .todo = もう一度お試しください。繰り返し発生する場合は報告し、[詳細]にあるログエントリを添えてください。
 
 ## Buttons named in the texts above
 
@@ -244,7 +244,7 @@ action-repair = 修復
 action-copy-link = リンクをコピー
 action-open-folder = フォルダーを開く
 action-open-release-page = リリースページを開く
-action-enable-catalog = カタログを有効にする
+action-enable-catalog = カタログをオンにする
 action-learn-more = 詳しく見る
 action-view-log = ログを表示
 
