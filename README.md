@@ -2,6 +2,9 @@
 
 # deadloader
 
+[![Latest release](https://img.shields.io/github/v/release/horexdev/deadloader)](https://github.com/horexdev/deadloader/releases/latest)
+[![Licence: GPL-3.0](https://img.shields.io/github/license/horexdev/deadloader)](LICENSE)
+
 A portable, transparent mod manager for [Deadlock](https://store.steampowered.com/app/1422450/) with a built-in
 [GameBanana](https://gamebanana.com/games/20948) catalog. Windows 10/11 (x64).
 
