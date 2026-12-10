@@ -26,6 +26,10 @@ mod webview;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
+    // Before anything loads a library by name: system DLLs come from System32, never from the folder deadloader
+    // happens to sit in.
+    #[cfg(windows)]
+    deadloader_platform_windows::dll::only_from_system32();
     match startup::run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
