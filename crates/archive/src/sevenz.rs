@@ -1,5 +1,5 @@
-//! 7z backend on `sevenz-rust2` (pure Rust). Built-in methods: LZMA, LZMA2 (7-Zip's default), Deflate, the
-//! BCJ filters, Delta and Copy; PPMd, BZip2 and the rest get an "unsupported method" error.
+//! 7z backend on `sevenz-rust2` (pure Rust). Built-in methods: LZMA, LZMA2 (7-Zip's default), the BCJ filters,
+//! Delta and Copy; Deflate, PPMd, BZip2 and the rest get an "unsupported method" error.
 //!
 //! 7z compresses *blocks*: a solid block holds many files back to back, and reaching a VPK means decoding every
 //! file before it. So blocks without a VPK are never decoded, decoding a block stops after its last VPK, and the
@@ -8,6 +8,8 @@
 //!
 //! Each block's dictionary is checked before decoding: the LZMA decoders allocate it in full up front, so a
 //! header announcing a 4 GB dictionary would otherwise cost 4 GB of memory before a single byte is checked.
+//! The archive's own header can be LZMA-packed too, so the same limit is handed to the library for the header
+//! and for every decoder it builds.
 
 use crate::error::{ArchiveError, LimitExceeded};
 use crate::limits::Unit;
@@ -17,8 +19,14 @@ use sevenz_rust2::{Archive, BlockDecoder, EncoderMethod, Error, Password};
 use std::fs::File;
 use std::io::{BufReader, Read};
 
-fn open(reader: &mut BufReader<File>) -> Result<Archive, ArchiveError> {
-    Archive::read(reader, &Password::empty()).map_err(|e| map_error(e, None))
+fn open(reader: &mut BufReader<File>, max_dictionary: u64) -> Result<Archive, ArchiveError> {
+    Archive::read_with_memory_limit(reader, &Password::empty(), memory_limit_kb(max_dictionary))
+        .map_err(|e| map_error(e, None))
+}
+
+/// The library takes its memory limit in KiB.
+fn memory_limit_kb(max_dictionary: u64) -> usize {
+    usize::try_from(max_dictionary / 1024).unwrap_or(usize::MAX)
 }
 
 fn entries(archive: &Archive) -> Vec<Entry> {
@@ -36,7 +44,8 @@ fn entries(archive: &Archive) -> Vec<Entry> {
 
 pub(crate) fn list(file: File) -> Result<Vec<Entry>, ArchiveError> {
     let mut reader = BufReader::new(file);
-    Ok(entries(&open(&mut reader)?))
+    let limit = crate::Limits::default().max_dictionary_bytes;
+    Ok(entries(&open(&mut reader, limit)?))
 }
 
 pub(crate) fn extract(
@@ -44,7 +53,7 @@ pub(crate) fn extract(
     job: &Job<'_>,
 ) -> Result<(Vec<Entry>, Vec<ExtractedVpk>), ArchiveError> {
     let mut reader = BufReader::new(file);
-    let archive = open(&mut reader)?;
+    let archive = open(&mut reader, job.limits.max_dictionary_bytes)?;
     let listed = entries(&archive);
     job.preflight(&listed)?;
 
@@ -92,7 +101,14 @@ pub(crate) fn extract(
             .unwrap_or(0);
         let mut failure: Option<ArchiveError> = None;
 
-        let decoder = BlockDecoder::new(1, b, &archive, &password, &mut reader);
+        let decoder = BlockDecoder::new_with_memory_limit(
+            1,
+            memory_limit_kb(job.limits.max_dictionary_bytes),
+            b,
+            &archive,
+            &password,
+            &mut reader,
+        );
         let result = decoder.for_each_entries(&mut |entry, data: &mut dyn Read| {
             let Some(i) = index_of(&archive, entry, expected) else {
                 failure = Some(damaged(
@@ -202,10 +218,9 @@ fn check_block(archive: &Archive, block: usize, max_dictionary: u64) -> Result<(
     Ok(())
 }
 
-const SUPPORTED: [&[u8]; 11] = [
+const SUPPORTED: [&[u8]; 10] = [
     EncoderMethod::ID_COPY,
     EncoderMethod::ID_DELTA,
-    EncoderMethod::ID_DEFLATE,
     EncoderMethod::ID_BCJ_X86,
     EncoderMethod::ID_BCJ_ARM,
     EncoderMethod::ID_BCJ_ARM64,
@@ -527,6 +542,27 @@ mod tests {
             "{err:?}"
         );
         assert!(!out.exists() || files_under(&out).is_empty());
+    }
+
+    #[test]
+    fn a_header_over_the_memory_limit_is_refused_before_it_is_decoded() {
+        // No VPK inside: no block is ever checked, so only the limit on the header itself can refuse this.
+        let names: Vec<String> = (0..200)
+            .map(|i| format!("docs/a rather long file name that fills the header {i:04}.txt"))
+            .collect();
+        let entries: Vec<(&str, &[u8])> = names.iter().map(|n| (n.as_str(), &b"x"[..])).collect();
+        let dir = TempDir::new("7z-header");
+        let archive = dir.file("h.7z", &seven_z_bytes(&entries, false));
+        let limits = Limits {
+            max_dictionary_bytes: 1 << 10,
+            ..Limits::default()
+        };
+        let out = dir.path().join("out");
+        let err = extract_vpks(&archive, &out, &limits, &NoHooks).expect_err("header");
+        assert!(
+            matches!(err, ArchiveError::Limit(LimitExceeded::Dictionary { limit, needed }) if limit == 1 << 10 && needed > limit),
+            "{err:?}"
+        );
     }
 
     #[test]
