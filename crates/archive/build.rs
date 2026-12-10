@@ -1,5 +1,5 @@
-//! Compiles libarchive's RAR and RAR5 readers (vendor/libarchive, libarchive 3.8.9, BSD-2-Clause; release tarball
-//! libarchive-3.8.9.tar.xz, SHA-256 888c934f9d95648ecb9163dc8e23ab80a476ecb81a8f1154704a227b5b676dde) into a static
+//! Compiles libarchive's RAR and RAR5 readers (vendor/libarchive, libarchive 3.8.11, BSD-2-Clause; release tarball
+//! libarchive-3.8.11.tar.xz, SHA-256 a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2) into a static
 //! library. Only the read core, the two RAR readers and what they call are built: no compression libraries, no
 //! iconv, no crypto. The configuration in vendor/config is written for MSVC; other targets build without RAR.
 
@@ -10,10 +10,12 @@ const SOURCES: &[&str] = &[
     "archive_blake2s_ref.c",
     "archive_blake2sp_ref.c",
     "archive_check_magic.c",
+    "archive_crc32.c",
     "archive_entry.c",
     "archive_entry_sparse.c",
     "archive_entry_xattr.c",
     "archive_ppmd7.c",
+    "archive_random.c",
     "archive_read.c",
     "archive_read_support_format_rar.c",
     "archive_read_support_format_rar5.c",
