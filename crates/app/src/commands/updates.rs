@@ -9,7 +9,8 @@ pub async fn updates_check(
     backend: Shared<'_>,
 ) -> Reply<crate::updates::UpdateReport> {
     let backend = Arc::clone(backend.inner());
-    on_catalog(slot, move |c| {
+    let reporter = Arc::clone(&backend);
+    let reply = on_catalog(slot, move |c| {
         let catalog = c.wait()?;
         let manifest = backend.manifest()?;
         Ok(crate::updates::check_all(
@@ -18,7 +19,8 @@ pub async fn updates_check(
             deadloader_catalog::Initiator::User,
         ))
     })
-    .await
+    .await;
+    reported(&reporter, reply)
 }
 
 /// "Hide" on "new files available" (168): these GameBanana files of the mod are not reported again.
@@ -45,45 +47,46 @@ pub async fn update_install(
     picks: Vec<crate::updates::UpdatePick>,
 ) -> Reply<UpdateStarted> {
     let backend = Arc::clone(backend.inner());
+    let reporter = Arc::clone(&backend);
     let downloads = Arc::clone(downloads.inner());
-    on_catalog(slot, move |c| {
-        let target = crate::updates::plan_picks(&backend.manifest()?, &mod_id, &picks)?;
-        let mut started = UpdateStarted {
-            tasks: Vec::new(),
-            steps: Vec::new(),
-        };
-        for plan in target.plans.clone() {
-            match plan {
-                crate::updates::PickPlan::Keep { old_files } => {
-                    let mappings = old_files
-                        .into_iter()
-                        .map(|old| deadloader_core::updates::Mapping { old, new: None })
-                        .collect();
-                    let changed = backend.confirm_update(&mod_id, mappings, None)?;
-                    started.steps.push(crate::backend::UpdateStep::Applied {
-                        mod_id: mod_id.clone(),
-                        changed,
-                    });
-                }
-                crate::updates::PickPlan::Present {
-                    replaced,
-                    new_files,
-                } => started
-                    .steps
-                    .push(backend.update_with(&mod_id, replaced, new_files, None)?),
-                crate::updates::PickPlan::Download { replaced, file } => {
-                    let task = update_download(c, &target, replaced, file)?;
-                    started.tasks.push(
-                        downloads.add(task).map_err(|e| {
+    let reply =
+        on_catalog(slot, move |c| {
+            let target = crate::updates::plan_picks(&backend.manifest()?, &mod_id, &picks)?;
+            let mut started = UpdateStarted {
+                tasks: Vec::new(),
+                steps: Vec::new(),
+            };
+            for plan in target.plans.clone() {
+                match plan {
+                    crate::updates::PickPlan::Keep { old_files } => {
+                        let mappings = old_files
+                            .into_iter()
+                            .map(|old| deadloader_core::updates::Mapping { old, new: None })
+                            .collect();
+                        let changed = backend.confirm_update(&mod_id, mappings, None)?;
+                        started.steps.push(crate::backend::UpdateStep::Applied {
+                            mod_id: mod_id.clone(),
+                            changed,
+                        });
+                    }
+                    crate::updates::PickPlan::Present {
+                        replaced,
+                        new_files,
+                    } => started
+                        .steps
+                        .push(backend.update_with(&mod_id, replaced, new_files, None)?),
+                    crate::updates::PickPlan::Download { replaced, file } => {
+                        let task = update_download(c, &target, replaced, file)?;
+                        started.tasks.push(downloads.add(task).map_err(|e| {
                             deadloader_core::message::ToUserMessage::user_message(&e)
-                        })?,
-                    );
+                        })?);
+                    }
                 }
             }
-        }
-        Ok(started)
-    })
-    .await
+            Ok(started)
+        })
+        .await;
+    reported(&reporter, reply)
 }
 
 /// The download task for one picked file; the mod page is fetched first when it isn't saved, for the file's URL.

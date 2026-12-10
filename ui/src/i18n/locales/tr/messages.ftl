@@ -61,9 +61,21 @@ e1 = deadloader verilerini kaydedemiyor.
             [in_use] Diğer programları kapatıp yeniden deneyin.
            *[other] deadloader’ı yazma izniniz olan bir klasöre taşıyın, örneğin D:\Games\deadloader.
         }
-e2 = Deadlock bulunamadı.
-    .why = Steam veya oyun yüklü değil ya da oyun klasörü taşınmış.
-    .todo = Oyun klasörünü elle seçin.
+e2 =
+    { $reason ->
+        [steam] Steam açılmadı.
+       *[other] Deadlock bulunamadı.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam yüklü değil ya da Windows, Steam bağlantılarını nasıl açacağını bilmiyor.
+           *[other] Steam veya oyun yüklü değil ya da oyun klasörü taşınmış.
+        }
+    .todo =
+        { $reason ->
+            [steam] Steam’i kendiniz açın ve oradan devam edin.
+           *[other] Oyun klasörünü elle seçin.
+        }
 e3 = Bir oyun dosyası başka bir program tarafından değiştirildi.
     .why = gameinfo.gi orijinaline benzemiyor — bunu çoğu zaman Deadlock Mod Manager yapar. deadloader başkalarının yaptığı değişikliklerin üzerine yazmaz.
     .todo = Steam’de oyun dosyalarının bütünlüğünü doğrulayın; ardından deadloader kendi satırlarını ekler.
@@ -166,7 +178,7 @@ e13 = Deadlock çalışırken değişiklikler uygulanamaz.
     .todo = Deadlock’u kapatın; deadloader değişiklikleri hemen ardından uygular.
 e14 = Kütüphanedeki bir mod dosyası eksik veya bozuk.
     .why = Dosya deadloader dışında değiştirilmiş ya da silinmiş.
-    .todo = Dosyayı yeniden indirmek için modu onarın veya modu kaldırın.
+    .todo = Modu silip yeniden yükleyin.
 e15 = Bağlantı açılamadı.
     .why = Windows’ta varsayılan tarayıcı ayarlanmamış.
     .todo = Bağlantıyı kopyalayıp kendiniz açın.
@@ -241,7 +253,7 @@ e23 = deadloader kendi dosyasını okuyamıyor: { $file }.
            *[other] Dosyayı bir yedekten geri yükleyin veya deadloader’ı güncelleyin.
         }
 e24 = Dosya artık GameBanana’da yok.
-    .why = Yazarı dosyayı kaldırdı veya değiştirdi (HTTP { $status }).
+    .why = Yazarı dosyayı kaldırdı veya değiştirdi.
     .todo = Başka bir dosya seçmek için mod sayfasını açın veya modun güncellemesi olup olmadığını kontrol edin.
 e25 = GameBanana isteği reddetti.
     .why = Sunucu { $status } koduyla yanıt verdi. Bu genellikle geçicidir.

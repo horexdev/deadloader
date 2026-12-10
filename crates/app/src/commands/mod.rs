@@ -62,6 +62,12 @@ where
         .map_err(|e| E::from(UserMessage::new(MessageId::Internal).arg("detail", e)))?
 }
 
+/// What `blocking` does for its commands, for the ones that run on the catalog's thread: a failure is written to the
+/// app log and its message names the entry, so "Details" has something to show.
+fn reported<T>(backend: &Backend, reply: Reply<T>) -> Reply<T> {
+    reply.map_err(|message| backend.reported(message))
+}
+
 /// The texts of a system file dialog, translated by the UI (no user-visible English in Rust).
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct DialogText {

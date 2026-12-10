@@ -41,9 +41,21 @@ e1 = deadloader tidak dapat menyimpan datanya.
             [in_use] Tutup program lain, lalu coba lagi.
            *[other] Pindahkan deadloader ke folder yang bisa Anda tulisi, misalnya D:\Games\deadloader.
         }
-e2 = Deadlock tidak ditemukan.
-    .why = Steam atau game belum terpasang, atau folder game telah dipindahkan.
-    .todo = Pilih folder game secara manual.
+e2 =
+    { $reason ->
+        [steam] Steam tidak terbuka.
+       *[other] Deadlock tidak ditemukan.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam belum terpasang, atau Windows tidak tahu cara membuka tautan Steam.
+           *[other] Steam atau game belum terpasang, atau folder game telah dipindahkan.
+        }
+    .todo =
+        { $reason ->
+            [steam] Buka Steam sendiri dan lanjutkan di sana.
+           *[other] Pilih folder game secara manual.
+        }
 e3 = Sebuah file game diubah oleh program lain.
     .why = gameinfo.gi tidak terlihat seperti aslinya — sering kali diubah oleh Deadlock Mod Manager. deadloader tidak menimpa perubahan yang dibuat pihak lain.
     .todo = Verifikasi integritas file game di Steam; setelah itu deadloader akan menambahkan barisnya.
@@ -138,7 +150,7 @@ e13 = Perubahan tidak dapat diterapkan selama Deadlock berjalan.
     .todo = Tutup Deadlock; deadloader akan langsung menerapkan perubahan setelahnya.
 e14 = Sebuah file mod di pustaka hilang atau rusak.
     .why = File tersebut diubah atau dihapus di luar deadloader.
-    .todo = Perbaiki mod untuk mengunduh ulang file tersebut, atau hapus mod.
+    .todo = Hapus mod lalu pasang lagi.
 e15 = Tautan tidak dapat dibuka.
     .why = Belum ada browser default yang diatur di Windows.
     .todo = Salin tautan dan buka sendiri.
@@ -209,7 +221,7 @@ e23 = deadloader tidak dapat membaca file miliknya, { $file }.
            *[other] Pulihkan file dari cadangan, atau perbarui deadloader.
         }
 e24 = File ini sudah tidak ada di GameBanana.
-    .why = Pembuatnya telah menghapus atau menggantinya (HTTP { $status }).
+    .why = Pembuatnya telah menghapus atau menggantinya.
     .todo = Buka halaman mod untuk memilih file lain, atau periksa apakah ada pembaruan mod.
 e25 = GameBanana menolak permintaan.
     .why = Server menjawab dengan kode { $status }. Biasanya ini hanya sementara.

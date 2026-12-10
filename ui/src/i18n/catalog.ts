@@ -120,7 +120,8 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
 
   // Errors.
   e1: { selectors: { reason: reason('access_denied', 'in_use', 'other') } },
-  e2: {},
+  // `steam`: Steam's link did not open (Play, "Verify in Steam"); otherwise the game folder is missing.
+  e2: { selectors: { reason: reason('steam', 'other') } },
   e3: {},
   e4: {},
   e5: {
@@ -220,7 +221,7 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
       },
     },
   },
-  e24: { args: { status: text } },
+  e24: {},
   e25: { args: { status: text } },
   internal: {},
 

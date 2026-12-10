@@ -152,7 +152,15 @@ fn open_with(
         Err(e) => {
             fields.insert("error".to_owned(), e.to_string().into());
             log.write(Level::Warn, "link not opened", fields);
-            Err(UserMessage::new(MessageId::Internal)
+            // An address deadloader refuses to open is a mistake of the caller. Anything else is Windows having
+            // nothing to open a web page with (E15: copy the link instead).
+            let id = if e.kind() == std::io::ErrorKind::InvalidInput {
+                MessageId::Internal
+            } else {
+                MessageId::E15
+            };
+            Err(UserMessage::new(id)
+                .arg("url", url)
                 .arg("detail", format!("the link could not be opened: {e}")))
         }
     }
@@ -201,6 +209,23 @@ mod tests {
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].0, Level::Info);
         assert_eq!(lines[0].2["url"], "https://gamebanana.com/mods/655209");
+    }
+
+    #[test]
+    fn a_link_windows_could_not_open_is_e15_with_the_reason_in_details() {
+        let lines = Lines::default();
+        let err = open_with(
+            "https://gamebanana.com/mods/655209",
+            |_| Err(std::io::Error::from_raw_os_error(1155)),
+            &lines,
+        )
+        .expect_err("no program for links");
+        assert_eq!(err.id, MessageId::E15);
+        assert!(err.args.contains_key("detail"));
+        assert_eq!(
+            err.args.get("url").map(String::as_str),
+            Some("https://gamebanana.com/mods/655209")
+        );
     }
 
     #[test]

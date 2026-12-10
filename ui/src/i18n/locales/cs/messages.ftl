@@ -71,9 +71,21 @@ e1 = deadloader nemůže uložit svá data.
             [in_use] Zavřete ostatní programy a zkuste to znovu.
            *[other] Přesuňte deadloader do složky, do které můžete zapisovat, například D:\Games\deadloader.
         }
-e2 = Deadlock nebyl nalezen.
-    .why = Steam nebo hra nejsou nainstalované, nebo byla složka hry přesunuta.
-    .todo = Vyberte složku hry ručně.
+e2 =
+    { $reason ->
+        [steam] Steam se neotevřel.
+       *[other] Deadlock nebyl nalezen.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam není nainstalovaný, nebo Windows neví, jak otevírat odkazy Steamu.
+           *[other] Steam nebo hra nejsou nainstalované, nebo byla složka hry přesunuta.
+        }
+    .todo =
+        { $reason ->
+            [steam] Otevřete Steam sami a pokračujte tam.
+           *[other] Vyberte složku hry ručně.
+        }
 e3 = Soubor hry změnil jiný program.
     .why = Soubor gameinfo.gi nevypadá jako originál — často ho mění Deadlock Mod Manager. deadloader nepřepisuje cizí změny.
     .todo = Nechte Steam ověřit integritu souborů hry; deadloader pak přidá své řádky.
@@ -180,7 +192,7 @@ e13 = Změny nelze použít, dokud je Deadlock spuštěný.
     .todo = Zavřete Deadlock; deadloader změny použije hned potom.
 e14 = Soubor modu v knihovně chybí nebo je poškozený.
     .why = Byl změněn nebo smazán mimo deadloader.
-    .todo = Opravte mod, aby se soubor stáhl znovu, nebo mod odeberte.
+    .todo = Smažte mod a nainstalujte ho znovu.
 e15 = Odkaz se nepodařilo otevřít.
     .why = Ve Windows není nastavený výchozí prohlížeč.
     .todo = Zkopírujte odkaz a otevřete ho sami.
@@ -257,7 +269,7 @@ e23 = deadloader nemůže přečíst svůj soubor { $file }.
            *[other] Obnovte soubor ze zálohy nebo aktualizujte deadloader.
         }
 e24 = Soubor už na GameBanana není.
-    .why = Autor ho odstranil nebo nahradil (HTTP { $status }).
+    .why = Autor ho odstranil nebo nahradil.
     .todo = Otevřete stránku modu a vyberte jiný soubor, nebo zkontrolujte, zda mod nemá aktualizaci.
 e25 = GameBanana žádost odmítl.
     .why = Server odpověděl kódem { $status }. Obvykle jde o dočasný problém.

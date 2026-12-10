@@ -3,9 +3,12 @@
 use super::*;
 
 /// Install (F2): the file of a mod page the UI showed becomes a download. `name` and `author` are what the page showed.
+// Three of these come from Tauri (state); the rest is what the page sends.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn download_install(
     slot: Slot<'_>,
+    backend: Shared<'_>,
     downloads: State<'_, Arc<deadloader_downloads::Downloads>>,
     section: Section,
     mod_id: u64,
@@ -14,7 +17,8 @@ pub async fn download_install(
     author: Option<String>,
 ) -> Reply<deadloader_downloads::TaskId> {
     let downloads = Arc::clone(downloads.inner());
-    on_catalog(slot, move |c| {
+    let reporter = Arc::clone(backend.inner());
+    let reply = on_catalog(slot, move |c| {
         let catalog = c.wait()?;
         let file = catalog
             .remote_file(section, mod_id, file_id)
@@ -38,7 +42,8 @@ pub async fn download_install(
         };
         crate::downloads::install(&downloads, &file, &of)
     })
-    .await
+    .await;
+    reported(&reporter, reply)
 }
 
 /// The download list (S6); changes arrive as pushes afterwards.

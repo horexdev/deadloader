@@ -71,9 +71,21 @@ e1 = deadloader nie może zapisać swoich danych.
             [in_use] Zamknij inne programy i spróbuj ponownie.
            *[other] Przenieś deadloader do folderu, w którym możesz zapisywać, na przykład D:\Games\deadloader.
         }
-e2 = Nie znaleziono gry Deadlock.
-    .why = Steam lub gra nie są zainstalowane albo folder gry został przeniesiony.
-    .todo = Wybierz folder gry ręcznie.
+e2 =
+    { $reason ->
+        [steam] Steam się nie otworzył.
+       *[other] Nie znaleziono gry Deadlock.
+    }
+    .why =
+        { $reason ->
+            [steam] Steam nie jest zainstalowany albo Windows nie wie, jak otwierać linki Steama.
+           *[other] Steam lub gra nie są zainstalowane albo folder gry został przeniesiony.
+        }
+    .todo =
+        { $reason ->
+            [steam] Otwórz Steama samodzielnie i kontynuuj tam.
+           *[other] Wybierz folder gry ręcznie.
+        }
 e3 = Plik gry został zmieniony przez inny program.
     .why = Plik gameinfo.gi nie wygląda jak oryginał — często zmienia go Deadlock Mod Manager. deadloader nie nadpisuje cudzych zmian.
     .todo = Zweryfikuj spójność plików gry w Steam; potem deadloader doda swoje wiersze.
@@ -180,7 +192,7 @@ e13 = Nie można zastosować zmian, gdy Deadlock jest uruchomiony.
     .todo = Zamknij grę Deadlock; deadloader zastosuje zmiany zaraz potem.
 e14 = W bibliotece brakuje pliku moda lub jest on uszkodzony.
     .why = Został zmieniony lub usunięty poza programem deadloader.
-    .todo = Napraw moda, aby pobrać plik ponownie, albo usuń moda.
+    .todo = Usuń moda i zainstaluj go ponownie.
 e15 = Nie udało się otworzyć linku.
     .why = W systemie Windows nie ustawiono domyślnej przeglądarki.
     .todo = Skopiuj link i otwórz go samodzielnie.
@@ -257,7 +269,7 @@ e23 = deadloader nie może odczytać swojego pliku { $file }.
            *[other] Przywróć plik z kopii zapasowej albo zaktualizuj deadloader.
         }
 e24 = Tego pliku nie ma już na GameBanana.
-    .why = Autor go usunął lub zastąpił (HTTP { $status }).
+    .why = Autor go usunął lub zastąpił.
     .todo = Otwórz stronę moda, aby wybrać inny plik, albo sprawdź, czy mod ma aktualizację.
 e25 = GameBanana odrzuciło żądanie.
     .why = Serwer odpowiedział kodem { $status }. Zwykle jest to chwilowe.

@@ -19,6 +19,15 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The game as seen from this PC: whether it runs, and where Steam has it installed.
+/// Windows could not open one of Steam's links (Play, "Verify in Steam"): Steam is not installed, or nothing is
+/// registered for `steam://`. Not a mistake in deadloader, and not a missing game folder either.
+fn steam_did_not_open(error: &std::io::Error) -> UserMessage {
+    UserMessage::new(MessageId::E2).arg("reason", "steam").arg(
+        "detail",
+        format!("Windows could not open Steam's link: {error}"),
+    )
+}
+
 /// What [`Backend::guard_gameinfo`] did or found after a game update (F5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameinfoGuard {
@@ -629,8 +638,11 @@ impl Backend {
     }
 
     fn shell(&self, request: ShellRequest) -> Result<ShellRequest, UserMessage> {
-        self.game.shell(&request).map_err(|e| {
-            UserMessage::new(MessageId::Internal).arg("detail", format!("Windows refused: {e}"))
+        self.game.shell(&request).map_err(|e| match request {
+            ShellRequest::VerifyGameFiles => steam_did_not_open(&e),
+            _ => {
+                UserMessage::new(MessageId::Internal).arg("detail", format!("Windows refused: {e}"))
+            }
         })?;
         Ok(request)
     }
@@ -1105,10 +1117,8 @@ impl Backend {
             return Err(UserMessage::new(MessageId::E13));
         }
         let applied = self.apply()?;
-        self.game.launch().map_err(|e| {
-            UserMessage::new(MessageId::Internal)
-                .arg("detail", format!("Steam could not start Deadlock: {e}"))
-        })?;
+        // The profile is in the game by now; only the start through Steam failed.
+        self.game.launch().map_err(|e| steam_did_not_open(&e))?;
         Ok(applied)
     }
 
@@ -1460,6 +1470,8 @@ pub(crate) mod tests {
         pub installs: Vec<PathBuf>,
         pub recycled: Arc<std::sync::Mutex<Vec<PathBuf>>>,
         pub shown: Arc<std::sync::Mutex<Vec<ShellRequest>>>,
+        /// Windows has nothing to open `steam://` links with.
+        pub steam_missing: Arc<AtomicBool>,
     }
 
     impl Game for FakeGame {
@@ -1470,6 +1482,9 @@ pub(crate) mod tests {
             self.installs.clone()
         }
         fn launch(&self) -> std::io::Result<()> {
+            if self.steam_missing.load(Ordering::Relaxed) {
+                return Err(std::io::Error::from_raw_os_error(1155));
+            }
             self.launched.fetch_add(1, Ordering::Relaxed);
             Ok(())
         }
@@ -1478,6 +1493,11 @@ pub(crate) mod tests {
             deadloader_core::remove::Delete::delete(&deadloader_core::remove::Permanently, path)
         }
         fn shell(&self, request: &ShellRequest) -> std::io::Result<()> {
+            if *request == ShellRequest::VerifyGameFiles
+                && self.steam_missing.load(Ordering::Relaxed)
+            {
+                return Err(std::io::Error::from_raw_os_error(1155));
+            }
             self.shown.lock().expect("lock").push(request.clone());
             Ok(())
         }
@@ -2032,6 +2052,30 @@ pub(crate) mod tests {
             .import_paths(&[f.mod_file("haze.vpk", "models/haze/body.vmdl_c")])
             .expect("imported");
         assert!(backend.apply().expect("applied").changed);
+    }
+
+    #[test]
+    fn when_steam_does_not_open_the_message_says_so_and_not_that_deadloader_is_at_fault() {
+        let f = Fixture::new("nosteam");
+        let game = with_game(&f);
+        let backend = f.backend(&game);
+        backend
+            .import_paths(&[f.mod_file("haze.vpk", "models/haze/body.vmdl_c")])
+            .expect("imported");
+        game.steam_missing.store(true, Ordering::Relaxed);
+
+        let play = backend.play().expect_err("Steam did not open");
+        assert_eq!(play.id, MessageId::E2);
+        assert_eq!(play.args.get("reason").map(String::as_str), Some("steam"));
+        assert!(play.args.contains_key("detail"));
+        assert!(
+            f.addons().join("pak01_dir.vpk").exists(),
+            "the profile was applied before the start was tried"
+        );
+
+        let verify = backend.verify_game_files().expect_err("Steam did not open");
+        assert_eq!(verify.id, MessageId::E2);
+        assert_eq!(verify.args.get("reason").map(String::as_str), Some("steam"));
     }
 
     #[test]

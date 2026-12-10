@@ -248,6 +248,37 @@ describe('a message from the core', () => {
   });
 });
 
+describe('messages that used to mislead', () => {
+  it('says that Steam did not open when that is what failed, and keeps "not found" otherwise', () => {
+    const steam = describeMessage({ id: 'E2', args: { reason: 'steam' } });
+    expect(steam.what).toBe('Steam didn’t open.');
+    expect(steam.todo).toBe('Open Steam yourself and continue there.');
+    expect(describeMessage({ id: 'E2', args: {} }).what).toBe('Deadlock wasn’t found.');
+    expect(describeMessage({ id: 'E2', args: {} }).todo).toBe('Choose the game folder manually.');
+  });
+
+  it('does not send the user to a Repair action that does not exist', () => {
+    expect(describeMessage({ id: 'E14', args: {} }).todo).toBe('Delete the mod and install it again.');
+  });
+});
+
+describe('every message of the core with only the arguments it must have', () => {
+  it('never shows a raw placeholder', async () => {
+    const { ERROR_IDS, NOTICE_IDS } = await import('./catalog');
+    const raw: string[] = [];
+    for (const id of [...ERROR_IDS, ...NOTICE_IDS]) {
+      const text = describeMessage({ id, args: {} });
+      for (const part of [text.what, text.why, text.todo]) {
+        if (part && /\{\s*\$|\{\$/.test(part)) {
+          raw.push(`${id}: ${part}`);
+        }
+      }
+    }
+    // E24 comes without an HTTP status from three places in the core; the text must not need one.
+    expect(raw.filter((line) => line.startsWith('E24'))).toEqual([]);
+  });
+});
+
 describe('notifications', () => {
   it('have the same shape, with an optional "why"', () => {
     expect(describeMessage({ id: 'N4', args: {} })).toEqual({
