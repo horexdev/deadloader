@@ -1,6 +1,7 @@
 <!-- S8 Settings (design: SettingsScreen.dc.html): a section list on the left, the chosen section on the right, "Reset all
      settings…" under the list. The section is kept in the address (`#/settings/network`). -->
 <script lang="ts">
+  import Text from '../../lib/components/Text.svelte';
   import { onMount } from 'svelte';
   import { maintenance, type About } from '../../lib/api';
   import LoadFailed from '../../shell/LoadFailed.svelte';
@@ -59,7 +60,7 @@
           type="button"
           class="dl-nav-item"
           aria-current={section === id ? 'page' : undefined}
-          onclick={() => go(id)}><span class="dl-nav-item__label">{t(`settings-section-${id}`)}</span></button
+          onclick={() => go(id)}><span class="dl-nav-item__label"><Text value={t(`settings-section-${id}`)} /></span></button
         >
       {/each}
       <div class="st-nav__sep" role="separator"></div>
@@ -70,8 +71,8 @@
     <div class="st-content" bind:this={content}>
       <div class="st-inner">
         <header class="st-head">
-          <h2>{t(`settings-section-${section}`)}</h2>
-          <p>{t(`settings-section-${section}-lead`)}</p>
+          <h2><Text value={t(`settings-section-${section}`)} /></h2>
+          <p><Text value={t(`settings-section-${section}-lead`)} /></p>
         </header>
         {#if data}
           {#if section === 'general'}

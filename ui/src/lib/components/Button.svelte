@@ -1,5 +1,6 @@
 <!-- Button (design: Button.md). One `primary` per dialog, panel, banner or empty state; `play` is for Play only. -->
 <script lang="ts">
+  import Text from './Text.svelte';
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
   import Spinner from './Spinner.svelte';
@@ -78,6 +79,6 @@
 >
   {#if Icon}<Icon class="dl-icon" />{/if}
   {#if busy}<Spinner />{/if}
-  {#if !iconOnly}<span class="dl-btn__label">{label}</span>{/if}
+  {#if !iconOnly}<span class="dl-btn__label"><Text value={label} /></span>{/if}
   {@render children?.()}
 </button>
