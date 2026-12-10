@@ -2,16 +2,16 @@
 activity-title = Активность
 activity-sub =
     { $days ->
-        [one] Всё, что deadloader сделал на этом ПК: сетевые запросы, изменения файлов и события приложения. Журналы хранятся на этом ПК { $days } день.
-        [few] Всё, что deadloader сделал на этом ПК: сетевые запросы, изменения файлов и события приложения. Журналы хранятся на этом ПК { $days } дня.
-        [many] Всё, что deadloader сделал на этом ПК: сетевые запросы, изменения файлов и события приложения. Журналы хранятся на этом ПК { $days } дней.
-       *[other] Всё, что deadloader сделал на этом ПК: сетевые запросы, изменения файлов и события приложения. Журналы хранятся на этом ПК { $days } дня.
+        [one] Сетевые запросы, изменения файлов и события приложения deadloader. Журналы хранятся на вашем ПК { $days } день.
+        [few] Сетевые запросы, изменения файлов и события приложения deadloader. Журналы хранятся на вашем ПК { $days } дня.
+        [many] Сетевые запросы, изменения файлов и события приложения deadloader. Журналы хранятся на вашем ПК { $days } дней.
+       *[other] Сетевые запросы, изменения файлов и события приложения deadloader. Журналы хранятся на вашем ПК { $days } дня.
     }
 activity-open-logs = Открыть папку журналов
-activity-logs-opened = Папка журналов открыта в Проводнике.
+activity-logs-opened = Папка журналов открыта в Проводнике
 activity-summary = Сегодня вкратце
 activity-net-today = Сеть сегодня
-activity-hosts-label = Хосты, к которым обращались сегодня, — выберите, чтобы отфильтровать
+activity-hosts-label = Хосты, к которым обращались сегодня. Выберите, чтобы отфильтровать
 activity-hosts-contacted =
     { $count ->
         [one] { $count } хост
@@ -21,12 +21,12 @@ activity-hosts-contacted =
     }
 activity-host-title =
     { $count ->
-        [one] { $count } запрос · { $source } — выберите для фильтра
-        [few] { $count } запроса · { $source } — выберите для фильтра
-        [many] { $count } запросов · { $source } — выберите для фильтра
-       *[other] { $count } запроса · { $source } — выберите для фильтра
+        [one] { $count } запрос · { $source }. Выберите, чтобы отфильтровать
+        [few] { $count } запроса · { $source }. Выберите, чтобы отфильтровать
+        [many] { $count } запросов · { $source }. Выберите, чтобы отфильтровать
+       *[other] { $count } запроса · { $source }. Выберите, чтобы отфильтровать
     }
-activity-net-none-local = нет — локальный режим
+activity-net-none-local = нет (локальный режим)
 activity-net-none-yet = пока нет
 activity-nothing-else = Больше ничего.
 activity-blocked-lead =
@@ -45,10 +45,10 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } запрос заблокирован, соединения не было.
-        [few] { $count } запроса заблокированы, соединения не было.
-        [many] { $count } запросов заблокированы, соединения не было.
-       *[other] { $count } запроса заблокированы, соединения не было.
+        [one] { $count } запрос заблокирован, к хосту не обращались.
+        [few] { $count } запроса заблокированы, к хостам не обращались.
+        [many] { $count } запросов заблокированы, к хостам не обращались.
+       *[other] { $count } запроса заблокированы, к хостам не обращались.
     }
 activity-show-entry = Показать запись
 activity-game-today = Папка игры сегодня
@@ -92,7 +92,7 @@ activity-game-gameinfo =
     }
 activity-no-requests-today = Сегодня запросов не было.
 activity-no-requests-yet = Запросов пока не было.
-activity-local-short = Каталог выключен, поэтому deadloader ни к чему не подключается.
+activity-local-short = Каталог выключен, и deadloader не выходит в сеть.
 activity-never-contacted = С момента установки deadloader не обращался ни к одному хосту.
 activity-tab-network = Сеть
 activity-tab-files = Файлы
@@ -171,10 +171,10 @@ activity-src-github = GitHub
 activity-src-user = Добавлен вами
 activity-src-user-image = Хост изображений
 activity-src-blocked = Не разрешён
-activity-src-long-builtin = Встроенный — GameBanana, часть deadloader
-activity-src-long-github = GitHub — собственная проверка обновлений deadloader, включена в настройках
-activity-src-long-user = Добавлен вами — в разделе «Настройки → Дополнительно»
-activity-src-long-user-image = Разрешённый хост изображений — вы разрешили его при загрузке изображения в описании
+activity-src-long-builtin = Встроенный: GameBanana, часть deadloader
+activity-src-long-github = GitHub: проверка обновлений deadloader, включена в настройках
+activity-src-long-user = Добавлен пользователем: вы добавили его в разделе «Настройки → Дополнительно»
+activity-src-long-user-image = Разрешённый хост изображений: вы разрешили его при загрузке изображения в описании
 activity-src-long-blocked = Нет в списке разрешённых хостов
 activity-by-auto = Авто
 activity-by-user = Вы
@@ -190,7 +190,7 @@ activity-lv-info = Инфо
 activity-lv-warn = Предупреждение
 activity-lv-error = Ошибка
 activity-st-blocked = Заблокирован
-activity-st-blocked-long = Заблокирован — соединения не было
+activity-st-blocked-long = Заблокирован, к хосту не обращались
 activity-st-failed = Сбой
 activity-redirects =
     { $count ->
@@ -216,10 +216,10 @@ activity-seconds = { $s } с
 activity-no-match = Подходящих записей нет
 activity-no-match-text = Выберите другой период или сбросьте фильтры и поиск.
 activity-empty-title = Пока ничего
-activity-empty-text = Здесь deadloader записывает каждый сетевой запрос, каждое изменение файлов в папке игры и каждое событие приложения — сразу, как они происходят. Пока ничего не произошло.
-activity-local-title = Локальный режим — запросы не выполняются
-activity-local-why = Каталог выключен, поэтому deadloader ни к чему не подключается — ни к GameBanana, ни куда-либо ещё. Изменения файлов и события приложения по-прежнему записываются на других вкладках.
-activity-local-do = Включите каталог в настройках, чтобы просматривать GameBanana. Тогда каждый запрос появится здесь.
+activity-empty-text = Здесь по мере появления показываются сетевые запросы, изменения в папке игры и события приложения.
+activity-local-title = Локальный режим. Запросы не выполняются
+activity-local-why = Каталог выключен, и deadloader не выходит в сеть. Изменения файлов и события приложения по-прежнему записываются на других вкладках.
+activity-local-do = Включите каталог в настройках, чтобы просматривать GameBanana. Тогда каждый запрос будет появляться здесь.
 activity-local-history = Запросы ниже были сделаны до включения локального режима.
 activity-enable-catalog = Включить каталог
 activity-details = Подробности записи журнала
@@ -258,8 +258,8 @@ activity-d-change = Часть изменения
 activity-change-apply = Применён профиль «{ $profile }»
 activity-change-rollback = Откат папки игры
 activity-change-profile-removed = Удалён профиль «{ $profile }», его моды убраны из игры
-activity-change-take-foreign = { $file } взят под управление
-activity-change-gameinfo-fixed = Наши строки добавлены в gameinfo.gi
+activity-change-take-foreign = { $file } добавлен в библиотеку
+activity-change-gameinfo-fixed = Строки deadloader добавлены в gameinfo.gi
 activity-change-recovered = Прерванное изменение завершено при запуске
 activity-d-sha256 = SHA-256
 activity-d-level = Уровень
@@ -267,8 +267,8 @@ activity-d-message = Сообщение
 activity-d-fields = Подробности
 activity-status-after =
     { $count ->
-        [one] { $status } — после { $count } перенаправления
-        [few] { $status } — после { $count } перенаправлений
-        [many] { $status } — после { $count } перенаправлений
-       *[other] { $status } — после { $count } перенаправлений
+        [one] { $status } после { $count } перенаправления
+        [few] { $status } после { $count } перенаправлений
+        [many] { $status } после { $count } перенаправлений
+       *[other] { $status } после { $count } перенаправлений
     }

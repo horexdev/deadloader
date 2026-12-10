@@ -28,7 +28,7 @@ profiles-more-of = Другие действия для «{ $name }»
 profiles-rename = Переименовать
 profiles-duplicate = Дублировать
 profiles-export = Экспортировать в файл…
-profiles-change-installation = Сменить установку игры…
+profiles-change-installation = Сменить папку игры…
 profiles-delete = Удалить
 profiles-delete-confirm = Удалить…
 profiles-delete-last = deadloader нужен хотя бы один профиль.
@@ -51,26 +51,26 @@ profiles-applied-when = Применён { $when }
 profiles-last-applied = Последний раз применён { $when }
 profiles-never-applied = Ни разу не применялся
 profiles-just-now = только что
-profiles-preview-empty = Выберите этот профиль, затем включите моды в библиотеке.
-profiles-footnote = Профиль — это список включённых модов с их порядком, вариантами и версиями. Выбор профиля ничего не скачивает и не удаляет; «Применить» меняет только те файлы, которые отличаются.
+profiles-preview-empty = Выберите этот профиль, затем включите для него моды в библиотеке.
+profiles-footnote = Профиль хранит список включённых модов с их порядком, вариантами и версиями. Выбор профиля ничего не скачивает и не удаляет. «Применить» меняет только те файлы, которые отличаются.
 profiles-copy-name = { $name } (копия)
 profiles-copy-name-n = { $name } (копия { $number })
 profiles-new-title = Новый профиль
 profiles-start-with = Начать с
 profiles-empty = Пустой
-profiles-empty-hint = Моды не включены — выберите их потом в библиотеке.
+profiles-empty-hint = Моды не включены. Выберите их потом в библиотеке.
 profiles-copy-of = Копия «{ $name }»
-profiles-copy-hint = { $mods } — тот же порядок, варианты и версии.
-profiles-installation = Установка игры
+profiles-copy-hint = { $mods }, с тем же порядком, вариантами и версиями.
+profiles-installation = Папка игры
 profiles-installation-hint = Та же, что у «{ $name }». Её можно сменить позже в меню профиля.
-profiles-new-note = Новый профиль не выбирается и не применяется — игра не меняется.
+profiles-new-note = Создание профиля не выбирает и не применяет его. Игра не меняется.
 profiles-create = Создать профиль
-profiles-pending-what = Профиль «{ $name }» ещё не в игре.
-profiles-pending-why-other = В папке игры на { $drive } всё ещё «{ $other }». Примените его сейчас или нажмите «Играть» — deadloader применит его перед запуском.
-profiles-pending-why-empty = В папке игры на { $drive } сейчас нет модов deadloader. Примените его сейчас или нажмите «Играть» — deadloader применит его перед запуском.
+profiles-pending-what = Профиль «{ $name }» ещё не в игре
+profiles-pending-why-other = В папке игры на { $drive } всё ещё «{ $other }». Примените этот профиль сейчас или нажмите «Играть», чтобы применить его и запустить игру.
+profiles-pending-why-empty = В папке игры на { $drive } сейчас нет модов deadloader. Примените этот профиль сейчас или нажмите «Играть», чтобы применить его и запустить игру.
 profiles-keep = Оставить «{ $name }»
 profiles-apply = Применить «{ $name }»
-profiles-other-what = «{ $name }» использует другую установку игры.
+profiles-other-what = «{ $name }» использует другую папку игры
 profiles-other-why = «Применить» и «Играть» используют { $path }. В игре на { $drive } остаётся «{ $other }».
 profiles-other-why-empty = «Применить» и «Играть» используют { $path }. Игра на { $drive } не меняется.
 profiles-delete-title = Удалить профиль «{ $name }»?
@@ -82,13 +82,13 @@ profiles-delete-applied =
        *[other] «{ $name }» сейчас в игре. deadloader уберёт его { $count } мода из папки игры:
     }
 profiles-delete-applied-empty = «{ $name }» сейчас в игре, но модов в нём нет, поэтому папка игры не изменится.
-profiles-delete-stay = Моды останутся в библиотеке и в других профилях. Пока вы не примените там другой профиль, Deadlock запускается без модов deadloader.
+profiles-delete-stay = Моды останутся в библиотеке и в других ваших профилях. Deadlock будет запускаться без модов, пока вы не примените к этой папке игры другой профиль.
 profiles-delete-next = Выбранным станет «{ $name }». Он не применится, пока вы не нажмёте «Применить» или «Играть».
 profiles-delete-undoable = Это нельзя отменить. Чтобы сохранить копию, сначала экспортируйте профиль.
 profiles-export-first = Сначала экспортировать
 profiles-delete-profile = Удалить профиль
-profiles-installation-title = Установка игры для «{ $name }»
-profiles-installation-lead = Выберите папку Deadlock, к которой применяется этот профиль.
+profiles-installation-title = Папка игры для «{ $name }»
+profiles-installation-lead = Выберите папку игры, к которой применяется этот профиль.
 profiles-used-by =
     { $count ->
         [one] используется { $count } профилем
@@ -99,8 +99,8 @@ profiles-used-by =
 profiles-used-by-none = не используется ни одним профилем
 profiles-installation-applied = «{ $name }» сейчас в игре на { $drive }. Его файлы останутся там, пока вы не примените другой профиль на { $drive }.
 profiles-installation-not-applied = Ни одна папка игры не изменится, пока вы не примените «{ $name }».
-profiles-manage-installations = Управлять установками в настройках
-profiles-use-installation = Использовать эту установку
+profiles-manage-installations = Управлять папками игры в настройках
+profiles-use-installation = Использовать эту папку игры
 profiles-d9-title =
     { $count ->
         [one] { $count } мода из «{ $name }» нет в вашей библиотеке
@@ -109,7 +109,7 @@ profiles-d9-title =
        *[other] { $count } мода из «{ $name }» нет в вашей библиотеке
     }
 profiles-d9-file = В файле
-profiles-d9-lead = модов: { $listed }. В вашей библиотеке уже есть { $present }; этих ({ $count }) нет:
+profiles-d9-lead = модов: { $listed }. В вашей библиотеке уже есть { $present }. Этих ({ $count }) нет:
 profiles-d9-list = Недостающие моды
 profiles-d9-from-gamebanana = с GameBanana: { $count }
 profiles-d9-local-count = локальных: { $count }
@@ -117,9 +117,9 @@ profiles-gamebanana = GameBanana
 profiles-can-download = Можно скачать
 profiles-local-mod = Локальный мод
 profiles-cant-download = Нельзя скачать
-profiles-local-why = Добавлен с диска на другом ПК, поэтому его нет на GameBanana. Попросите файл у того, кто поделился профилем.
-profiles-d9-local-mode = Каталог выключен (локальный режим), поэтому deadloader не может скачивать моды. Импортируйте без них и добавьте их потом с диска — или включите каталог в настройках.
-profiles-d9-after = В любом случае «{ $name }» станет выбранным профилем, но не применится — папка игры изменится, только когда вы нажмёте «Применить» или «Играть».
+profiles-local-why = Он был добавлен на другом ПК, поэтому его нет на GameBanana. Попросите файл у того, кто поделился профилем.
+profiles-d9-local-mode = Каталог выключен (локальный режим), поэтому deadloader не может скачивать моды. Импортируйте без них и добавьте их с вашего ПК или включите каталог в настройках.
+profiles-d9-after = В любом случае «{ $name }» станет выбранным профилем, но не применится. Папка игры изменится, только когда вы нажмёте «Применить» или «Играть».
 profiles-import-without = Импортировать без них
 profiles-download-missing = Скачать недостающие ({ $count })
 profiles-turned-off =
@@ -137,8 +137,8 @@ profiles-turned-on =
        *[other] { $count } мода включено
     }
 profiles-differ = Изменены только отличающиеся файлы.
-profiles-same = Те же моды уже были в игре; проверены только порядок и варианты.
-profiles-deleted = Профиль «{ $name }» удалён.
+profiles-same = Те же моды уже были в игре. Проверены только порядок и варианты.
+profiles-deleted = Профиль «{ $name }» удалён
 profiles-deleted-not-applied = Он не был применён, поэтому папка игры не изменилась.
 profiles-deleted-applied =
     { $count ->
@@ -147,23 +147,23 @@ profiles-deleted-applied =
         [many] { $count } модов убрано из папки игры. Они остались в вашей библиотеке.
        *[other] { $count } мода убрано из папки игры. Они остались в вашей библиотеке.
     }
-profiles-exported = Профиль «{ $name }» экспортирован.
-profiles-imported = Профиль «{ $name }» импортирован.
+profiles-exported = Профиль «{ $name }» экспортирован
+profiles-imported = Профиль «{ $name }» импортирован
 profiles-imported-text = Он выбран, но ещё не применён.
 profiles-imported-without =
     { $count ->
-        [one] Профиль «{ $name }» импортирован без { $count } мода.
-        [few] Профиль «{ $name }» импортирован без { $count } модов.
-        [many] Профиль «{ $name }» импортирован без { $count } модов.
-       *[other] Профиль «{ $name }» импортирован без { $count } мода.
+        [one] Профиль «{ $name }» импортирован без { $count } мода
+        [few] Профиль «{ $name }» импортирован без { $count } модов
+        [many] Профиль «{ $name }» импортирован без { $count } модов
+       *[other] Профиль «{ $name }» импортирован без { $count } мода
     }
 profiles-imported-without-text = Он выбран, но ещё не применён. Недостающие моды можно добавить позже.
 profiles-imported-downloading =
     { $count ->
-        [one] Профиль «{ $name }» импортирован — скачивается { $count } мод.
-        [few] Профиль «{ $name }» импортирован — скачиваются { $count } мода.
-        [many] Профиль «{ $name }» импортирован — скачиваются { $count } модов.
-       *[other] Профиль «{ $name }» импортирован — скачиваются { $count } мода.
+        [one] Профиль «{ $name }» импортирован. Скачивается { $count } мод
+        [few] Профиль «{ $name }» импортирован. Скачиваются { $count } мода
+        [many] Профиль «{ $name }» импортирован. Скачиваются { $count } модов
+       *[other] Профиль «{ $name }» импортирован. Скачиваются { $count } мода
     }
 profiles-imported-downloading-text = Он выбран, но ещё не применён. Примените его, когда загрузки закончатся.
 profiles-open-downloads = Открыть загрузки
