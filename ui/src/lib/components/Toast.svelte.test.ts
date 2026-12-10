@@ -17,7 +17,7 @@ describe('Toast', () => {
     const ondismiss = vi.fn();
     const { target } = render(Toast, {
       kind: 'success',
-      title: 'Haze V2 installed and enabled.',
+      title: 'Haze V2 installed and enabled',
       text: 'It is first in the list.',
       dismissLabel: 'Dismiss',
       ondismiss,
@@ -26,7 +26,7 @@ describe('Toast', () => {
     expect(toast.classList).toContain('dl-toast--success');
     expect(toast.getAttribute('role')).toBe('status');
     expect(one(toast, 'svg.dl-toast__icon').classList).toContain('lucide-circle-check');
-    expect(one(toast, '.dl-toast__title').textContent).toBe('Haze V2 installed and enabled.');
+    expect(one(toast, '.dl-toast__title').textContent).toBe('Haze V2 installed and enabled');
     expect(one(toast, '.dl-toast__text').textContent).toBe('It is first in the list.');
     const dismiss = one(toast, 'button[aria-label="Dismiss"]');
     click(dismiss);
@@ -35,7 +35,7 @@ describe('Toast', () => {
 
   it('names a file after the text in a monospace font', () => {
     const { target } = render(Toast, {
-      title: 'Profile “Evening” exported.',
+      title: 'Profile “Evening” exported',
       text: 'Saved as',
       file: String.raw`D:\Shared\Evening.json`,
       dismissLabel: 'Dismiss',

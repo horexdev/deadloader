@@ -1,15 +1,15 @@
 ## Notifications
 
-n1 = Deadlock foi atualizado — mods restaurados.
-    .why = A atualização redefiniu o gameinfo.gi, então o deadloader adicionou suas linhas de novo.
-n2 = { $name } instalado e ativado.
+n1 = O Deadlock foi atualizado. Os mods estão de volta
+    .why = A atualização removeu as linhas de mods do gameinfo.gi. O deadloader as adicionou de novo.
+n2 = { $name } instalado e ativado
 n3 =
     { $count ->
-        [one] { $count } atualização de mod disponível.
-       *[other] { $count } atualizações de mods disponíveis.
+        [one] { $count } atualização de mod disponível
+       *[other] { $count } atualizações de mods disponíveis
     }
-n4 = Deadlock está em execução.
-    .why = As alterações serão aplicadas automaticamente quando você fechar o jogo.
+n4 = O Deadlock está em execução
+    .why = Suas alterações são aplicadas quando você fechar o jogo.
     .pending =
         { $count ->
             [one] { $count } alteração pendente
@@ -17,34 +17,34 @@ n4 = Deadlock está em execução.
         }
 n5 =
     { $reason ->
-        [completed] Uma alteração interrompida foi concluída.
-       *[undone] Uma alteração interrompida foi desfeita; a pasta do jogo está como antes.
+        [completed] Uma alteração interrompida foi concluída
+       *[undone] Uma alteração interrompida foi desfeita. Sua pasta do jogo está como estava
     }
 n6 =
     { $count ->
-        [one] Foi encontrado { $count } arquivo na pasta de mods do jogo que não foi criado pelo deadloader.
-       *[other] Foram encontrados { $count } arquivos na pasta de mods do jogo que não foram criados pelo deadloader.
+        [one] { $count } arquivo na pasta de mods não foi adicionado pelo deadloader
+       *[other] { $count } arquivos na pasta de mods não foram adicionados pelo deadloader
     }
 n7 =
     { $when ->
-        [today] Offline — exibindo o catálogo salvo às { $saved }.
-       *[earlier] Offline — exibindo o catálogo salvo em { $saved }.
+        [today] Offline. Exibindo o catálogo salvo às { $saved }
+       *[earlier] Offline. Exibindo o catálogo salvo em { $saved }
     }
-    .why = Os downloads serão retomados quando você voltar a ficar online.
+    .why = Os downloads são retomados quando você voltar a ficar online.
 n8 =
     { $count ->
-        [one] Perfil “{ $name }” aplicado — { $count } mod ativado.
-       *[other] Perfil “{ $name }” aplicado — { $count } mods ativados.
+        [one] Perfil “{ $name }” aplicado. { $count } mod ativado
+       *[other] Perfil “{ $name }” aplicado. { $count } mods ativados
     }
-n9 = Uma nova versão do deadloader está disponível: { $version }.
-n10 = O modo local está ativado.
-    .why = O catálogo está desativado e o deadloader não faz nenhuma solicitação de rede.
-n11 = Os mods são copiados em vez de vinculados, porque o deadloader e o jogo estão em unidades diferentes.
-    .why = Isso ocupa { $size } a mais de espaço em disco.
+n9 = O deadloader { $version } está disponível
+n10 = O modo local está ligado
+    .why = O catálogo está desligado e o deadloader não se conecta à internet.
+n11 = O deadloader e o Deadlock estão em unidades diferentes, então os mods são copiados
+    .why = Isso ocupa mais { $size } de espaço em disco.
 n12 =
     { $count ->
-        [one] Deadlock foi fechado — { $count } alteração aplicada.
-       *[other] Deadlock foi fechado — { $count } alterações aplicadas.
+        [one] O Deadlock foi fechado. { $count } alteração aplicada
+       *[other] O Deadlock foi fechado. { $count } alterações aplicadas
     }
 
 ## Errors: what happened, why, what to do
@@ -52,40 +52,40 @@ n12 =
 e1 = O deadloader não consegue salvar seus dados.
     .why =
         { $reason ->
-            [access_denied] A pasta do deadloader.exe é somente leitura — por exemplo, o Windows não permite que programas gravem em “Arquivos de Programas” (Program Files).
+            [access_denied] O Windows não permite salvar arquivos na pasta do deadloader.exe, por exemplo dentro de Arquivos de Programas (Program Files).
             [in_use] Outro programa, geralmente um antivírus, está com um dos arquivos do deadloader aberto.
-           *[other] O Windows não conseguiu gravar na pasta do deadloader.exe.
+           *[other] O Windows não conseguiu salvar arquivos na pasta do deadloader.exe.
         }
     .todo =
         { $reason ->
             [in_use] Feche os outros programas e tente novamente.
-           *[other] Mova o deadloader para uma pasta em que você possa gravar, por exemplo D:\Games\deadloader.
+           *[other] Mova a pasta do deadloader para um lugar onde você possa salvar arquivos, por exemplo D:\Games\deadloader.
         }
 e2 =
     { $reason ->
-        [steam] O Steam não abriu.
-       *[other] Deadlock não foi encontrado.
+        [steam] A Steam não abriu.
+       *[other] O Deadlock não foi encontrado.
     }
     .why =
         { $reason ->
-            [steam] O Steam não está instalado, ou o Windows não sabe como abrir links do Steam.
-           *[other] Steam ou o jogo não estão instalados, ou a pasta do jogo foi movida.
+            [steam] A Steam não está instalada, ou o Windows não sabe abrir links da Steam.
+           *[other] A Steam ou o Deadlock não está instalado, ou a pasta do jogo foi movida.
         }
     .todo =
         { $reason ->
-            [steam] Abra o Steam você mesmo e continue por lá.
-           *[other] Escolha a pasta do jogo manualmente.
+            [steam] Abra a Steam você mesmo e continue por lá.
+           *[other] Escolha a pasta do jogo você mesmo.
         }
-e3 = Um arquivo do jogo foi alterado por outro programa.
-    .why = O gameinfo.gi não parece o original — geralmente quem o altera é o Deadlock Mod Manager. O deadloader não sobrescreve alterações de terceiros.
-    .todo = Verifique a integridade dos arquivos do jogo no Steam; depois o deadloader adicionará suas linhas.
+e3 = Outro programa alterou o gameinfo.gi.
+    .why = O arquivo não corresponde ao original. O Deadlock Mod Manager costuma fazer isso. O deadloader não sobrescreve alterações de outro programa.
+    .todo = Verifique os arquivos do jogo na Steam. Depois, o deadloader adiciona as linhas dele.
 e4 = O catálogo não está disponível.
-    .why = O GameBanana mudou sua API, então o deadloader não consegue lê-la. Sua biblioteca e seus perfis funcionam normalmente.
+    .why = O GameBanana mudou o funcionamento do catálogo, e esta versão do deadloader não consegue lê-lo. Sua biblioteca e seus perfis continuam funcionando.
     .todo = Verifique se há uma atualização do deadloader ou tente novamente mais tarde.
 e5 = O GameBanana está sobrecarregado.
     .why =
         { $reason ->
-            [rate_limited] Solicitações demais em pouco tempo (HTTP 429).
+            [rate_limited] Solicitações demais em pouco tempo.
             [server] O servidor do GameBanana informou um erro.
            *[other] Solicitações demais ou um erro no servidor.
         }
@@ -93,15 +93,15 @@ e5 = O GameBanana está sobrecarregado.
         { $wait ->
             [seconds]
                 { $retry_in_s ->
-                    [one] O deadloader tentará novamente em { $retry_in_s } segundo, automaticamente.
-                   *[other] O deadloader tentará novamente em { $retry_in_s } segundos, automaticamente.
+                    [one] O deadloader tenta de novo em { $retry_in_s } segundo.
+                   *[other] O deadloader tenta de novo em { $retry_in_s } segundos.
                 }
-           *[later] O deadloader tentará novamente em instantes, automaticamente.
+           *[later] O deadloader tenta de novo em instantes.
         }
 e6 = Falha no download.
     .why =
         { $reason ->
-            [local_mode] O deadloader está no modo local, então não faz solicitações de rede.
+            [local_mode] O modo local está ligado e o deadloader não se conecta à internet.
             [dns] O endereço do servidor de download não foi encontrado.
             [connect] O deadloader não conseguiu se conectar ao servidor de download.
             [tls] Não foi possível estabelecer uma conexão segura com o servidor de download.
@@ -112,8 +112,8 @@ e6 = Falha no download.
         }
     .todo =
         { $reason ->
-            [local_mode] Ative o catálogo em Configurações para baixar mods.
-           *[other] Ele será retomado de onde parou.
+            [local_mode] Ligue o catálogo em Configurações para baixar mods.
+           *[other] Ele é retomado de onde parou.
         }
 e7 = O arquivo baixado está corrompido.
     .why =
@@ -125,10 +125,10 @@ e7 = O arquivo baixado está corrompido.
 e8 = Não é possível extrair o arquivo compactado.
     .why =
         { $reason ->
-            [not_an_archive] O arquivo não é um arquivo ZIP, 7z ou RAR — talvez o download esteja incompleto.
+            [not_an_archive] O arquivo não é um arquivo ZIP, 7z ou RAR. Talvez o download esteja incompleto.
             [damaged] O arquivo compactado está corrompido.
             [encrypted] O arquivo compactado é protegido por senha.
-            [unsupported] Ele usa um método de compactação que o deadloader não suporta.
+            [unsupported] Ele usa um método de compactação que o deadloader não consegue ler.
             [not_a_vpk] { $entry } não é um arquivo .vpk válido.
            *[other] Ele está corrompido ou usa um formato não suportado.
         }
@@ -138,22 +138,22 @@ e9 = O arquivo compactado é grande demais para ser extraído com segurança.
         { $reason ->
             [too_large]
                 { $measured ->
-                    [yes] Extraído, ele ocuparia { $unpacked }, e o limite é { $limit }.
+                    [yes] Extraído, ele ocuparia { $unpacked }. O limite é { $limit }.
                    *[no] Extraído, ele ultrapassa { $limit }.
                 }
             [too_many_files]
                 { $found ->
-                    [one] Ele contém { $found } arquivo de mod, e o limite é { $limit }.
-                   *[other] Ele contém { $found } arquivos de mod, e o limite é { $limit }.
+                    [one] Ele contém { $found } arquivo de mod. O limite é { $limit }.
+                   *[other] Ele contém { $found } arquivos de mod. O limite é { $limit }.
                 }
-            [ratio] { $entry } está compactado de forma suspeita — mais de { $limit } vezes. Isso é típico de um arquivo compactado malicioso.
-            [memory] Para extraí-lo são necessários { $needed } de memória, e o limite é { $limit }.
+            [ratio] { $entry } está compactado mais de { $limit } vezes, o que é típico de um arquivo compactado malicioso.
+            [memory] Para extraí-lo são necessários { $needed } de memória. O limite é { $limit }.
            *[other] Ele ultrapassa um dos limites de segurança para arquivos compactados.
         }
     .todo =
         { $reason ->
             [memory] Tente outro arquivo deste mod.
-            [ratio] Não o instale a menos que confie na origem; só então aumente o limite em Configurações → Avançado.
+            [ratio] Instale-o só se você confiar na origem dele. Depois, aumente o limite em Configurações → Avançado.
            *[other] Se você confia nele, aumente o limite em Configurações → Downloads.
         }
 e10 = Nenhum arquivo de mod neste arquivo compactado.
@@ -162,20 +162,20 @@ e10 = Nenhum arquivo de mod neste arquivo compactado.
             [files] Ele não contém arquivos .vpk, apenas { $contents }.
            *[empty] O arquivo compactado está vazio.
         }
-    .todo = Este arquivo não é um mod de Deadlock em um formato que o deadloader consiga instalar.
+    .todo = Tente outro arquivo deste mod. O deadloader instala só arquivos de mod .vpk.
 e11 = Não é possível extrair arquivos RAR neste PC.
     .why = A ferramenta integrada do Windows não consegue ler este RAR, e nem o 7-Zip nem o WinRAR foram encontrados.
-    .todo = Instale o 7-Zip (é gratuito) e tente novamente; o arquivo baixado foi mantido.
+    .todo = Instale o 7-Zip (é gratuito) e tente novamente. O arquivo baixado foi mantido.
 e12 = Espaço em disco insuficiente.
     .why =
         { $reason ->
-            [space] São necessários { $needed }, e só há { $available } livres.
+            [space] São necessários { $needed } e só há { $available } livres.
            *[full] O disco está cheio.
         }
-    .todo = Libere espaço ou exclua versões antigas de mods na Biblioteca — depois tente novamente.
+    .todo = Libere espaço ou exclua versões antigas de mods na Biblioteca e depois tente novamente.
 e13 = Não é possível aplicar as alterações enquanto o Deadlock está em execução.
     .why = O Windows bloqueia os arquivos do jogo enquanto ele está em execução.
-    .todo = Feche o Deadlock; o deadloader aplicará as alterações logo em seguida.
+    .todo = Feche o Deadlock. O deadloader aplica as alterações logo em seguida.
 e14 = Um arquivo de mod está ausente ou corrompido na biblioteca.
     .why = Ele foi alterado ou excluído fora do deadloader.
     .todo = Exclua o mod e instale-o de novo.
@@ -185,21 +185,21 @@ e15 = Não foi possível abrir o link.
 e16 = Solicitação bloqueada.
     .why =
         { $reason ->
-            [not_https] O servidor redirecionou para um endereço sem HTTPS, e o deadloader nunca segue esses redirecionamentos.
+            [not_https] O servidor redirecionou para um endereço sem HTTPS. O deadloader não segue esses redirecionamentos.
             [bad_redirect] O servidor enviou um redirecionamento que o deadloader não consegue seguir.
             [too_many_redirects] O servidor redirecionou vezes demais.
            *[not_listed] { $host } não está na lista de hosts permitidos, então o deadloader não se conectou a ele.
         }
     .todo =
         { $reason ->
-            [not_listed] Não é preciso fazer nada — o deadloader só se comunica com o GameBanana. Se você confia neste host, adicione-o em Configurações → Avançado.
-           *[not_https] Não é preciso fazer nada — o deadloader só segue redirecionamentos seguros. Tente novamente mais tarde.
+            [not_listed] Se você confia neste host, permita-o em Configurações → Avançado. Caso contrário, pode ignorar este aviso.
+           *[not_https] Tente novamente mais tarde.
         }
 e17 = Não foi possível importar o perfil.
     .why =
         { $reason ->
             [newer] Ele foi criado por uma versão mais recente do deadloader.
-            [unreadable] Não é possível ler o arquivo — ele pode ter sido movido, excluído ou aberto por outro programa.
+            [unreadable] Não é possível ler o arquivo. Ele pode ter sido movido, excluído ou aberto por outro programa.
            *[not_a_profile] O arquivo não é um perfil do deadloader.
         }
     .todo =
@@ -224,19 +224,19 @@ e19 = Não foi possível carregar a imagem.
             [too_large] A imagem é grande demais.
            *[other] O host não enviou uma imagem utilizável.
         }
-    .todo = O espaço reservado continua; você pode tentar novamente.
+    .todo = O espaço reservado continua. Você pode tentar novamente.
 e20 = Há mods demais ativados.
     .why =
         { $free ->
-            [one] O jogo pode carregar mais { $free } arquivo de mod, e este perfil precisa de { $wanted }.
-           *[other] O jogo pode carregar mais { $free } arquivos de mod, e este perfil precisa de { $wanted }.
+            [one] O jogo pode carregar mais { $free } arquivo de mod. Este perfil precisa de { $wanted }.
+           *[other] O jogo pode carregar mais { $free } arquivos de mod. Este perfil precisa de { $wanted }.
         }
     .todo = Desative alguns mods ou escolha menos complementos.
 e21 = Já existe um perfil chamado “{ $name }”.
-    .why = Os nomes são comparados sem diferenciar maiúsculas de minúsculas, como nomes de arquivos.
+    .why = Maiúsculas e minúsculas não contam, então “Main” e “main” são o mesmo nome.
     .todo = Escolha outro nome.
 e22 = “{ $name }” não pode ser usado como nome de perfil.
-    .why = O Windows não aceita esse nome de arquivo — por exemplo, CON, um ponto no final ou qualquer um dos caracteres \ / : * ? " < > |.
+    .why = O Windows não aceita esse nome de arquivo. Exemplos: CON, um ponto no final ou qualquer um dos caracteres \ / : * ? " < > |.
     .todo = Escolha outro nome.
 e23 = O deadloader não consegue ler seu arquivo { $file }.
     .why =
@@ -248,7 +248,7 @@ e23 = O deadloader não consegue ler seu arquivo { $file }.
         }
     .todo =
         { $kind ->
-            [settings] Por enquanto, o deadloader usa as configurações padrão e deixa o arquivo como está.
+            [settings] Por enquanto, as configurações padrão são usadas. O arquivo fica como está.
             [manifest] Restaure o manifest.json.bak ou atualize o deadloader.
            *[other] Restaure o arquivo de um backup ou atualize o deadloader.
         }
@@ -259,8 +259,8 @@ e25 = O GameBanana recusou a solicitação.
     .why = O servidor respondeu com o código { $status }. Normalmente isso é temporário.
     .todo = Tente novamente mais tarde. Se continuar acontecendo, informe na página do deadloader no GitHub.
 internal = Algo deu errado dentro do deadloader.
-    .why = É um erro do deadloader, não algo que você fez.
-    .todo = Tente novamente. Se acontecer de novo, relate o problema com a entrada do log em Detalhes.
+    .why = É um bug do deadloader. Você não fez nada de errado.
+    .todo = Tente novamente. Se continuar acontecendo, relate o problema e inclua a entrada do log que está em Detalhes.
 
 ## Buttons named in the texts above
 
@@ -276,7 +276,7 @@ action-repair = Reparar
 action-copy-link = Copiar link
 action-open-folder = Abrir pasta
 action-open-release-page = Abrir página da versão
-action-enable-catalog = Ativar catálogo
+action-enable-catalog = Ligar o catálogo
 action-learn-more = Saiba mais
 action-view-log = Ver log
 

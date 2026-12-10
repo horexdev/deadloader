@@ -7,23 +7,23 @@ library-keep = Mantener { $name }
 library-keep-applied = Mantener los cambios aplicados
 library-undo-this = Deshacer este cambio
 library-undo-all = Deshacer todo
-library-close-to-apply = Cierra Deadlock: los cambios se aplicarán automáticamente
+library-close-to-apply = Cierra Deadlock para aplicar los cambios
 library-play-applies = Jugar también lo aplica
 library-applied-title = Cambios aplicados
 library-nothing-pending = Nada pendiente
 library-all-in-game = Todo el perfil { $name } ya está en el juego.
-library-running-sub = Deadlock se está ejecutando, así que Windows bloquea sus archivos. Estos cambios se aplicarán automáticamente en cuanto cierres el juego.
+library-running-sub = Deadlock se está ejecutando, así que Windows bloquea sus archivos. Estos cambios se aplican cuando cierras el juego.
 library-waiting-sub = Estos cambios aún no están en la carpeta del juego. Aplícalos ahora o presiona Jugar.
-library-switch-sub = Un cambio de perfil modifica muchos archivos a la vez, así que te espera. Aplícalo aquí o presiona Jugar: deadloader lo aplica antes de iniciar.
+library-switch-sub = Un cambio de perfil modifica muchos archivos a la vez, así que te espera. Aplícalo aquí o presiona Jugar para aplicarlo e iniciar el juego.
 library-applied-sub =
     { $count ->
-        [one] Deadlock se cerró a las { $time }, así que se aplicó el cambio que hiciste mientras se ejecutaba. Puedes deshacerlo hasta tu próximo cambio.
-       *[other] Deadlock se cerró a las { $time }, así que se aplicaron los { $count } cambios que hiciste mientras se ejecutaba. Puedes deshacerlos hasta tu próximo cambio.
+        [one] Deadlock se cerró a las { $time } y se aplicó el cambio que hiciste mientras se ejecutaba. Puedes deshacerlo hasta tu próximo cambio.
+       *[other] Deadlock se cerró a las { $time } y se aplicaron los { $count } cambios que hiciste mientras se ejecutaba. Puedes deshacerlos hasta tu próximo cambio.
     }
 library-undoing-sub =
     { $count ->
-        [one] Deshiciste el cambio aplicado a las { $time } y Deadlock vuelve a ejecutarse. Se revertirá automáticamente cuando cierres el juego.
-       *[other] Deshiciste los { $count } cambios aplicados a las { $time } y Deadlock vuelve a ejecutarse. Se revertirán automáticamente cuando cierres el juego.
+        [one] Deshiciste el cambio aplicado a las { $time } y Deadlock vuelve a ejecutarse. El cambio se deshará cuando cierres el juego.
+       *[other] Deshiciste los { $count } cambios aplicados a las { $time } y Deadlock vuelve a ejecutarse. Los cambios se desharán cuando cierres el juego.
     }
 library-group-enable = Activar · { $count }
 library-group-disable = Desactivar · { $count }
@@ -39,7 +39,7 @@ library-group-undo =
 library-change-on = Desactivado → activado
 library-change-off = Activado → desactivado
 library-change-above = Movido encima de { $name }
-library-change-above-wins = Movido encima de { $name }: ahora gana su conflicto
+library-change-above-wins = Movido encima de { $name } y ahora gana su conflicto
 library-change-below = Movido debajo de { $name }
 library-switch-what-happens =
     { $on ->
@@ -57,11 +57,11 @@ library-folder-summary =
     } · { $removed } quitados · { $renumbered } renumerados
 
 ## Foreign files
-library-foreign-title = Encontrado en la carpeta de mods del juego
-library-foreign-note = deadloader no los puso aquí y no los tocará a menos que tú lo decidas.
+library-foreign-title = Otros archivos de la carpeta de mods
+library-foreign-note = deadloader no los agregó y no los toca a menos que decidas otra cosa.
 library-collapse = Contraer
 library-expand = Expandir
-library-take = Gestionar con deadloader
+library-take = Agregar a la biblioteca
 library-leave = Dejar como está
 library-left = Dejado como está
 library-foreign-open = Abrir la carpeta que contiene { $name }
@@ -72,23 +72,23 @@ library-foreign-vpk =
     }
 library-foreign-vpk-hero =
     { $count ->
-        [one] VPK, { $count } archivo: parece un aspecto para { $hero }
-       *[other] VPK, { $count } archivos: parece un aspecto para { $hero }
+        [one] VPK, { $count } archivo, parece un aspecto para { $hero }
+       *[other] VPK, { $count } archivos, parece un aspecto para { $hero }
     }
 library-foreign-unreadable = Un archivo de mod que deadloader no puede leer
-library-foreign-replaced = Un archivo que ocupó el lugar de uno de deadloader
-library-foreign-dmm = Creado por Deadlock Mod Manager: un archivo de ajustes, no un mod
-library-foreign-other = Un archivo, no un mod
+library-foreign-replaced = Un archivo que sustituyó a uno que agregó deadloader
+library-foreign-dmm = Un archivo de configuración de Deadlock Mod Manager
+library-foreign-other = Un archivo que no es un mod
 library-foreign-folder =
     { $count ->
-        [one] Carpeta, { $count } archivo: no es un mod
-       *[other] Carpeta, { $count } archivos: no es un mod
+        [one] Carpeta, { $count } archivo, sin mods
+       *[other] Carpeta, { $count } archivos, sin mods
     }
 library-foreign-meta = { $size } · agregado el { $date }
-library-taken = { $name } ya está en tu biblioteca.
+library-taken = { $name } ya está en tu biblioteca
 
 ## D11
-library-d11-title = ¿Gestionar { $name } con deadloader?
+library-d11-title = ¿Agregar { $name } a tu biblioteca?
 library-d11-lead = deadloader:
 library-d11-step-copy = lo copiará a tu biblioteca como mod local ({ $size }),
 library-d11-step-replace = sustituirá el archivo de la carpeta del juego por su propia copia enlazada,
@@ -98,18 +98,18 @@ library-d11-hint = La biblioteca guarda una copia exacta del archivo original.
 library-d11-suggested = { $file } (aspecto de { $hero })
 
 ## D10
-library-d10-title = Otro programa cambió un archivo del juego
-library-d10-what = Otro programa cambió un archivo del juego que controla qué carpetas carga Deadlock; suele ser Deadlock Mod Manager. deadloader no sobrescribe los cambios de otros, así que tus mods no se cargarán hasta que se arregle.
-library-d10-do = Deja que Steam restaure el archivo original (Verificar archivos del juego). Después deadloader agrega sus propias líneas y te avisa.
+library-d10-title = Otro programa cambió gameinfo.gi
+library-d10-what = Otro programa, a menudo Deadlock Mod Manager, cambió gameinfo.gi. deadloader no sobrescribe los cambios de otro programa, así que tus mods no se cargarán hasta que se restaure el archivo.
+library-d10-do = Deja que Steam restaure el archivo original (Verificar archivos del juego). Después, deadloader agrega sus líneas y te avisa.
 library-d10-diff = Mostrar diferencias
 library-d10-expected = Esperado (original + líneas de deadloader)
 library-d10-found = Encontrado ahora
 library-d10-diff-note = Resaltadas: las líneas que agrega deadloader y las líneas que agregó otro programa.
 library-d10-help = ¿Qué es este archivo?
-library-d10-help-text = gameinfo.gi le dice a Deadlock qué carpetas cargar. Los gestores de mods agregan unas líneas para que el juego cargue mods de la carpeta addons. Las actualizaciones del juego restablecen el archivo; deadloader lo corrige automáticamente, pero solo si el archivo es el original.
-library-d10-wait-title = Steam está verificando los archivos de Deadlock.
-library-d10-wait-text = Cuando Steam termine, vuelve a deadloader: comprueba el archivo de nuevo automáticamente. También puedes comprobarlo ahora.
-library-d10-fixed = gameinfo.gi está configurado: los mods vuelven a cargarse.
+library-d10-help-text = gameinfo.gi le dice a Deadlock qué carpetas cargar. Los gestores de mods agregan unas líneas para que el juego cargue mods de la carpeta de mods. Las actualizaciones del juego restablecen el archivo. deadloader lo corrige por sí solo cuando el archivo es el original.
+library-d10-wait-title = Steam está verificando los archivos de Deadlock
+library-d10-wait-text = Cuando Steam termine, vuelve a deadloader. Vuelve a revisar el archivo por sí solo. También puedes revisarlo ahora.
+library-d10-fixed = gameinfo.gi está configurado. Los mods vuelven a cargarse
 library-d10-fixed-text = Steam restauró el archivo original y deadloader agregó sus líneas. Detalles en Actividad → Archivos.
 library-open-file = Abrir archivo
 library-not-now = Ahora no
@@ -143,9 +143,9 @@ library-d5-tag-new = Nuevo · en la página del mod
 library-d5-profiles = { $new } se activa en todos los perfiles que usan { $old }. { $old } se queda en la biblioteca, así que puedes volver a ella en los detalles del mod.
 library-d5-install = Instalar actualización
 library-d5-confirm-map = Usar estos archivos
-library-update-downloading = Descargando la actualización de { $name }: se instalará cuando llegue.
-library-updated = { $name } actualizado.
-library-updated-text = Activo en todos los perfiles que usaban la versión antigua. La versión antigua se conserva: puedes volver a ella en los detalles del mod.
+library-update-downloading = Descargando la actualización de { $name }. Se instalará cuando llegue.
+library-updated = { $name } actualizado
+library-updated-text = Activo en todos los perfiles que usaban la versión antigua. La versión antigua se conserva y puedes volver a ella en los detalles del mod.
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name } activado

@@ -275,7 +275,7 @@
                     >{t('wizard-f1a')} <span class="wz-code">gameinfo.gi</span> {t('wizard-f1b')}</span
                   >
                 </li>
-                <li><Undo2 class="dl-icon" /><span>{t('wizard-f2')}</span></li>
+                <li><Undo2 class="dl-icon" /><span><Text value={t('wizard-f2')} /></span></li>
                 <li>
                   <Folder class="dl-icon" /><span
                     >{t('wizard-f3a')} <span class="wz-code">deadloader-data</span>
@@ -388,7 +388,7 @@
                     }}
                   /><span class="dl-variant__dot"></span>
                   <span class="wz-opt__title"><Unplug class="dl-icon" />{t('wizard-local')}</span>
-                  <span class="wz-opt__text">{t('wizard-local-text')}</span>
+                  <span class="wz-opt__text"><Text value={t('wizard-local-text')} /></span>
                   {#if mode.kind === 'changed' && mode.previous.catalog === 'local_mode'}
                     <span class="dl-badge dl-badge--outline wz-opt__tag">{t('wizard-last-time')}</span>
                   {/if}
@@ -439,7 +439,7 @@
                   ><Text value={t('wizard-u2a')} /> <span class="wz-code">api.github.com</span> {t('wizard-u2b')}</span
                 >
                 {#if local}
-                  <span class="wz-note wz-upd__note"><Info class="dl-icon wz-info" />{t('wizard-u4')}</span>
+                  <span class="wz-note wz-upd__note"><Info class="dl-icon wz-info" /><Text value={t('wizard-u4')} /></span>
                 {/if}
               </div>
               <ul class="wz-facts">

@@ -30,10 +30,10 @@ wizard-to-library = Después se abre tu biblioteca (modo local).
 
 # Step 1
 wizard-s1-title = Te damos la bienvenida a deadloader
-wizard-s1-lead = deadloader instala mods de Deadlock desde GameBanana o desde tu disco y te muestra cada cambio que hace.
-wizard-f1a = Agrega archivos de mods a la carpeta de mods del juego y tres líneas a
-wizard-f1b = — un archivo del juego que le dice a Deadlock que cargue mods.
-wizard-f2 = Todo se puede deshacer: revertir quita del juego todo lo que puso deadloader.
+wizard-s1-lead = deadloader instala mods de Deadlock desde GameBanana o desde tu PC y te muestra cada cambio que hace.
+wizard-f1a = Agrega archivos de mods a la carpeta de mods y tres líneas a
+wizard-f1b = (el archivo del juego que le dice a Deadlock que cargue mods).
+wizard-f2 = En Configuración, Revertir quita del juego los archivos y las líneas de deadloader.
 wizard-f3a = Todos sus datos se quedan en la carpeta
 wizard-f3b = junto a
 wizard-f3c = .
@@ -46,7 +46,7 @@ wizard-source = Código fuente
 wizard-s2-title = Los mods son bajo tu propio riesgo
 wizard-r1 = Valve no tiene normas oficiales sobre mods para Deadlock. Usar mods es tu decisión y tu riesgo.
 wizard-r2 = Las actualizaciones del juego pueden romper mods. deadloader se vuelve a configurar tras una actualización, pero un mod puede no funcionar hasta que su autor lo actualice.
-wizard-r3 = Los mods los hacen otras personas bajo sus propias licencias. deadloader no puede responder de su contenido; para cada archivo muestra el resultado del antivirus de GameBanana.
+wizard-r3 = Los mods los hacen otras personas bajo sus propias licencias. deadloader no puede responder de su contenido. Para cada archivo muestra el resultado del antivirus de GameBanana.
 wizard-agree = Entiendo que deadloader cambia archivos del juego y que uso los mods bajo mi propio riesgo.
 wizard-agree-note = Esto confirma los pasos 1 y 2. Es necesario para continuar.
 wizard-agree-error = Marca esta casilla para continuar.
@@ -54,7 +54,7 @@ wizard-agree-reason = Primero marca la casilla.
 
 # Step 3
 wizard-s3-title = Red y GameBanana
-wizard-s3-lead = El catálogo habla directamente con la API no oficial de GameBanana, y con nadie más. Estos son los únicos hosts a los que se conecta:
+wizard-s3-lead = El catálogo usa la API no oficial de GameBanana. Se conecta a estos hosts:
 wizard-hosts = Hosts
 wizard-host-api = catálogo y páginas de mods
 wizard-host-images = miniaturas y galería
@@ -68,56 +68,56 @@ wizard-s3-tos = Usar el catálogo significa usar GameBanana: se aplican sus cond
 wizard-tos = Condiciones de uso de GameBanana
 wizard-choice = ¿Cómo quieres empezar?
 wizard-use-catalog = Usar el catálogo
-wizard-use-catalog-text = Explora e instala mods de GameBanana. deadloader solo se conecta a los hosts de arriba.
-wizard-local = Ahora no: modo local
-wizard-local-text = Ninguna petición de red; mods solo desde el disco. Puedes activar el catálogo más tarde en la configuración.
+wizard-use-catalog-text = Explora e instala mods de GameBanana. deadloader se conecta a los hosts de arriba.
+wizard-local = Ahora no (modo local)
+wizard-local-text = deadloader no se conecta a Internet y agregas los mods desde tu PC. Puedes activar el catálogo más tarde en Configuración.
 wizard-choice-error = Elige una de las dos opciones.
 wizard-choice-reason = Primero elige una opción.
 wizard-last-time = Tu elección anterior
 wizard-changed-title = Qué cambió ({ $date })
-wizard-changed-foot = Confirmaste los demás pasos el { $date }; no cambiaron.
+wizard-changed-foot = Confirmaste los demás pasos el { $date }. No cambiaron.
 
 # Step 4
 wizard-s4-title = Tu privacidad
-wizard-p1 = Sin cuenta y sin telemetría. deadloader no envía nada a ninguna parte, salvo las peticiones a GameBanana del paso anterior.
-wizard-p1-local = Sin cuenta y sin telemetría. Elegiste el modo local, así que deadloader no envía absolutamente nada.
+wizard-p1 = Sin cuenta y sin telemetría. deadloader envía las solicitudes del paso anterior, más la búsqueda de actualizaciones si la activas en el siguiente.
+wizard-p1-local = Sin cuenta y sin telemetría. Elegiste el modo local, así que deadloader no se conecta a Internet.
 wizard-p2a = Los registros se quedan en esta PC, en la carpeta
 wizard-p2b = — y ocultan tu nombre de usuario de Windows:
-wizard-p3 = La ventana de deadloader la dibuja Microsoft WebView2, parte de Windows. deadloader desactiva las funciones en línea de WebView2; Windows actualiza WebView2 por su cuenta, sin deadloader.
+wizard-p3 = La ventana usa Microsoft WebView2, que viene con Windows y se actualiza con Windows. deadloader desactiva sus funciones en línea.
 wizard-p4 = Siempre puedes ver lo que hizo deadloader en
 wizard-p4-end = .
 
 # Step 5
 wizard-s5-title = Actualizaciones de deadloader
-wizard-u1 = Al iniciarse, deadloader puede revisar en GitHub si hay una versión más nueva de sí mismo.
+wizard-u1 = Al iniciarse, deadloader puede revisar en GitHub si hay una versión más nueva.
 wizard-updates-label = Buscar nuevas versiones de deadloader en GitHub al iniciar
 wizard-updates-on = Activado
 wizard-updates-off = Desactivado (predeterminado)
 wizard-updates-na = No disponible en modo local
 wizard-u2a = Si está activado, deadloader hace una petición a
 wizard-u2b = en cada inicio y te avisa si hay una versión nueva.
-wizard-u3 = Actualizar siempre es manual: descargas tú la nueva versión desde GitHub. deadloader nunca se reemplaza a sí mismo.
-wizard-u4 = No disponible: el modo local no hace ninguna petición de red. La opción estará disponible cuando actives el catálogo en la configuración.
+wizard-u3 = Actualizas a mano: descarga tú la nueva versión desde GitHub. deadloader no reemplaza sus propios archivos.
+wizard-u4 = No disponible en modo local, donde deadloader no se conecta a Internet. Activa el catálogo en Configuración para usar esta opción.
 wizard-u5 = Puedes cambiarlo más tarde en Configuración → General.
 
 # Step 6
 wizard-s6-title = Configuración
-wizard-s6-lead = deadloader buscó el juego y revisó algunas cosas. Todavía no se cambió nada, y puedes cambiar todo esto más tarde en la configuración.
+wizard-s6-lead = deadloader buscó Deadlock y revisó algunas cosas. Todavía no se cambió nada. Puedes cambiar todo esto más tarde en Configuración.
 wizard-checking = Revisando…
 wizard-topic-game = Juego
 wizard-topic-exe = Ubicación de deadloader
 wizard-topic-disk = Espacio en disco
-wizard-topic-foreign = Carpeta de mods del juego
+wizard-topic-foreign = Carpeta de mods
 wizard-topic-gameinfo = Archivo del juego para mods
 wizard-game-found = Deadlock encontrado
 wizard-game-chosen = Carpeta elegida
 wizard-change = Cambiar…
 wizard-game-missing = No se encontró Deadlock
-wizard-game-missing-text = Steam o el juego no están instalados, o la carpeta del juego se movió. Elige tú la carpeta del juego, ahora o más tarde en Configuración → Juego.
+wizard-game-missing-text = Steam o Deadlock no están instalados, o la carpeta del juego se movió. Elige la carpeta del juego ahora o más tarde en Configuración → Juego.
 wizard-browse = Examinar…
-wizard-browse-title = Elige la carpeta de Deadlock
+wizard-browse-title = Elige la carpeta del juego
 wizard-help = Ayuda
-wizard-help-a = En Steam: clic derecho en Deadlock → Administrar → Ver archivos locales. Elige esa carpeta; suele terminar en
+wizard-help-a = En Steam: clic derecho en Deadlock → Administrar → Ver archivos locales. Elige esa carpeta. Suele terminar en
 wizard-help-b = .
 wizard-exe-ok = En una carpeta permanente
 wizard-exe-downloads = deadloader está en tu carpeta Descargas
@@ -126,20 +126,20 @@ wizard-exe-warn-a = Sus datos están junto al exe, así que una limpieza elimina
 wizard-exe-warn-b = , y ábrelo desde ahí.
 wizard-open-folder = Abrir carpeta
 wizard-opened = Abierta en el Explorador de archivos
-wizard-linked = Los mods se enlazan: sin espacio extra en disco
-wizard-linked-text = deadloader y el juego están en la misma unidad ({ $drive }).
-wizard-copied = Los mods se copiarán, no se enlazarán
-wizard-copied-text = deadloader está en { $data } y el juego en { $game }. Cada mod activado ocupa entonces su tamaño una segunda vez; la biblioteca lo muestra como “copiado — +N MB”.
+wizard-linked = Los mods se enlazan y no ocupan espacio extra en disco
+wizard-linked-text = deadloader y Deadlock están en la misma unidad ({ $drive }).
+wizard-copied = Los mods se copiarán
+wizard-copied-text = deadloader está en { $data } y Deadlock en { $game }. Cada mod activado ocupa su tamaño una segunda vez. La Biblioteca marca estos mods como “Copiado”.
 wizard-learn-more = Más información
-wizard-drives-more = Un enlace permite al juego usar el archivo de la biblioteca sin una segunda copia. Windows solo puede enlazar archivos de la misma unidad. Si deadloader también está en { $game }, no se copia nada.
-wizard-foreign-none = No hay archivos de mods ajenos
-wizard-foreign-none-text = La carpeta de mods no contiene nada que deadloader no conozca.
+wizard-drives-more = Un enlace permite al juego usar el archivo de la biblioteca sin una segunda copia. Windows solo enlaza archivos de la misma unidad. Si deadloader también está en { $game }, no se copia nada.
+wizard-foreign-none = No hay otros archivos en la carpeta de mods
+wizard-foreign-none-text = La carpeta de mods no tiene archivos de otros programas.
 wizard-foreign-some =
     { $count ->
-        [one] { $count } archivo de otra fuente
-       *[other] { $count } archivos de otra fuente
+        [one] Hay otro archivo en la carpeta de mods
+       *[other] Hay otros { $count } archivos en la carpeta de mods
     }
-wizard-foreign-some-text = No los puso deadloader: probablemente otro gestor de mods o una instalación manual. Los deja como están; revísalos más tarde en la biblioteca.
+wizard-foreign-some-text = Probablemente los agregó otro gestor de mods o una instalación manual. deadloader los deja como están. Puedes revisarlos más tarde en la Biblioteca.
 wizard-show-files = Mostrar archivos
 wizard-hide-files = Ocultar archivos
 wizard-from-dmm = Deadlock Mod Manager
@@ -149,24 +149,24 @@ wizard-gi-setup-b = cuando aplicas mods por primera vez. Ahora no se cambia nada
 wizard-gi-ours = Ya configurado
 wizard-gi-ours-text = Las líneas de deadloader ya están ahí.
 wizard-gi-foreign = Cambiado por otro programa
-wizard-gi-foreign-text = No parece el original; a menudo es cosa de Deadlock Mod Manager. deadloader no sobrescribe cambios ajenos y te explicará qué hacer después de la configuración.
+wizard-gi-foreign-text = El archivo no coincide con el original. Deadlock Mod Manager suele hacer esto. deadloader no sobrescribe los cambios de otro programa y te explica qué hacer después de la configuración.
 wizard-what-is = ¿Qué es esto?
-wizard-gi-more = es un archivo del juego que le dice a Deadlock qué carpetas cargar. Normalmente se arregla verificando los archivos del juego en Steam; después deadloader agrega sus líneas.
+wizard-gi-more = es un archivo del juego que le dice a Deadlock qué carpetas cargar. Verificar los archivos del juego en Steam suele arreglarlo. Después, deadloader agrega sus líneas.
 
 # E1
 wizard-nw-title = deadloader no puede guardar sus datos.
-wizard-nw-why-a = La carpeta junto a
-wizard-nw-why-b = es de solo lectura: Windows no deja que los programas escriban ahí (por ejemplo, dentro de Program Files).
+wizard-nw-why-a = Windows no permite guardar archivos en la carpeta de
+wizard-nw-why-b = (por ejemplo, dentro de Program Files).
 wizard-nw-path = Carpeta de deadloader
 wizard-nw-do = Qué hacer
 wizard-nw-s1 = Cierra deadloader.
-wizard-nw-s2a = Mueve toda la carpeta a un lugar donde puedas escribir, por ejemplo
+wizard-nw-s2a = Mueve toda la carpeta a un lugar donde puedas guardar archivos, por ejemplo
 wizard-nw-s2b = . No uses Program Files.
 wizard-nw-s3a = Inicia
 wizard-nw-s3b = desde el nuevo lugar.
-wizard-nw-why-folder = deadloader guarda todo junto al exe para no repartir nada por tu PC: eliminar la carpeta quita deadloader por completo.
+wizard-nw-why-folder = deadloader guarda todo junto al exe. No reparte nada por tu PC, y eliminar la carpeta quita deadloader por completo.
 wizard-nw-details = Detalles
 wizard-nw-copy = Copiar detalles
 wizard-nw-copied = Copiado
-wizard-nw-no-log = No se guardó en el registro: deadloader no puede escribir ahí.
+wizard-nw-no-log = No se guardó en el registro porque deadloader no puede guardar archivos ahí.
 wizard-exit = Salir

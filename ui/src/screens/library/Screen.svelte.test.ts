@@ -78,7 +78,7 @@ describe('the Library screen', () => {
     let target = await start('library-empty');
     expect(target.textContent).toContain('Your library is empty');
     expect(button(target, 'Browse catalog')).toBeTruthy();
-    expect(button(target, 'Add from disk')).toBeTruthy();
+    expect(button(target, 'Add from your PC')).toBeTruthy();
     document.body.replaceChildren();
     target = await start('library-local');
     expect(target.textContent).toContain('local mode');
@@ -87,10 +87,10 @@ describe('the Library screen', () => {
 
   it('shows a banner with Fix now after a game update when automatic fixing is off (F5)', async () => {
     const target = await start();
-    expect(target.textContent).not.toContain('Deadlock was updated — mods are off');
+    expect(target.textContent).not.toContain('Deadlock updated. Mods are off');
     app.gameinfoReset = true;
     await settle();
-    expect(target.textContent).toContain('Deadlock was updated — mods are off');
+    expect(target.textContent).toContain('Deadlock updated. Mods are off');
     const fix = vi.spyOn(app, 'fixGameinfo').mockResolvedValue();
     button(target, 'Fix now').click();
     expect(fix).toHaveBeenCalled();
@@ -113,7 +113,7 @@ describe('the Library screen', () => {
 
   it('says when Deadlock wasn’t found and keeps the toggles off', async () => {
     const target = await start('library-game-missing');
-    expect(target.textContent).toContain('Deadlock wasn’t found.');
+    expect(target.textContent).toContain('Deadlock wasn’t found');
     expect(all<HTMLInputElement>(target, '.dl-row input[type=checkbox]').every((i) => i.disabled)).toBe(true);
   });
 
@@ -124,7 +124,7 @@ describe('the Library screen', () => {
     await settle();
     expect(app.library?.mods[0]?.enabled).toBe(false);
     const toast = app.toasts.at(-1);
-    expect(toast?.title).toBe('Haze — Midnight Bloom disabled.');
+    expect(toast?.title).toBe('Haze — Midnight Bloom disabled');
     toast?.action?.onclick();
     await settle();
     expect(app.library?.mods[0]?.enabled).toBe(true);
@@ -141,7 +141,7 @@ describe('the Library screen', () => {
     const target = await start();
     const grip = all(target, '.dl-row__grip')[3] as HTMLElement;
     keydown(grip, ' ');
-    expect(target.textContent).toContain('McGinnis — Brass Knight — picked up, position 4 of 11.');
+    expect(target.textContent).toContain('McGinnis — Brass Knight picked up, position 4 of 11.');
     keydown(grip, 'ArrowUp');
     expect(names(target)[2]).toBe('McGinnis — Brass Knight');
     keydown(grip, ' ');
@@ -187,7 +187,7 @@ describe('the Library screen', () => {
     await settle();
     const details = one(target, 'aside');
     expect(details.textContent).toContain('Celeste — Coral Reef');
-    expect(details.textContent).toContain('Linked — no extra disk space');
+    expect(details.textContent).toContain('Linked · no extra disk space');
     click(button(details, 'Delete mod'));
     await settle();
     const dialog = one(document.body, '[role=alertdialog]');
@@ -205,7 +205,7 @@ describe('the Library screen', () => {
     const panel = one(target, 'aside');
     click(button(panel, 'Move Yamato — Porcelain above'));
     await settle();
-    expect(panel.textContent).toContain('Done — Yamato — Porcelain now wins');
+    expect(panel.textContent).toContain('Done. Yamato — Porcelain now wins');
     expect(all(panel, 'button').some((b) => b.textContent?.includes('Move'))).toBe(false);
     click(button(panel, 'Undo'));
     await settle();
@@ -216,7 +216,7 @@ describe('the Library screen', () => {
     const target = await start();
     devtools.setGameRunning(true);
     await settle();
-    expect(target.textContent).toContain('Deadlock is running.');
+    expect(target.textContent).toContain('Deadlock is running');
     one<HTMLInputElement>(target, '.dl-row input[type=checkbox]').click();
     await settle();
     expect(app.library?.pending_count).toBe(1);
@@ -307,12 +307,12 @@ describe('the Library screen', () => {
 
   it('lists foreign files and takes one under management through D11', async () => {
     const target = await start('library-foreign');
-    expect(target.textContent).toContain('Found in the game’s mod folder');
-    expect(target.textContent).toContain('VPK, 26 files — looks like a skin for Haze');
-    click(button(target, 'Take under management'));
+    expect(target.textContent).toContain('Other files in the mod folder');
+    expect(target.textContent).toContain('VPK, 26 files, looks like a skin for Haze');
+    click(button(target, 'Add to library'));
     await settle();
     const dialog = one(document.body, '[role=dialog]');
-    expect(dialog.textContent).toContain('Take pak01_dir.vpk under management?');
+    expect(dialog.textContent).toContain('Add pak01_dir.vpk to your library?');
     click(all(dialog, 'button').at(-1) as HTMLElement);
     await settle();
     expect(app.library?.mods.at(-1)?.name).toBe('pak01_dir (Haze skin)');
@@ -323,7 +323,7 @@ describe('the Library screen', () => {
     const target = await start('library-gameinfo-foreign');
     void target;
     let dialog = one(document.body, '[role=alertdialog]');
-    expect(dialog.textContent).toContain('A game file was changed by another program');
+    expect(dialog.textContent).toContain('Another program changed gameinfo.gi');
     click(button(dialog, 'Show differences'));
     expect(all(dialog, '.line.theirs').length).toBe(2);
     click(button(dialog, 'Verify game files in Steam'));
@@ -333,7 +333,7 @@ describe('the Library screen', () => {
     click(button(dialog, 'Check again'));
     await settle();
     expect(document.body.querySelector('[role=alertdialog]')).toBeNull();
-    expect(app.toasts.at(-1)?.title).toBe('gameinfo.gi is set up — mods load again.');
+    expect(app.toasts.at(-1)?.title).toBe('gameinfo.gi is set up. Mods load again');
   });
 
   it('updates a mod through D5, mapping the files when the new version has a different set (169)', async () => {

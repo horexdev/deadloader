@@ -1,15 +1,15 @@
 ## Notifications
 
-n1 = Deadlock güncellendi — modlar geri yüklendi.
-    .why = Güncelleme gameinfo.gi dosyasını sıfırladı, bu yüzden deadloader kendi satırlarını yeniden ekledi.
-n2 = { $name } yüklendi ve etkinleştirildi.
+n1 = Deadlock güncellendi. Modlar yeniden etkin
+    .why = Güncelleme, mod satırlarını gameinfo.gi dosyasından kaldırdı. deadloader bunları yeniden ekledi.
+n2 = { $name } yüklendi ve etkinleştirildi
 n3 =
     { $count ->
-        [one] { $count } mod güncellemesi mevcut.
-       *[other] { $count } mod güncellemesi mevcut.
+        [one] { $count } mod güncellemesi mevcut
+       *[other] { $count } mod güncellemesi mevcut
     }
-n4 = Deadlock çalışıyor.
-    .why = Oyunu kapattığınızda değişiklikler otomatik olarak uygulanacak.
+n4 = Deadlock çalışıyor
+    .why = Değişiklikleriniz oyunu kapattığınızda uygulanır.
     .pending =
         { $count ->
             [one] { $count } değişiklik bekliyor
@@ -17,34 +17,34 @@ n4 = Deadlock çalışıyor.
         }
 n5 =
     { $reason ->
-        [completed] Yarıda kalan bir değişiklik tamamlandı.
-       *[undone] Yarıda kalan bir değişiklik geri alındı; oyun klasörünüz eskisi gibi.
+        [completed] Yarıda kalan bir değişiklik tamamlandı
+       *[undone] Yarıda kalan bir değişiklik geri alındı. Oyun klasörünüz eskisi gibi
     }
 n6 =
     { $count ->
-        [one] Oyunun mod klasöründe deadloader’ın oluşturmadığı { $count } dosya bulundu.
-       *[other] Oyunun mod klasöründe deadloader’ın oluşturmadığı { $count } dosya bulundu.
+        [one] Mod klasöründeki { $count } dosyayı deadloader eklemedi
+       *[other] Mod klasöründeki { $count } dosyayı deadloader eklemedi
     }
 n7 =
     { $when ->
-        [today] Çevrimdışı — saat { $saved } itibarıyla kaydedilmiş katalog gösteriliyor.
-       *[earlier] Çevrimdışı — { $saved } tarihinde kaydedilmiş katalog gösteriliyor.
+        [today] Çevrimdışı. Saat { $saved } itibarıyla kaydedilmiş katalog gösteriliyor
+       *[earlier] Çevrimdışı. { $saved } tarihinde kaydedilmiş katalog gösteriliyor
     }
-    .why = Yeniden çevrimiçi olduğunuzda indirmeler devam edecek.
+    .why = Yeniden çevrimiçi olduğunuzda indirmeler devam eder.
 n8 =
     { $count ->
-        [one] “{ $name }” profili uygulandı — { $count } mod etkinleştirildi.
-       *[other] “{ $name }” profili uygulandı — { $count } mod etkinleştirildi.
+        [one] “{ $name }” profili uygulandı. { $count } mod etkinleştirildi
+       *[other] “{ $name }” profili uygulandı. { $count } mod etkinleştirildi
     }
-n9 = Yeni bir deadloader sürümü mevcut: { $version }.
-n10 = Yerel çalışma modu açık.
-    .why = Katalog kapalı ve deadloader hiçbir ağ isteği göndermiyor.
-n11 = deadloader ve oyun farklı sürücülerde olduğu için modlar bağlanmak yerine kopyalanıyor.
-    .why = Bu, diskte fazladan { $size } yer kaplıyor.
+n9 = deadloader { $version } sürümü mevcut
+n10 = Yerel mod açık
+    .why = Katalog kapalı ve deadloader internete bağlanmıyor.
+n11 = deadloader ve Deadlock farklı sürücülerde, bu yüzden modlar kopyalanıyor
+    .why = Bu, diskte { $size } daha fazla yer kaplıyor.
 n12 =
     { $count ->
-        [one] Deadlock kapatıldı — { $count } değişiklik uygulandı.
-       *[other] Deadlock kapatıldı — { $count } değişiklik uygulandı.
+        [one] Deadlock kapatıldı. { $count } değişiklik uygulandı
+       *[other] Deadlock kapatıldı. { $count } değişiklik uygulandı
     }
 
 ## Errors: what happened, why, what to do
@@ -52,14 +52,14 @@ n12 =
 e1 = deadloader verilerini kaydedemiyor.
     .why =
         { $reason ->
-            [access_denied] deadloader.exe’nin bulunduğu klasör salt okunur — örneğin Windows, programların Program Files klasörüne yazmasına izin vermez.
+            [access_denied] Windows, deadloader.exe’nin bulunduğu klasöre dosya kaydedilmesine izin vermiyor, örneğin Program Files içinde.
             [in_use] Başka bir program, çoğunlukla bir virüsten koruma yazılımı, deadloader’ın dosyalarından birini açık tutuyor.
-           *[other] Windows, deadloader.exe’nin bulunduğu klasöre yazamadı.
+           *[other] Windows, deadloader.exe’nin bulunduğu klasöre dosya kaydedemedi.
         }
     .todo =
         { $reason ->
             [in_use] Diğer programları kapatıp yeniden deneyin.
-           *[other] deadloader’ı yazma izniniz olan bir klasöre taşıyın, örneğin D:\Games\deadloader.
+           *[other] deadloader klasörünü dosya kaydedebileceğiniz bir yere taşıyın, örneğin D:\Games\deadloader.
         }
 e2 =
     { $reason ->
@@ -69,23 +69,23 @@ e2 =
     .why =
         { $reason ->
             [steam] Steam yüklü değil ya da Windows, Steam bağlantılarını nasıl açacağını bilmiyor.
-           *[other] Steam veya oyun yüklü değil ya da oyun klasörü taşınmış.
+           *[other] Steam veya Deadlock yüklü değil ya da oyun klasörü taşınmış.
         }
     .todo =
         { $reason ->
             [steam] Steam’i kendiniz açın ve oradan devam edin.
-           *[other] Oyun klasörünü elle seçin.
+           *[other] Oyun klasörünü kendiniz seçin.
         }
-e3 = Bir oyun dosyası başka bir program tarafından değiştirildi.
-    .why = gameinfo.gi orijinaline benzemiyor — bunu çoğu zaman Deadlock Mod Manager yapar. deadloader başkalarının yaptığı değişikliklerin üzerine yazmaz.
-    .todo = Steam’de oyun dosyalarının bütünlüğünü doğrulayın; ardından deadloader kendi satırlarını ekler.
+e3 = Başka bir program gameinfo.gi dosyasını değiştirdi.
+    .why = Dosya orijinaliyle eşleşmiyor. Bunu çoğu zaman Deadlock Mod Manager yapar. deadloader başka bir programın değişikliklerinin üzerine yazmaz.
+    .todo = Steam’de oyun dosyalarını doğrulayın. Ardından deadloader kendi satırlarını ekler.
 e4 = Katalog kullanılamıyor.
-    .why = GameBanana API’sini değiştirdi, bu yüzden deadloader onu okuyamıyor. Kütüphaneniz ve profilleriniz her zamanki gibi çalışır.
+    .why = GameBanana kataloğunun çalışma biçimini değiştirdi ve deadloader’ın bu sürümü onu okuyamıyor. Kütüphaneniz ve profilleriniz çalışmaya devam ediyor.
     .todo = deadloader için güncelleme olup olmadığını kontrol edin veya daha sonra yeniden deneyin.
 e5 = GameBanana yoğun.
     .why =
         { $reason ->
-            [rate_limited] Kısa sürede çok fazla istek gönderildi (HTTP 429).
+            [rate_limited] Kısa sürede çok fazla istek gönderildi.
             [server] GameBanana sunucusu bir hata bildirdi.
            *[other] Çok fazla istek var veya sunucuda bir hata oluştu.
         }
@@ -93,15 +93,15 @@ e5 = GameBanana yoğun.
         { $wait ->
             [seconds]
                 { $retry_in_s ->
-                    [one] deadloader { $retry_in_s } saniye sonra otomatik olarak yeniden deneyecek.
-                   *[other] deadloader { $retry_in_s } saniye sonra otomatik olarak yeniden deneyecek.
+                    [one] deadloader { $retry_in_s } saniye sonra yeniden dener.
+                   *[other] deadloader { $retry_in_s } saniye sonra yeniden dener.
                 }
-           *[later] deadloader birazdan otomatik olarak yeniden deneyecek.
+           *[later] deadloader birazdan yeniden dener.
         }
 e6 = İndirme başarısız oldu.
     .why =
         { $reason ->
-            [local_mode] deadloader yerel çalışma modunda olduğu için hiçbir ağ isteği göndermiyor.
+            [local_mode] Yerel mod açık ve deadloader internete bağlanmıyor.
             [dns] İndirme sunucusunun adresi bulunamadı.
             [connect] deadloader indirme sunucusuna bağlanamadı.
             [tls] İndirme sunucusuyla güvenli bir bağlantı kurulamadı.
@@ -112,8 +112,8 @@ e6 = İndirme başarısız oldu.
         }
     .todo =
         { $reason ->
-            [local_mode] Mod indirmek için Ayarlar’dan kataloğu açın.
-           *[other] İndirme kaldığı yerden devam edecek.
+            [local_mode] Mod indirmek için Ayarlar’da kataloğu açın.
+           *[other] İndirme kaldığı yerden devam eder.
         }
 e7 = İndirilen dosya bozuk.
     .why =
@@ -125,10 +125,10 @@ e7 = İndirilen dosya bozuk.
 e8 = Arşiv ayıklanamıyor.
     .why =
         { $reason ->
-            [not_an_archive] Dosya bir ZIP, 7z veya RAR arşivi değil — indirme yarım kalmış olabilir.
+            [not_an_archive] Dosya bir ZIP, 7z veya RAR arşivi değil. İndirme yarım kalmış olabilir.
             [damaged] Arşiv bozuk.
             [encrypted] Arşiv parolayla korunuyor.
-            [unsupported] deadloader’ın desteklemediği bir sıkıştırma yöntemi kullanıyor.
+            [unsupported] deadloader’ın okuyamadığı bir sıkıştırma yöntemi kullanıyor.
             [not_a_vpk] { $entry } geçerli bir .vpk dosyası değil.
            *[other] Arşiv bozuk veya desteklenmeyen bir biçimde.
         }
@@ -138,22 +138,22 @@ e9 = Arşiv güvenle ayıklanamayacak kadar büyük.
         { $reason ->
             [too_large]
                 { $measured ->
-                    [yes] Ayıklandığında { $unpacked } olacak, sınır ise { $limit }.
+                    [yes] Ayıklandığında { $unpacked } olacak. Sınır { $limit }.
                    *[no] Ayıklandığında { $limit } sınırını aşıyor.
                 }
             [too_many_files]
                 { $found ->
-                    [one] { $found } mod dosyası içeriyor, sınır ise { $limit }.
-                   *[other] { $found } mod dosyası içeriyor, sınır ise { $limit }.
+                    [one] { $found } mod dosyası içeriyor. Sınır { $limit }.
+                   *[other] { $found } mod dosyası içeriyor. Sınır { $limit }.
                 }
-            [ratio] { $entry } şüphe uyandıracak kadar çok sıkıştırılmış — { $limit } kattan fazla. Bu, kötü amaçlı bir arşivin tipik özelliğidir.
-            [memory] Ayıklamak için { $needed } bellek gerekiyor, sınır ise { $limit }.
+            [ratio] { $entry }, kötü amaçlı arşivlerde sık görüldüğü gibi { $limit } kattan fazla sıkıştırılmış.
+            [memory] Ayıklamak için { $needed } bellek gerekiyor. Sınır { $limit }.
            *[other] Arşivler için belirlenen güvenlik sınırlarından birini aşıyor.
         }
     .todo =
         { $reason ->
             [memory] Bu modun başka bir dosyasını deneyin.
-            [ratio] Kaynağına güvenmiyorsanız yüklemeyin; yalnızca güveniyorsanız sınırı Ayarlar → Gelişmiş bölümünden yükseltin.
+            [ratio] Yalnızca nereden geldiğine güveniyorsanız yükleyin. Sonra sınırı Ayarlar → Gelişmiş bölümünden yükseltin.
            *[other] Arşive güveniyorsanız Ayarlar → İndirmeler bölümünden sınırı yükseltin.
         }
 e10 = Bu arşivde mod dosyası yok.
@@ -162,10 +162,10 @@ e10 = Bu arşivde mod dosyası yok.
             [files] İçinde hiç .vpk dosyası yok, yalnızca şunlar var: { $contents }.
            *[empty] Arşiv boş.
         }
-    .todo = Bu dosya, deadloader’ın yükleyebileceği biçimde bir Deadlock modu değil.
+    .todo = Bu modun başka bir dosyasını deneyin. deadloader yalnızca .vpk mod dosyalarını yükler.
 e11 = Bu bilgisayarda RAR arşivleri ayıklanamıyor.
     .why = Windows’un yerleşik aracı bu RAR dosyasını okuyamıyor; 7-Zip ve WinRAR da bulunamadı.
-    .todo = 7-Zip’i (ücretsiz) yükleyip yeniden deneyin; indirilen dosya saklanıyor.
+    .todo = 7-Zip’i (ücretsiz) yükleyip yeniden deneyin. İndirilen dosya saklanıyor.
 e12 = Yeterli disk alanı yok.
     .why =
         { $reason ->
@@ -175,7 +175,7 @@ e12 = Yeterli disk alanı yok.
     .todo = Biraz yer açın veya Kütüphane’de eski mod sürümlerini silin, sonra yeniden deneyin.
 e13 = Deadlock çalışırken değişiklikler uygulanamaz.
     .why = Oyun çalıştığı sürece Windows oyunun dosyalarını kilitler.
-    .todo = Deadlock’u kapatın; deadloader değişiklikleri hemen ardından uygular.
+    .todo = Deadlock’u kapatın. deadloader değişiklikleri hemen ardından uygular.
 e14 = Kütüphanedeki bir mod dosyası eksik veya bozuk.
     .why = Dosya deadloader dışında değiştirilmiş ya da silinmiş.
     .todo = Modu silip yeniden yükleyin.
@@ -185,21 +185,21 @@ e15 = Bağlantı açılamadı.
 e16 = İstek engellendi.
     .why =
         { $reason ->
-            [not_https] Sunucu HTTPS kullanmayan bir adrese yönlendirdi; deadloader bu tür yönlendirmeleri asla izlemez.
+            [not_https] Sunucu HTTPS kullanmayan bir adrese yönlendirdi. deadloader bu tür yönlendirmeleri izlemez.
             [bad_redirect] Sunucu, deadloader’ın izleyemeyeceği bir yönlendirme gönderdi.
             [too_many_redirects] Sunucu çok fazla kez yönlendirdi.
            *[not_listed] { $host } izin verilen sunucular listesinde yok, bu yüzden deadloader ona bağlanmadı.
         }
     .todo =
         { $reason ->
-            [not_listed] Bir şey yapmanız gerekmiyor — deadloader yalnızca GameBanana ile iletişim kurar. Bu sunucuya güveniyorsanız Ayarlar → Gelişmiş bölümünden ekleyin.
-           *[not_https] Bir şey yapmanız gerekmiyor — deadloader yalnızca güvenli yönlendirmeleri izler. Daha sonra yeniden deneyin.
+            [not_listed] Bu sunucuya güveniyorsanız Ayarlar → Gelişmiş bölümünden izin verin. Güvenmiyorsanız bu uyarıyı yok sayabilirsiniz.
+           *[not_https] Daha sonra yeniden deneyin.
         }
 e17 = Profil içe aktarılamadı.
     .why =
         { $reason ->
             [newer] Daha yeni bir deadloader sürümüyle oluşturulmuş.
-            [unreadable] Dosya okunamıyor — taşınmış, silinmiş ya da başka bir program tarafından açılmış olabilir.
+            [unreadable] Dosya okunamıyor. Taşınmış, silinmiş ya da başka bir program tarafından açılmış olabilir.
            *[not_a_profile] Bu dosya bir deadloader profili değil.
         }
     .todo =
@@ -224,19 +224,19 @@ e19 = Görsel yüklenemedi.
             [too_large] Görsel çok büyük.
            *[other] Sunucu kullanılabilir bir görsel göndermedi.
         }
-    .todo = Yer tutucu yerinde kalır; yeniden deneyebilirsiniz.
+    .todo = Yer tutucu yerinde kalır. Yeniden deneyebilirsiniz.
 e20 = Çok fazla mod etkin.
     .why =
         { $free ->
-            [one] Oyun { $free } mod dosyası daha yükleyebilir, bu profilin ise { $wanted } dosyaya ihtiyacı var.
-           *[other] Oyun { $free } mod dosyası daha yükleyebilir, bu profilin ise { $wanted } dosyaya ihtiyacı var.
+            [one] Oyun { $free } mod dosyası daha yükleyebilir. Bu profilin { $wanted } dosyaya ihtiyacı var.
+           *[other] Oyun { $free } mod dosyası daha yükleyebilir. Bu profilin { $wanted } dosyaya ihtiyacı var.
         }
-    .todo = Bazı modları kapatın veya daha az eklenti seçin.
+    .todo = Bazı modları devre dışı bırakın veya daha az eklenti seçin.
 e21 = “{ $name }” adında bir profil zaten var.
-    .why = Adlar, dosya adlarında olduğu gibi büyük/küçük harf ayrımı yapılmadan karşılaştırılır.
+    .why = Büyük ve küçük harf fark etmez, yani “Main” ve “main” aynı addır.
     .todo = Başka bir ad seçin.
 e22 = “{ $name }” profil adı olarak kullanılamaz.
-    .why = Windows bunu dosya adı olarak kabul etmez — örneğin CON, sonda nokta veya \ / : * ? " < > | karakterlerinden herhangi biri.
+    .why = Windows bunu dosya adı olarak kabul etmez. Örnekler: CON, sonda nokta veya \ / : * ? " < > | karakterlerinden herhangi biri.
     .todo = Başka bir ad seçin.
 e23 = deadloader kendi dosyasını okuyamıyor: { $file }.
     .why =
@@ -248,7 +248,7 @@ e23 = deadloader kendi dosyasını okuyamıyor: { $file }.
         }
     .todo =
         { $kind ->
-            [settings] deadloader şimdilik varsayılan ayarları kullanıyor ve dosyayı olduğu gibi bırakıyor.
+            [settings] Şimdilik varsayılan ayarlar kullanılıyor. Dosya olduğu gibi bırakılıyor.
             [manifest] manifest.json.bak dosyasını geri yükleyin veya deadloader’ı güncelleyin.
            *[other] Dosyayı bir yedekten geri yükleyin veya deadloader’ı güncelleyin.
         }
@@ -259,8 +259,8 @@ e25 = GameBanana isteği reddetti.
     .why = Sunucu { $status } koduyla yanıt verdi. Bu genellikle geçicidir.
     .todo = Daha sonra yeniden deneyin. Sorun devam ederse deadloader’ın GitHub sayfasında bildirin.
 internal = deadloader’ın içinde bir şeyler ters gitti.
-    .why = Bu sizin değil, deadloader’ın hatası.
-    .todo = Yeniden deneyin. Tekrar olursa Ayrıntılar’daki günlük kaydıyla birlikte bildirin.
+    .why = Bu, deadloader’daki bir hata. Siz yanlış bir şey yapmadınız.
+    .todo = Yeniden deneyin. Sorun sürerse bildirin ve Ayrıntılar’daki günlük kaydını ekleyin.
 
 ## Buttons named in the texts above
 

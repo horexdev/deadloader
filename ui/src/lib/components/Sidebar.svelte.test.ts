@@ -28,7 +28,7 @@ const base: SidebarProps = {
   pending: { count: '3', label: 'Pending changes: 3' },
   profile: { name: 'Evening', state: 'Applied to the game', pending: false, label: 'Profile Evening · Applied to the game' },
   game: { state: 'found', text: 'Deadlock found · D:', title: 'Deadlock found — D:\\SteamLibrary\\steamapps\\common\\Deadlock' },
-  network: { state: 'online', active: false, label: 'Online', title: 'Online — open Activity' },
+  network: { state: 'online', active: false, label: 'Online', title: 'Online. Click to open Activity' },
   play: { label: 'Play', title: 'Play' },
 };
 
@@ -112,7 +112,7 @@ describe('Sidebar', () => {
     expect(one(foot, '.dl-game-status').textContent).toBe('Deadlock found · D:');
     const net = one<HTMLAnchorElement>(foot, 'a.dl-net');
     expect(net.getAttribute('href')).toBe('#/activity');
-    expect(net.getAttribute('aria-label')).toBe('Online — open Activity');
+    expect(net.getAttribute('aria-label')).toBe('Online. Click to open Activity');
     const play = one(foot, 'button.dl-btn--play');
     click(play);
     expect(onplay).toHaveBeenCalledOnce();

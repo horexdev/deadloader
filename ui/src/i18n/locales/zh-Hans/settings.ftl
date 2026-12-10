@@ -12,7 +12,7 @@ settings-remove-item = 移除 { $item }
 settings-add = 添加
 settings-open-folder = 打开文件夹
 settings-open-folder-at = 打开文件夹：{ $path }
-settings-copied = 已复制到剪贴板。
+settings-copied = 已复制到剪贴板
 settings-folder = 文件夹
 settings-example = 示例：
 
@@ -27,13 +27,13 @@ settings-section-library-lead = 模组更新、删除模组和旧版本。
 settings-section-downloads = 下载
 settings-section-downloads-lead = 下载队列、压缩包和解压。
 settings-section-network = 网络
-settings-section-network-lead = deadloader 如何与 GameBanana 通信。
+settings-section-network-lead = 请求、超时和代理。
 settings-section-cache = 缓存
 settings-section-cache-lead = 保存在这台电脑上的缩略图和目录页面。
 settings-section-logs = 日志
 settings-section-logs-lead = “活动”保留哪些内容，保留多久。
 settings-section-advanced = 高级
-settings-section-advanced-lead = 设置文件和额外允许的域名。
+settings-section-advanced-lead = 设置文件和额外允许的主机。
 settings-section-about = 关于 deadloader
 settings-section-about-lead = 版本、许可证、如何验证此下载以及你的数据在哪里。
 
@@ -42,13 +42,13 @@ settings-general-group = 语言和启动
 settings-language = 语言
 settings-language-help = 系统语言：如果 deadloader 支持，则使用 Windows 显示语言，否则使用英语。
 settings-language-system = 系统语言（{ $language }）
-settings-startup-profile = 启动时的配置
-settings-startup-profile-help = deadloader 启动时选中的配置。选中并不会应用它。
+settings-startup-profile = 启动配置
+settings-startup-profile-help = deadloader 启动时选中的配置。在你点击“应用”或“开始游戏”之前，它不会被应用。
 settings-startup-last = 上次选中的（{ $name }）
 settings-startup-last-plain = 上次选中的
 settings-app-updates = 启动时检查 deadloader 更新
-settings-app-updates-help = 启动时 deadloader 会向 GitHub（api.github.com）询问一次是否有新版本。更新始终需要手动进行。这是你在首次运行时的选择。
-settings-app-updates-local = 不可用：本地模式完全不发送网络请求。开启目录后即可使用（设置 → 目录）。
+settings-app-updates-help = 每次启动时，deadloader 会向 GitHub（api.github.com）询问一次是否有新版本。更新需要你手动进行。
+settings-app-updates-local = 本地模式下 deadloader 不会联网，因此不可用。要使用此选项，请在“设置 → 目录”中开启目录。
 settings-zoom = 缩放
 settings-zoom-keys-1 = 也可用 Ctrl + 鼠标滚轮缩放，
 settings-zoom-keys-2 = 缩放，
@@ -57,8 +57,8 @@ settings-ctrl = Ctrl
 settings-percent = { $value }%
 
 # Game
-settings-installs-group = 游戏安装
-settings-installs-lead = deadloader 会自动找到 Steam 中的 Deadlock 安装。每个配置使用其中一个——在“配置”中更改。
+settings-installs-group = 游戏文件夹
+settings-installs-lead = deadloader 会自动在 Steam 中找到 Deadlock 的文件夹。每个配置使用一个游戏文件夹。你可以在“配置方案”中更改。
 settings-install-library = Steam 库 { $library }
 settings-install-build = 版本号 { $build }
 settings-install-used =
@@ -68,61 +68,61 @@ settings-install-used =
     }
 settings-install-selected = { $name }（已选中）
 settings-install-applied = { $name }（已在此应用）
-settings-install-steam = 通过 Steam 找到
+settings-install-steam = 在 Steam 中找到
 settings-install-manual = 手动添加
 settings-install-known = 这里还有 deadloader 的文件
 settings-install-manual-meta = 手动添加
-settings-gi-ours = gameinfo.gi：正常——deadloader 的那几行在
+settings-gi-ours = gameinfo.gi：正常，deadloader 的那几行在
 settings-gi-wait = gameinfo.gi：有配置使用时再设置
-settings-gi-rolled = gameinfo.gi：原始——“应用”会重新添加 deadloader 的那几行
+settings-gi-rolled = gameinfo.gi：原始。“应用”会重新添加 deadloader 的那几行
 settings-gi-foreign = gameinfo.gi：已被其他程序修改
-settings-gi-missing = gameinfo.gi：未找到——文件夹可能已被移动
-settings-installs-none = 尚未找到任何安装。
+settings-gi-missing = gameinfo.gi：未找到。文件夹可能已被移动
+settings-installs-none = 尚未找到任何游戏文件夹。
 settings-add-manual = 手动添加…
-settings-add-manual-hint = 选择一个未被找到的 Deadlock 文件夹。
-settings-add-manual-title = 选择 Deadlock 文件夹
-settings-install-added = 已添加安装。
-settings-install-removed = 已从列表中移除安装。
+settings-add-manual-hint = 选择一个 deadloader 未找到的游戏文件夹。
+settings-add-manual-title = 选择游戏文件夹
+settings-install-added = 已添加游戏文件夹
+settings-install-removed = 已从列表中移除游戏文件夹
 settings-install-removed-text = 该文件夹中没有任何更改。
 settings-gameinfo-group = 游戏更新后
 settings-autofix = 自动修复 gameinfo.gi
-settings-autofix-help = Deadlock 更新会重置告诉它加载模组的游戏文件。deadloader 会先备份，再放回自己的那几行并通知你。关闭时，会先用横幅询问你。
+settings-autofix-help = Deadlock 更新会移除 gameinfo.gi 中加载模组的那几行。开启时，deadloader 会备份该文件，重新添加这些行并通知你。关闭时，会先询问你。
 settings-danger-group = 撤销和移除
 settings-rollback = 回滚所选配置的游戏文件夹
-settings-rollback-help = 针对所选配置 { $profile } 的安装（{ $drive }）：移除 deadloader 放在那里的 { $files } 个模组文件，以及它在 gameinfo.gi 中的那几行。库和配置保留；“应用”会恢复一切。
-settings-rollback-help-others = 其他游戏文件夹不受影响；要回滚它们，请选择使用它们的配置。
-settings-rollback-nothing = { $drive } 上没有可回滚的内容——deadloader 目前在那里没有文件。
+settings-rollback-help = 移除 deadloader 添加到 { $profile }（{ $drive }）游戏文件夹中的 { $files } 个模组文件，以及它在 gameinfo.gi 中的那几行。你的库和配置保留。“应用”会恢复一切。
+settings-rollback-help-others = 其他游戏文件夹不受影响。要回滚其中一个，请选择使用它的配置。
+settings-rollback-nothing = { $drive } 上没有可回滚的内容。deadloader 目前在那里没有文件。
 settings-rollback-no-game = 未找到 Deadlock，因此没有可回滚的游戏文件夹。
 settings-rollback-button = 回滚…
-settings-rolled-title = 已回滚 { $drive } 上的游戏文件夹。
+settings-rolled-title = 已回滚 { $drive } 上的游戏文件夹
 settings-rolled-text =
     { $foreign ->
-        [0] 已在 { $drive } 上移除 { $files } 个模组文件和 gameinfo.gi 中 deadloader 的那几行。库和配置已保留——“应用”或“开始游戏”会恢复模组。
-       *[other] 已在 { $drive } 上移除 { $files } 个模组文件、gameinfo.gi 中 deadloader 的那几行和 { $foreign } 个外部文件。库和配置已保留——“应用”或“开始游戏”会恢复模组。
+        [0] 已在 { $drive } 上移除 { $files } 个模组文件和 gameinfo.gi 中 deadloader 的那几行。你的库和配置已保留。“应用”或“开始游戏”会恢复模组。
+       *[other] 已在 { $drive } 上移除 { $files } 个模组文件、gameinfo.gi 中 deadloader 的那几行和 { $foreign } 个其他文件。你的库和配置已保留。“应用”或“开始游戏”会恢复模组。
     }
 settings-wipe = 删除所有 deadloader 数据
-settings-wipe-help = 删除库、配置、日志、缓存和设置（{ $size }），然后关闭 deadloader。deadloader.exe 会保留——之后请自行删除。
+settings-wipe-help = 删除库、配置、日志、缓存和设置（{ $size }），然后关闭 deadloader。deadloader.exe 会保留。之后请自行删除。
 settings-wipe-button = 删除所有数据…
 
 # Catalog
 settings-catalog-group = GameBanana 目录
 settings-catalog = 使用目录
-settings-catalog-help-on = 浏览并安装 GameBanana 上的模组。deadloader 只与 GameBanana 通信，每个请求都会列在“活动”中。关闭即为本地模式。
-settings-catalog-help-off = 关闭——本地模式：deadloader 完全不发送网络请求。你仍然可以从磁盘添加模组。
-settings-consent-title = 先完成一步。
-settings-consent-text = 在开启目录之前，deadloader 会向你展示它将联系的主机以及 GameBanana 的条款。
+settings-catalog-help-on = 浏览并安装 GameBanana 上的模组。每个请求都会列在“活动”中。关闭即为本地模式。
+settings-catalog-help-off = 关闭（本地模式）：deadloader 不会联网。你仍然可以从电脑添加模组。
+settings-consent-title = 先完成一步
+settings-consent-text = 在开启目录之前，你会看到 deadloader 将连接的主机以及 GameBanana 的条款。
 settings-consent-go = 查看并开启
-settings-local-on = 本地模式已开启。
-settings-local-on-text = 目录已关闭，deadloader 不发送网络请求。
+settings-local-on = 本地模式已开启
+settings-local-on-text = 目录已关闭，deadloader 不会联网。
 settings-ttl = 复用已加载目录页面的时长
 settings-ttl-help = 在此时间内返回某个页面，不会再次询问 GameBanana。
 settings-minutes = { $count } 分钟
 settings-hours = { $count } 小时
 settings-prefetch = 提前加载下一页
-settings-prefetch-help = 当你滚动到约 70% 的结果时，会加载后面的结果，让网格持续延续。
+settings-prefetch-help = 当你滚动浏览约 70% 的结果后，后面的结果会加载，让网格持续延续。
 settings-nsfw-group = 敏感内容
 settings-nsfw = 带内容分级的模组（NSFW）
-settings-nsfw-help = 隐藏：完全不显示。模糊：显示带“敏感内容”标签的模糊图片；点击后显示。显示：不模糊。
+settings-nsfw-help = 隐藏：不显示。模糊：显示带“敏感内容”标签的模糊图片，点击后显示。显示：不模糊。
 settings-nsfw-age-done = 已于 { $date } 确认年龄。
 settings-nsfw-age-ask = 离开“隐藏”时会请你确认一次年龄。
 settings-nsfw-hidden = 隐藏
@@ -138,7 +138,7 @@ settings-prechecked-help = 用于描述图片首次来自新主机时显示的�
 settings-hosts = 允许的图片主机
 settings-hosts-help = 这些主机的图片会直接加载，不再询问。在“活动”中，它们的请求标记为“允许的图片主机”。
 settings-hosts-built-in = 内置
-settings-hosts-none = 尚未添加主机——每个新主机都会先询问。
+settings-hosts-none = 尚未添加主机。每个新主机都会先询问。
 settings-host-removed = 已移除 { $host }
 settings-host-removed-text = 它的图片在加载前会再次询问。
 settings-undo = 撤销
@@ -150,7 +150,7 @@ settings-links-open = 直接打开
 # Library
 settings-updates-group = 模组更新
 settings-check-updates = 启动时检查模组更新
-settings-check-updates-help = 将你来自 GameBanana 的模组与目录比较。本地模式下从不进行。
+settings-check-updates-help = 将你的 GameBanana 模组与目录比较。本地模式下不运行。
 settings-disk-group = 删除和旧版本
 settings-deletion = 删除模组时
 settings-deletion-help = 每次都可以在删除对话框中另作选择。
@@ -163,9 +163,9 @@ settings-old-keep-all = 全部保留
 # Downloads
 settings-queue-group = 队列
 settings-parallel = 同时下载数
-settings-parallel-help = 同时下载多少个文件。
+settings-parallel-help = 同时下载更多文件会让队列更快完成，但每个文件下载得更慢。
 settings-speed = 速度限制
-settings-speed-help = 仅限模组下载——目录和缩略图不受限制。
+settings-speed-help = 适用于模组下载。目录和缩略图不受限制。
 settings-speed-none = 不限制
 settings-speed-value = { $value } MB/s
 settings-keep-archives = 安装后保留压缩包
@@ -184,8 +184,8 @@ settings-unit-s = 秒
 settings-number-error = { $field }：请输入 { $min } 到 { $max } 之间的整数。在此之前继续使用之前的值。
 
 # Network
-settings-network-local = 本地模式已开启。
-settings-network-local-text = deadloader 不发送网络请求；开启目录后这些设置才会生效。
+settings-network-local = 本地模式已开启
+settings-network-local-text = deadloader 不会联网。开启目录后这些设置才会生效。
 settings-requests-group = 发往 GameBanana 的请求
 settings-api-parallel = 同时目录请求数
 settings-api-parallel-help = 同时发往 GameBanana API 的请求数。图片和下载单独计算。
@@ -195,7 +195,7 @@ settings-timeouts-default = 10 秒 · 30 秒
 settings-timeout-connect = 连接
 settings-timeout-read = 响应
 settings-retries = 重试
-settings-retries-help = 失败的请求以逐渐增加的间隔重复多少次，之后 deadloader 才显示错误。
+settings-retries-help = 失败的请求以逐渐增加的间隔重复多少次，之后你才会看到错误。
 settings-connection-group = 连接
 settings-proxy = 代理
 settings-proxy-help = 无：直接连接。系统：Windows 中设置的代理。手动：在下方输入。
@@ -215,14 +215,14 @@ settings-size-mb = { $value } MB
 settings-size-gb = { $value } GB
 settings-cache-now = 当前大小
 settings-cache-breakdown = { $thumbnails } 张缩略图 · { $pages } 个目录页面
-settings-cache-empty = 空——尚未缓存任何内容。
+settings-cache-empty = 空。尚未缓存任何内容。
 settings-cache-used = { $used } / { $limit }
 settings-cache-clear = 清除缓存
-settings-cache-cleared = 已清除缓存——释放了 { $size }。缩略图会在需要时重新加载。
+settings-cache-cleared = 已清除缓存并释放了 { $size }。缩略图会在需要时重新加载。
 settings-cache-cleared-partly = { $failed } 个文件正在使用，会保留到下次清除。
 
 # Logs
-settings-keep-group = 日志保留
+settings-keep-group = 日志保留时长
 settings-log-days = 日志保留时长
 settings-log-days-help = 更早的记录会在 deadloader 启动时删除。
 settings-days = { $count ->
@@ -233,26 +233,26 @@ settings-log-size = 最大大小
 settings-log-size-help = 超过此大小时，最早的日志文件会先被删除。
 settings-privacy-group = 隐私
 settings-mask = 隐藏你的 Windows 用户名
-settings-mask-help = 日志中的路径会显示 { $masked } 而不是你的名字——分享日志时更安全。
+settings-mask-help = 日志中的路径会显示 { $masked } 而不是你的名字，这样分享日志时更安全。
 settings-logs-folder-group = 日志文件夹
 settings-logs-folder = 日志位置
 settings-logs-now = { $size } · { $files } 个文件 · 最早的来自 { $date }
 settings-open-logs = 打开日志文件夹
 
 # Advanced
-settings-advanced-warning = 供有经验的用户使用。
-settings-advanced-warning-text = 这里的错误可能改变 deadloader 的行为。它会在保存前检查文件，并保留上一版本的备份。
+settings-advanced-warning = 供有经验的用户使用
+settings-advanced-warning-text = 这里的错误可能改变 deadloader 的行为。保存前会检查文件，上一版本会保留为备份。
 settings-files-group = 编辑设置文件
 settings-file-settings = 设置
 settings-file-manifest = 游戏文件夹清单
 settings-file-label = 要编辑的文件
 settings-file-settings-lead = 这些页面上的所有内容都在一个文件里。保存后，更改会显示在页面上。
-settings-file-manifest-lead = deadloader 放入游戏文件夹的内容列表。回滚依赖它——错误的条目可能会留下文件。
+settings-file-manifest-lead = deadloader 放入游戏文件夹的内容列表。回滚依赖它，错误的条目可能会留下文件。
 settings-json-error = 这不是有效的 JSON，因此没有保存。
-settings-json-where = 第 { $line } 行，第 { $column } 列：此处或紧挨着的前面缺少或多了些什么——通常是逗号或引号。
-settings-json-fix = 修正该处后再次保存——在此之前，deadloader 继续使用当前文件。
+settings-json-where = 第 { $line } 行，第 { $column } 列：此处或紧挨着的前面缺少或多了些什么，通常是逗号或引号。
+settings-json-fix = 修正该处后再次保存。在此之前，deadloader 继续使用当前文件。
 settings-json-refused = 这些值无法使用，因此没有保存任何内容。
-settings-json-newer = 此文件来自更新版本的 deadloader（格式 { $found }；此版本最多读取 { $supported }），因此没有保存。
+settings-json-newer = 此文件来自更新版本的 deadloader（格式 { $found }，此版本最多读取 { $supported }），因此没有保存。
 settings-json-invalid = deadloader 无法使用此文件，因此没有保存。
 settings-json-details = 详细信息
 settings-problem-unknown-field = { $path }：不是此版本的设置。
@@ -267,16 +267,16 @@ settings-json-saved = 有效并已保存。上一版本已保留为 { $backup }�
 settings-json-saved-plain = 有效并已保存。
 settings-json-save = 检查并保存
 settings-json-discard = 放弃我的编辑
-settings-json-backup = 保存前，上一个文件会保留为备份；保留最近 10 个。
-settings-domains-group = 额外允许的域名
-settings-domains-lead = deadloader 只与 GameBanana 通信。如果下载被重定向到其他主机并被阻止，你可以在这里允许该主机。在“活动”中，发往它的请求标记为“用户添加”。
+settings-json-backup = 保存前，上一个文件会保留为备份。保留最近 10 个。
+settings-domains-group = 额外允许的主机
+settings-domains-lead = 如果下载因转到 GameBanana 以外的主机而被阻止，你可以在这里允许该主机。“活动”会将发往它的请求标记为“用户添加”。
 settings-domains-built-in = 内置：
 settings-domain-user = 用户添加
-settings-domains-none = 没有额外的域名。
-settings-domain-add = 添加域名
+settings-domains-none = 没有额外的主机。
+settings-domain-add = 添加主机
 settings-domain-hint = 仅主机名，例如 files.example.com。
 settings-domain-empty = 请先输入主机名，例如 files.example.com。
-settings-domain-not-host = 只输入主机名——不要 https:// 或路径，例如 files.example.com。
+settings-domain-not-host = 只输入主机名，不要 https:// 或路径。例如 files.example.com。
 settings-domain-invalid = “{ $host }”不是主机名。请检查拼写，例如 files.example.com。
 settings-domain-built-in = { $host } 是内置的，始终允许。
 settings-domain-listed = { $host } 已在列表中。
@@ -284,7 +284,7 @@ settings-domain-listed = { $host } 已在列表中。
 # About
 settings-version = 版本 { $version }
 settings-commit = 构建自提交
-settings-commit-local = 本地构建——非 GitHub Actions 构建
+settings-commit-local = 本地构建，非 GitHub Actions 构建
 settings-copy-commit = 复制提交 ID
 settings-release-page = 发布页面
 settings-licence-group = 许可证
@@ -300,17 +300,17 @@ settings-verify-attest = 检查构建证明
 settings-verify-attest-help = 证明此文件是由 GitHub Actions 从已发布的源代码构建的。需要 GitHub CLI：
 settings-copy-hash = 复制校验和
 settings-copy-command = 复制命令
-settings-unsigned = deadloader.exe 没有代码签名。
+settings-unsigned = deadloader.exe 没有代码签名
 settings-unsigned-text = 首次运行时，Windows SmartScreen 可能提示“Windows 已保护你的电脑”。上面的两项检查可以确认文件是真实的。
 settings-webview-group = 窗口引擎
-settings-webview-help = deadloader 的窗口由 Windows 的一部分 WebView2 绘制。Windows 会自行更新它。deadloader 关闭了：
+settings-webview-help = 窗口使用 WebView2，它随 Windows 提供并由 Windows 更新。deadloader 关闭了：
 settings-webview-off-1 = DNS-over-HTTPS 查询
 settings-webview-off-2 = 窗口内的 Microsoft 帐户登录
 settings-webview-off-3 = SmartScreen
 settings-webview-off-4 = 后台网络访问和组件更新
 settings-webview-off-5 = 表单自动填充的服务器调用
 settings-webview-off-6 = 发送给 Microsoft 的错误报告（domain reliability）
-settings-webview-no-route = 而且窗口完全没有通往互联网的途径。
+settings-webview-no-route = deadloader 还阻止了窗口自身的联网。
 settings-webview-unknown = 版本未知
 settings-data-group = 你的数据
 settings-data-folder = 数据文件夹
@@ -324,29 +324,29 @@ settings-notice-again = 再读一遍
 settings-d7-title = 回滚 { $drive } 上的游戏文件夹？
 settings-d7-from =
     { $others ->
-        [0] 所选配置 { $profile } 的安装。deadloader 将从以下位置移除：
-       *[other] 所选配置 { $profile } 的安装（{ $others } 也在使用）。deadloader 将从以下位置移除：
+        [0] 所选配置 { $profile } 的游戏文件夹。deadloader 将从以下位置移除：
+       *[other] 所选配置 { $profile } 的游戏文件夹（{ $others } 也在使用）。deadloader 将从以下位置移除：
     }
 settings-d7-files =
     { $count ->
        *[other] 它添加的 { $count } 个模组文件，位于
     }
 settings-d7-line = 它在 gameinfo.gi 中的那几行
-settings-d7-line-why = ——文件恢复为 Steam 安装时的样子。
+settings-d7-line-why = （文件恢复为 Steam 安装时的样子）
 settings-d7-stays = 保持不变：
-settings-d7-library = 你的库——{ $mods } 个模组，{ $size }
+settings-d7-library = 你的库：{ $mods } 个模组，{ $size }
 settings-d7-profiles =
     { $count ->
-       *[other] 你的 { $count } 个配置——{ $names }
+       *[other] 你的 { $count } 个配置：{ $names }
     }
-settings-d7-other = { $path } 上的安装（{ $profile }）——不受影响。要回滚它，请选择使用它的配置后再次回滚。
-settings-d7-other-plain = { $path } 上的安装——不受影响。
+settings-d7-other = { $path } 上的游戏文件夹（{ $profile }）不受影响。要回滚它，请选择使用它的配置后再次回滚。
+settings-d7-other-plain = { $path } 上的游戏文件夹不受影响。
 settings-d7-back = “应用”或“开始游戏”会恢复一切。
 settings-d7-foreign =
     { $count ->
-       *[other] 同时移除 { $count } 个不是 deadloader 创建的文件
+       *[other] 同时移除模组文件夹中的 { $count } 个其他文件
     }
-settings-d7-foreign-why = 来自其他程序或手动安装。它们会被永久删除；deadloader 无法恢复。
+settings-d7-foreign-why = 来自其他程序或手动安装。它们会被永久删除，deadloader 无法恢复。
 settings-d7-confirm = 回滚
 settings-d7-confirm-foreign =
     { $count ->
@@ -377,10 +377,10 @@ settings-d8-settings-has =
     }
 settings-d8-other = 其他
 settings-d8-other-has = 未完成的下载、gameinfo.gi 备份、窗口引擎数据
-settings-d8-exe = 不会删除：deadloader.exe 本身——如果不再需要，请自行删除。
+settings-d8-exe = 不会删除：deadloader.exe。如果不再需要，请自行删除。
 settings-d8-rollback = 先回滚 deadloader 使用的每个游戏文件夹（推荐）
-settings-d8-rollback-why = 删除前从每个游戏文件夹中移除 deadloader 的模组文件和它在 gameinfo.gi 中的那几行。外部文件保留。
-settings-d8-rollback-off = 未勾选：deadloader 的模组文件会留在游戏文件夹中，Deadlock 会继续加载它们——而再也没有 deadloader 来移除它们。
+settings-d8-rollback-why = 删除前从每个游戏文件夹中移除 deadloader 的模组文件和它在 gameinfo.gi 中的那几行。模组文件夹中的其他文件会保留。
+settings-d8-rollback-off = 未勾选：deadloader 的模组文件会留在游戏文件夹中，Deadlock 会继续加载它们。你将不得不手动移除它们。
 settings-d8-type-1 = 要确认，请输入
 settings-d8-type-2 = { "" }
 settings-d8-word = 删除
@@ -393,9 +393,9 @@ settings-d8-confirm-rollback = 回滚、删除并关闭
 
 # Reset
 settings-reset-title = 重置所有设置？
-settings-reset-body = 所有设置都会恢复默认值，包括允许的图片主机和额外的域名。
+settings-reset-body = 所有设置都会恢复默认值，包括允许的图片主机和额外的主机。
 settings-reset-keeps = 你的库、配置和日志不受影响，游戏文件夹也保持不变。
 settings-reset-backup = 当前设置的备份会保留为 settings.json.bak-…
 settings-reset-confirm = 重置设置
-settings-reset-done = 所有设置已恢复默认值。
+settings-reset-done = 所有设置已恢复默认值
 settings-reset-done-text = 备份：{ $backup }

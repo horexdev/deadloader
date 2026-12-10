@@ -29,14 +29,14 @@ describe('the words of a download', () => {
     expect(stageWord('downloading')).toBe('Downloading');
     expect(stageWord('extracting')).toBe('Extracting');
     expect(stageWord('choice')).toBe('Waiting for your choice');
-    expect(stageWord('offline')).toBe('Paused — offline');
-    expect(stageWord('disk')).toBe('Paused — disk full');
+    expect(stageWord('offline')).toBe('Paused · offline');
+    expect(stageWord('disk')).toBe('Paused · disk full');
   });
 
   it('says how far a download is and how long it still takes', () => {
     const t = task({ state: 'downloading' }, { bytes: 66.4 * MB, speed: 3.1 * MB });
     const meta = metaOf({ kind: 'task', task: t, stage: 'downloading' }, null, 4);
-    expect(plain(meta.left)).toBe('63.3 MB of 204 MB · 30 %');
+    expect(plain(meta.left)).toBe('63.3 MB of 204 MB · 30%');
     expect(plain(meta.right)).toBe('2.95 MB/s · 48 s left');
     expect(meta.value).toBeCloseTo(0.309, 3);
   });
@@ -48,13 +48,13 @@ describe('the words of a download', () => {
 
   it('explains queued, paused and waiting downloads', () => {
     const queued = { kind: 'task' as const, task: task({ state: 'queued' }), stage: 'queued' as const };
-    expect(metaOf(queued, 0, 4).right).toBe('Next — starts when one of the 4 download slots is free');
+    expect(metaOf(queued, 0, 4).right).toBe('Next. Starts when one of the 4 download slots is free');
     expect(metaOf(queued, 2, 4).right).toBe('2 ahead');
     expect(metaOf({ ...queued, stage: 'queued' }, 0, 4, true).right).toBe('Starts when you’re back online');
     const paused = { kind: 'task' as const, task: task({ state: 'paused' }, { bytes: 10 * MB }), stage: 'paused' as const };
     expect(metaOf(paused, null, 4).right).toBe('Continues from where it stopped');
     const held = { kind: 'task' as const, task: task({ state: 'paused' }), stage: 'paused' as const };
-    expect(metaOf(held, null, 4).right).toBe('Held — won’t start until you resume it');
+    expect(metaOf(held, null, 4).right).toBe('Held. Starts when you resume it');
     const disk = {
       kind: 'task' as const,
       task: task({ state: 'waiting', message: { id: 'E12', args: { drive: 'D:' } }, retry_in_s: null }),
@@ -87,7 +87,7 @@ describe('the session history', () => {
     expect(historyWord({ ...base, outcome: 'installed', variant: 'Casual' })).toBe('Installed · Casual');
     expect(historyWord({ ...base, outcome: 'updated', version: 'v2' })).toBe('Updated to v2');
     expect(historyWord({ ...base, outcome: 'updated' })).toBe('Updated');
-    expect(historyWord({ ...base, outcome: 'removed' })).toBe('Removed — archive deleted');
+    expect(historyWord({ ...base, outcome: 'removed' })).toBe('Removed, archive deleted');
   });
 
   it('says how long ago', () => {

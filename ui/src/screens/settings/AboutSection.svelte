@@ -172,7 +172,7 @@
       <ul class="st-offlist">
         {#each [1, 2, 3, 4, 5, 6] as n (n)}<li>{t(`settings-webview-off-${n}`)}</li>{/each}
       </ul>
-      <p class="st-row__help st-mono-ink"><strong class="st-strong">{t('settings-webview-no-route')}</strong></p>
+      <p class="st-row__help st-mono-ink"><strong class="st-strong"><Text value={t('settings-webview-no-route')} /></strong></p>
     </div>
   </div>
 </Group>

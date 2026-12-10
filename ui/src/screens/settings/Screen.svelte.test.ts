@@ -84,7 +84,7 @@ describe('the Settings screen', () => {
     const target = await open('network', 'settings-local');
     expect(all(target, '.st-nav .dl-nav-item')).toHaveLength(11);
     expect(one(target, '.st-head h2').textContent).toBe('Network');
-    expect(target.textContent).toContain('Local mode is on.');
+    expect(target.textContent).toContain('Local mode is on');
     click(button(target, 'Cache'));
     await settle();
     expect(one(target, '.st-head h2').textContent).toBe('Cache');
@@ -111,7 +111,7 @@ describe('the Settings screen', () => {
     const toggle = all<HTMLInputElement>(target, 'input[role="switch"]')[0];
     toggle?.click();
     await settle();
-    expect(target.textContent).toContain('One step first.');
+    expect(target.textContent).toContain('One step first');
     // The switch stays off until the user agrees in the wizard.
     expect(all<HTMLInputElement>(target, 'input[role="switch"]')[0]?.checked).toBe(false);
     expect((await invoke<{ catalog: { enabled: boolean } }>('settings')).catalog.enabled).toBe(false);
@@ -123,11 +123,11 @@ describe('the Settings screen', () => {
     await settle();
     const dialog = one(document.body, '[role="alertdialog"]');
     expect(dialog.textContent).toContain('10 mod files it added in');
-    expect(dialog.textContent).toContain('Also remove 2 files that deadloader didn’t create');
+    expect(dialog.textContent).toContain('Also remove 2 other files from the mod folder');
     click(button(dialog, 'Roll back'));
     await settle();
     expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
-    expect(target.textContent).toContain('Game folder on D: rolled back.');
+    expect(target.textContent).toContain('Game folder on D: rolled back');
   });
 
   it('unlocks deleting all data only after the word is typed (D8)', async () => {
@@ -177,7 +177,7 @@ describe('the Settings screen', () => {
     click(button(one(document.body, '[role="alertdialog"]'), 'Reset settings'));
     await settle();
     const toast = app.toasts.at(-1);
-    expect(toast?.title).toBe('All settings reset to their defaults.');
+    expect(toast?.title).toBe('All settings reset to their defaults');
     expect(toast?.action?.label).toBe('Undo');
   });
 });

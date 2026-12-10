@@ -14,9 +14,9 @@ describe('the change a file operation was part of (186)', () => {
       'Profile “Ranked” deleted, its mods left the game',
     );
     expect(changeText(line({ txn: 1, change: { kind: 'take_foreign', file: 'pak03_dir.vpk' } }))).toBe(
-      'pak03_dir.vpk taken under management',
+      'pak03_dir.vpk added to the library',
     );
-    expect(changeText(line({ txn: 1, change: { kind: 'gameinfo_fixed' } }))).toBe('Our lines added to gameinfo.gi');
+    expect(changeText(line({ txn: 1, change: { kind: 'gameinfo_fixed' } }))).toBe('deadloader’s lines added to gameinfo.gi');
     expect(changeText(line({ txn: 1, change: { kind: 'recovered' } }))).toBe('Interrupted change finished at start');
   });
 

@@ -52,7 +52,7 @@ describe('the error dialog of the window (D12)', () => {
     flushSync();
     const body = one(target, '.dl-dialog__body');
     expect(body.textContent).toContain('It would unpack to 3.80');
-    expect(body.textContent).toContain('so that a broken or malicious archive can’t fill your disk');
+    expect(body.textContent).toContain('The limits keep a broken or malicious archive from filling your disk');
     const rows = all(body, 'tbody tr').map((r) => all(r, 'th, td').map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim()));
     expect(rows[0]?.[0]).toBe('Unpacked size');
     expect(rows[0]?.[3]).toBe('Over the limit');

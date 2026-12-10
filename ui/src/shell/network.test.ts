@@ -7,8 +7,8 @@ describe('the sidebar network status', () => {
     expect(sidebarNetwork({ kind: 'online' }, 0).count).toBeUndefined();
     const busy = sidebarNetwork({ kind: 'online' }, 3);
     expect(busy).toMatchObject({ state: 'online', active: true, count: '3' });
-    expect(busy.title).toBe('Online — 3 requests running — open Activity');
-    expect(sidebarNetwork({ kind: 'online' }, 1).title).toBe('Online — 1 request running — open Activity');
+    expect(busy.title).toBe('Online. 3 requests running. Click to open Activity');
+    expect(sidebarNetwork({ kind: 'online' }, 1).title).toBe('Online. 1 request running. Click to open Activity');
   });
 
   it('says local mode and offline in words, whatever runs', () => {

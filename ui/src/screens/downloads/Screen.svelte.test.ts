@@ -112,7 +112,7 @@ describe('the Downloads screen (S6)', () => {
     click(one(row, '.error button'));
     await vi.waitFor(() => expect(calls.at(-1)?.args).toMatchObject({ action: 'retry' }));
     const big = rowNamed(target, 'Lady Geist — Ember Coat');
-    expect(plain(one(big, '.error').textContent)).toContain('It would unpack to 3.80 GB; the limit is 2.00 GB.');
+    expect(plain(one(big, '.error').textContent)).toContain('It would unpack to 3.80 GB. The limit is 2.00 GB.');
     const details = all(big, '.error button').find((b) => b.textContent?.includes('Show details'));
     click(details as HTMLElement);
     expect(app.error?.message.id).toBe('E9');
@@ -130,7 +130,7 @@ describe('the Downloads screen (S6)', () => {
     expect(row.querySelector('[role="status"]')).toBeNull();
     click(open as HTMLElement);
     await vi.waitFor(() => expect(calls.find((c) => c.command === 'download_show_archive')?.args).toEqual({ id: task?.id }));
-    await vi.waitFor(() => expect(plain(one(row, '.error [role="status"]').textContent)).toBe('Opened in File Explorer'));
+    await vi.waitFor(() => expect(plain(one(row, '.error [role="status"]').textContent)).toBe('Opened in Explorer'));
     const other = rowNamed(target, 'Lady Geist — Ember Coat');
     expect(all(other, '.error button').some((b) => b.textContent?.includes('Open folder'))).toBe(false);
   });
@@ -161,7 +161,7 @@ describe('the Downloads screen (S6)', () => {
     await vi.waitFor(() => expect(app.choices).toEqual([]));
     expect(calls.find((c) => c.command === 'choose')?.args).toEqual({ modId: 'gb-700042', files: ['gb-700042-1-2'] });
     expect(app.history[0]?.variant).toBe('Racing silks');
-    expect(app.toasts.at(-1)?.title).toBe('Pocket — Four Outfits installed and enabled.');
+    expect(app.toasts.at(-1)?.title).toBe('Pocket — Four Outfits installed and enabled');
   });
 
   it('remembers what finished this session, and clears it', async () => {
@@ -179,8 +179,8 @@ describe('the Downloads screen (S6)', () => {
   it('says downloads wait while offline, and tries again on request', async () => {
     const app = await start('downloads-offline');
     const { target } = render(Screen, { app });
-    expect(plain(one(target, '.dl-banner').textContent)).toContain('Offline — downloads are paused.');
-    expect(all(target, '.stage').map((s) => plain(s.textContent))).toContain('Paused — offline');
+    expect(plain(one(target, '.dl-banner').textContent)).toContain('Offline. Downloads are paused');
+    expect(all(target, '.stage').map((s) => plain(s.textContent))).toContain('Paused · offline');
     click(one(target, '.dl-banner button'));
     await vi.waitFor(() => expect(calls.some((c) => c.command === 'catalog_retry_now')).toBe(true));
   });

@@ -11,7 +11,7 @@ const texts: DescriptionTexts = {
   imageFailed: 'couldn’t be loaded',
   imageAlt: 'Image from the description',
   youtube: 'YouTube video',
-  spoiler: 'Spoiler — click to show',
+  spoiler: 'Spoiler. Click to show',
   spoilerHide: 'Hide spoiler',
 };
 

@@ -64,7 +64,7 @@ describe('the app state', () => {
     it('says that the catalog is off in local mode and does not count as a check', async () => {
       await stoppedBy({ kind: 'local_mode' });
       expect(app.toasts.at(-1)?.title).toBe('The catalog is off (local mode)');
-      expect(app.toasts.at(-1)?.text).toContain('Turn the catalog on');
+      expect(app.toasts.at(-1)?.text).toContain('Turn on the catalog');
       expect(app.updatesAt).toBe(checkedAt);
     });
 
@@ -89,21 +89,21 @@ describe('the app state', () => {
 
     it('says that an interrupted change was completed or undone (N5)', () => {
       app.handle({ event: 'notice', data: { kind: 'recovered', undone: false } });
-      expect(app.toasts.at(-1)?.title).toBe('An interrupted change was completed.');
+      expect(app.toasts.at(-1)?.title).toBe('An interrupted change was completed');
       app.handle({ event: 'notice', data: { kind: 'recovered', undone: true } });
       expect(app.toasts.at(-1)?.title).toContain('was undone');
     });
 
     it('says how many leftover library files were deleted', () => {
       app.handle({ event: 'notice', data: { kind: 'swept', files: 3 } });
-      expect(app.toasts.at(-1)?.title).toBe('Deleted leftover library files that no mod used: 3.');
+      expect(app.toasts.at(-1)?.title).toBe('Deleted leftover library files that no mod used: 3');
     });
 
     it('names the profiles that could not be read and leads to Profiles', () => {
       app.handle({ event: 'notice', data: { kind: 'broken_profiles', names: ['Evening', 'Ranked'] } });
       const toast = app.toasts.at(-1);
       expect(toast?.kind).toBe('warning');
-      expect(toast?.title).toBe('Profiles that couldn’t be read: Evening, Ranked.');
+      expect(toast?.title).toBe('Profiles that couldn’t be read: Evening, Ranked');
       expect(toast?.text).toBe('Their files are left as they are.');
       toast?.action?.onclick();
       expect(location.hash).toBe('#/profiles');
@@ -124,7 +124,7 @@ describe('the app state', () => {
       app.handle({ event: 'notice', data: { kind: 'settings_corrected', fields: ['general.zoom_percent'] } });
       const toast = app.toasts.at(-1);
       expect(toast?.kind).toBe('warning');
-      expect(toast?.title).toBe('Some settings were set back to their defaults.');
+      expect(toast?.title).toBe('Some settings were set back to their defaults');
       expect(toast?.text).toBe('They couldn’t be used as written: general.zoom_percent.');
       toast?.action?.onclick();
       expect(location.hash).toBe('#/settings');
@@ -135,7 +135,7 @@ describe('the app state', () => {
       app.handle({ event: 'notice', data: { kind: 'app_update', version: '9.0.0', url } });
       const toast = app.toasts.at(-1);
       expect(toast?.kind).toBe('info');
-      expect(toast?.title).toBe('A new deadloader version is available: 9.0.0.');
+      expect(toast?.title).toBe('deadloader 9.0.0 is available');
       expect(toast?.action?.label).toBe('Open release page');
       expect(toast?.duration, 'it stays until closed').toBeNull();
       const { prompts } = await import('./prompts.svelte');
@@ -162,7 +162,7 @@ describe('the app state', () => {
 
     it('says that the mods were restored when the core fixed the file', () => {
       app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: true } });
-      expect(app.toasts.at(-1)?.title).toBe('Deadlock was updated — mods restored.');
+      expect(app.toasts.at(-1)?.title).toBe('Deadlock updated. Mods are back on');
       expect(app.gameinfoReset).toBe(false);
     });
 
@@ -170,7 +170,7 @@ describe('the app state', () => {
       app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
       expect(app.gameinfoReset).toBe(true);
       const toast = app.toasts.at(-1);
-      expect(toast?.title).toBe('Deadlock was updated — mods are off');
+      expect(toast?.title).toBe('Deadlock updated. Mods are off');
       expect(toast?.action?.label).toBe('Fix now');
 
       const { library } = await import('./api');
@@ -178,7 +178,7 @@ describe('the app state', () => {
       await app.fixGameinfo();
       expect(fix).toHaveBeenCalledWith(true);
       expect(app.gameinfoReset).toBe(false);
-      expect(app.toasts.at(-1)?.title).toBe('Deadlock was updated — mods restored.');
+      expect(app.toasts.at(-1)?.title).toBe('Deadlock updated. Mods are back on');
     });
 
     it('hands a file changed by another program over to the dialog about it', async () => {
@@ -278,7 +278,7 @@ describe('the app state', () => {
         library,
       },
     });
-    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Deadlock was closed — 2 changes applied.'));
+    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Deadlock closed. 2 changes applied'));
     expect(app.toasts.at(-1)?.text).toBe(`${first?.name} on and ${second?.name} off`);
     expect(app.toasts.at(-1)?.action).toBeDefined();
   });
