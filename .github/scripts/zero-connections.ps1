@@ -104,7 +104,8 @@ function Watch-Connections([object[]] $tree) {
 # exits), then for -IdleSeconds more. Returns the load time the app logged ($null if none) and the tree at the end;
 # the tree is left running for the caller to inspect and stop.
 function Invoke-Start([string] $label, [int] $idleSeconds) {
-    $before = (Get-PageLoads).Count
+    # @(...) at every call: Windows PowerShell 5.1 unrolls a one-element result into a bare object without Count.
+    $before = @(Get-PageLoads).Count
     $proc = Start-Process -FilePath $runExe -WorkingDirectory $runDir -PassThru
     Write-Host "$label`: started deadloader.exe, pid $($proc.Id)"
     $started = Get-Date
@@ -123,7 +124,7 @@ function Invoke-Start([string] $label, [int] $idleSeconds) {
         }
         Watch-Connections $tree
         if ($null -eq $loadedMs -and $now -ge $nextLog) {
-            $loads = Get-PageLoads
+            $loads = @(Get-PageLoads)
             if ($loads.Count -gt $before) {
                 $loadedMs = [int]$loads[-1].fields.ms_since_start
                 $deadline = (Get-Date).AddSeconds($idleSeconds)
