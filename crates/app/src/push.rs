@@ -11,10 +11,16 @@ use std::time::Duration;
 /// inside the idle CPU budget (120).
 pub const GAME_POLL: Duration = Duration::from_secs(2);
 
+/// Every this many looks without the game running, `gameinfo.gi` is checked too (F5): Steam can update Deadlock
+/// while deadloader is open. Half a minute; the check reads one small file per game folder that holds our files.
+pub const GUARD_EVERY: u32 = 15;
+
 /// Remembers whether the game ran at the last look.
 #[derive(Debug, Default)]
 pub struct GameWatch {
     running: Option<bool>,
+    /// Looks since `gameinfo.gi` was last checked.
+    since_guard: u32,
 }
 
 impl GameWatch {
@@ -28,6 +34,10 @@ impl GameWatch {
     pub fn tick(&mut self, backend: &Backend, outbox: &Outbox) -> Option<bool> {
         let running = backend.game_running();
         if self.running == Some(running) {
+            self.since_guard += 1;
+            if !running && self.since_guard >= GUARD_EVERY {
+                self.guard(backend, outbox);
+            }
             return None;
         }
         self.running = Some(running);
@@ -44,7 +54,21 @@ impl GameWatch {
             Ok(None) => {}
             Err(message) => outbox.send(UiEvent::ApplyAfterGameFailed { message }),
         }
+        // After the apply above: it puts our lines back itself when it has something to place.
+        self.guard(backend, outbox);
         Some(false)
+    }
+
+    /// F5: a game update resets `gameinfo.gi`; our lines go back in, or the UI is told that they are missing.
+    fn guard(&mut self, backend: &Backend, outbox: &Outbox) {
+        use crate::backend::GameinfoGuard;
+        use crate::events::Notice;
+        self.since_guard = 0;
+        if let Some(found) = backend.guard_gameinfo() {
+            outbox.send(UiEvent::Notice(Notice::GameUpdated {
+                fixed: found == GameinfoGuard::Fixed,
+            }));
+        }
     }
 }
 
@@ -70,7 +94,7 @@ pub fn start_notices(backend: &Backend, outbox: &Outbox) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backend::tests::{FakeGame, Fixture};
+    use crate::backend::tests::{FakeGame, Fixture, VANILLA, applied_then_updated, with_game};
     use crate::events::Notice;
     use crate::events::tests::Recorder;
     use deadloader_core::message::MessageId;
@@ -104,6 +128,70 @@ mod tests {
         game.running.store(false, Ordering::Relaxed);
         watch.tick(&backend, &outbox);
         assert_eq!(ui.take(), [UiEvent::Game { running: false }]);
+    }
+
+    fn game_updated(events: &[UiEvent]) -> Vec<bool> {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                UiEvent::Notice(Notice::GameUpdated { fixed }) => Some(*fixed),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn after_a_game_update_the_first_look_puts_our_lines_back_and_says_so() {
+        let f = Fixture::new("watchf5");
+        let game = with_game(&f);
+        let (backend, file) = applied_then_updated(&f, &game);
+        let (outbox, ui) = listening();
+        let mut watch = GameWatch::new();
+
+        watch.tick(&backend, &outbox);
+        assert_eq!(game_updated(&ui.take()), [true]);
+        assert!(
+            std::fs::read_to_string(&file)
+                .expect("gameinfo")
+                .contains("citadel/addons")
+        );
+        watch.tick(&backend, &outbox);
+        assert!(game_updated(&ui.take()).is_empty());
+    }
+
+    #[test]
+    fn an_update_while_deadloader_is_open_is_seen_at_the_next_regular_look() {
+        let f = Fixture::new("watchf5open");
+        let game = with_game(&f);
+        let (backend, file) = applied_then_updated(&f, &game);
+        let (outbox, ui) = listening();
+        let mut watch = GameWatch::new();
+        watch.tick(&backend, &outbox);
+        ui.take();
+
+        std::fs::write(&file, VANILLA).expect("the next update");
+        for _ in 1..GUARD_EVERY {
+            watch.tick(&backend, &outbox);
+        }
+        assert!(game_updated(&ui.take()).is_empty(), "not looked at yet");
+        watch.tick(&backend, &outbox);
+        assert_eq!(game_updated(&ui.take()), [true]);
+    }
+
+    #[test]
+    fn with_automatic_fixing_off_the_ui_is_told_that_mods_need_a_fix() {
+        let f = Fixture::new("watchf5off");
+        let game = with_game(&f);
+        let (backend, file) = applied_then_updated(&f, &game);
+        let mut settings = backend.settings().expect("settings");
+        settings.game.auto_fix_gameinfo = false;
+        backend.update_settings(settings).expect("saved");
+        let (outbox, ui) = listening();
+        let mut watch = GameWatch::new();
+
+        watch.tick(&backend, &outbox);
+        assert_eq!(game_updated(&ui.take()), [false]);
+        assert_eq!(std::fs::read_to_string(&file).expect("gameinfo"), VANILLA);
     }
 
     #[test]

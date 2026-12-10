@@ -673,6 +673,16 @@ impl Session {
 
     /// The game folder the selected profile uses: its own (set when it was applied), else the one it was last
     /// applied to. `None` until the user picks or applies one.
+    /// The game folders that hold files we placed (F5 looks only at these).
+    pub fn roots_with_our_files(&self) -> Vec<PathBuf> {
+        self.manifest
+            .installations
+            .iter()
+            .filter(|i| !i.applied.is_empty())
+            .map(|i| PathBuf::from(&i.game_root))
+            .collect()
+    }
+
     pub fn game_root(&self) -> Option<PathBuf> {
         self.profile()
             .and_then(|p| p.game_root.clone())

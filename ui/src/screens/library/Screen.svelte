@@ -508,6 +508,13 @@
         {/snippet}
       </Banner>
     {/if}
+    {#if app.gameinfoReset && !running}
+      <Banner kind="warning" title={t('library-gameinfo-reset-title')} text={t('library-gameinfo-reset-text')}>
+        {#snippet actions()}
+          <Button variant="primary" size="sm" label={t('library-gameinfo-fix-now')} onclick={() => void app.fixGameinfo()} />
+        {/snippet}
+      </Banner>
+    {/if}
     {#if running}
       <Banner kind="warning" icon={Gamepad2} title={t('library-running-what')} text={t('library-running-why')}>
         {#snippet actions()}

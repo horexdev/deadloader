@@ -86,6 +86,9 @@ pub enum Notice {
     DamagedFiles { files: Vec<String> },
     /// Items in the game's mod folder deadloader didn't put there and the user hasn't left as they are (N6, F9).
     Foreign { files: usize },
+    /// A game update put Valve's `gameinfo.gi` back (F5). `fixed`: our lines are in again (N1); otherwise automatic
+    /// fixing is off and mods won't load until the user fixes it.
+    GameUpdated { fixed: bool },
 }
 
 impl From<&session::Notice> for Notice {

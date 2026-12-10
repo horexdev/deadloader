@@ -19,6 +19,15 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The game as seen from this PC: whether it runs, and where Steam has it installed.
+/// What [`Backend::guard_gameinfo`] did or found after a game update (F5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameinfoGuard {
+    /// Our lines were put back (N1).
+    Fixed,
+    /// The file is the original and automatic fixing is off: mods won't load until the user fixes it.
+    NeedsFix,
+}
+
 pub trait Game: Send + Sync {
     fn running(&self) -> bool;
     fn installations(&self) -> Vec<PathBuf>;
@@ -178,6 +187,8 @@ pub struct Backend {
     undoing: Mutex<Option<i64>>,
     /// N6 was looked for (once per start).
     foreign_told: std::sync::atomic::AtomicBool,
+    /// F5 with automatic fixing off: the user was told that `gameinfo.gi` is the original again.
+    gameinfo_told: std::sync::atomic::AtomicBool,
     /// Told how far a running apply is (the applying banner), thinned out by [`crate::progress::Throttle`].
     apply_listener: Mutex<Option<ApplyListener>>,
     /// The throttle's quiet start and spacing.
@@ -274,6 +285,7 @@ impl Backend {
                 error_log: std::sync::OnceLock::new(),
                 undoing: Mutex::new(None),
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
+                gameinfo_told: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
@@ -290,6 +302,7 @@ impl Backend {
                 error_log: std::sync::OnceLock::new(),
                 undoing: Mutex::new(None),
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
+                gameinfo_told: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
@@ -488,6 +501,49 @@ impl Backend {
         let mod_id = self.with(|s| Ok(s.take_foreign(&root, name, mod_name, running)?))?;
         let changed = self.follow_up_edit()?;
         Ok(Taken { mod_id, changed })
+    }
+
+    /// F5: a game update puts Valve's `gameinfo.gi` back, and Deadlock then starts without mods. Looks at every game
+    /// folder that holds our files (196: never one the user hasn't applied anything to). An original file gets our
+    /// lines back when "fix automatically" is on; when it is off the caller is told once per update. Nothing
+    /// happens while the game runs, and a file another program changed is left to D10.
+    pub fn guard_gameinfo(&self) -> Option<GameinfoGuard> {
+        use deadloader_core::gamedir::GuardOutcome;
+        use deadloader_core::gameinfo::{State, inspect};
+        if self.game.running() {
+            return None;
+        }
+        let (roots, auto_fix) = self
+            .with(|s| {
+                Ok((
+                    s.roots_with_our_files(),
+                    s.settings().game.auto_fix_gameinfo,
+                ))
+            })
+            .ok()?;
+        let mut outcome = None;
+        let mut any_original = false;
+        for root in roots {
+            let path = deadloader_core::gamedir::gameinfo_path(&root);
+            let original =
+                std::fs::read_to_string(&path).is_ok_and(|text| inspect(&text) == State::Vanilla);
+            if !original {
+                continue;
+            }
+            any_original = true;
+            if auto_fix {
+                let fixed = self.with(|s| Ok(s.fix_gameinfo(&root, false)?));
+                if matches!(fixed, Ok(GuardOutcome::Added { .. })) {
+                    outcome = Some(GameinfoGuard::Fixed);
+                }
+            } else if !self.gameinfo_told.swap(true, Ordering::Relaxed) {
+                outcome = outcome.or(Some(GameinfoGuard::NeedsFix));
+            }
+        }
+        if !any_original {
+            self.gameinfo_told.store(false, Ordering::Relaxed);
+        }
+        outcome
     }
 
     /// D10: the state of `gameinfo.gi`; with `fix` ("Check again") our line goes into an original file.
@@ -1395,7 +1451,7 @@ pub(crate) mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    const VANILLA: &str = "\"GameInfo\"\r\n{\r\n\tFileSystem\r\n\t{\r\n\t\tSearchPaths\r\n\t\t{\r\n\t\t\tGame\t\t\t\tcitadel\r\n\t\t\tGame\t\t\t\tcore\r\n\t\t}\r\n\t}\r\n}\r\n";
+    pub(crate) const VANILLA: &str = "\"GameInfo\"\r\n{\r\n\tFileSystem\r\n\t{\r\n\t\tSearchPaths\r\n\t\t{\r\n\t\t\tGame\t\t\t\tcitadel\r\n\t\t\tGame\t\t\t\tcore\r\n\t\t}\r\n\t}\r\n}\r\n";
 
     #[derive(Clone, Default)]
     pub(crate) struct FakeGame {
@@ -2252,7 +2308,7 @@ pub(crate) mod tests {
         (backend, ids[0].clone(), ids[1].clone())
     }
 
-    fn with_game(f: &Fixture) -> FakeGame {
+    pub(crate) fn with_game(f: &Fixture) -> FakeGame {
         FakeGame {
             installs: vec![f.game()],
             ..FakeGame::default()
@@ -2413,6 +2469,84 @@ pub(crate) mod tests {
             "\t\t\tGame\t\t\t\tcore\r\n",
             "\t\t\tGame\t\t\t\tcore\r\n\t\t\tGame\tcitadel/addons/dmm\r\n",
         )
+    }
+
+    /// One mod applied to the game, as after a normal session, and then Steam's update: the original file is back.
+    pub(crate) fn applied_then_updated(f: &Fixture, game: &FakeGame) -> (Backend, PathBuf) {
+        let backend = f.backend(game);
+        backend
+            .import_paths(&[f.mod_file("haze.vpk", "models/haze/body.vmdl_c")])
+            .expect("imported");
+        backend.apply().expect("applied");
+        // Not through `f.game()`: that writes the original file again.
+        let file = f
+            .dir
+            .join("Deadlock")
+            .join("game")
+            .join("citadel")
+            .join("gameinfo.gi");
+        assert!(read(&file).contains("citadel/addons"));
+        std::fs::write(&file, VANILLA).expect("the update");
+        (backend, file)
+    }
+
+    fn read(file: &Path) -> String {
+        std::fs::read_to_string(file).expect("gameinfo.gi")
+    }
+
+    #[test]
+    fn after_a_game_update_our_lines_come_back_by_themselves() {
+        let f = Fixture::new("f5-fixed");
+        let game = with_game(&f);
+        let (backend, file) = applied_then_updated(&f, &game);
+        assert_eq!(backend.guard_gameinfo(), Some(GameinfoGuard::Fixed));
+        assert!(read(&file).contains("citadel/addons"));
+        assert_eq!(backend.guard_gameinfo(), None, "nothing left to do");
+    }
+
+    #[test]
+    fn with_automatic_fixing_off_the_file_is_left_alone_and_the_user_is_told_once() {
+        let f = Fixture::new("f5-off");
+        let game = with_game(&f);
+        let (backend, file) = applied_then_updated(&f, &game);
+        let mut settings = backend.settings().expect("settings");
+        settings.game.auto_fix_gameinfo = false;
+        backend.update_settings(settings).expect("saved");
+
+        assert_eq!(backend.guard_gameinfo(), Some(GameinfoGuard::NeedsFix));
+        assert_eq!(read(&file), VANILLA);
+        assert_eq!(backend.guard_gameinfo(), None, "told once");
+
+        // "Fix now", then the next update: told again.
+        backend.gameinfo_status(true).expect("fixed");
+        assert_eq!(backend.guard_gameinfo(), None);
+        std::fs::write(&file, VANILLA).expect("the next update");
+        assert_eq!(backend.guard_gameinfo(), Some(GameinfoGuard::NeedsFix));
+    }
+
+    #[test]
+    fn a_game_folder_without_our_files_is_never_touched() {
+        let f = Fixture::new("f5-untouched");
+        let game = with_game(&f);
+        let backend = f.backend(&game);
+        let file = f.game().join("game").join("citadel").join("gameinfo.gi");
+        assert_eq!(backend.guard_gameinfo(), None);
+        assert_eq!(read(&file), VANILLA);
+    }
+
+    #[test]
+    fn nothing_is_fixed_while_the_game_runs_or_after_another_program_changed_the_file() {
+        let f = Fixture::new("f5-wait");
+        let game = with_game(&f);
+        let (backend, file) = applied_then_updated(&f, &game);
+        game.running.store(true, Ordering::Relaxed);
+        assert_eq!(backend.guard_gameinfo(), None);
+        assert_eq!(read(&file), VANILLA);
+
+        game.running.store(false, Ordering::Relaxed);
+        std::fs::write(&file, dmm_gameinfo()).expect("dmm");
+        assert_eq!(backend.guard_gameinfo(), None);
+        assert_eq!(read(&file), dmm_gameinfo());
     }
 
     #[test]
