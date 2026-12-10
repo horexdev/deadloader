@@ -12,7 +12,7 @@ settings-remove-item = Rimuovi { $item }
 settings-add = Aggiungi
 settings-open-folder = Apri cartella
 settings-open-folder-at = Apri cartella: { $path }
-settings-copied = Copiato negli appunti.
+settings-copied = Copiato negli appunti
 settings-folder = Cartella
 settings-example = Esempio:
 
@@ -27,13 +27,13 @@ settings-section-library-lead = Aggiornamenti delle mod, eliminazione delle mod 
 settings-section-downloads = Download
 settings-section-downloads-lead = Coda dei download, archivi ed estrazione.
 settings-section-network = Rete
-settings-section-network-lead = Come deadloader comunica con GameBanana.
+settings-section-network-lead = Richieste, timeout e proxy.
 settings-section-cache = Cache
 settings-section-cache-lead = Miniature e pagine del catalogo salvate su questo PC.
 settings-section-logs = Log
 settings-section-logs-lead = Cosa conserva Attività, e per quanto.
 settings-section-advanced = Avanzate
-settings-section-advanced-lead = File delle impostazioni e domini consentiti aggiuntivi.
+settings-section-advanced-lead = File delle impostazioni e host consentiti aggiuntivi.
 settings-section-about = Informazioni su deadloader
 settings-section-about-lead = Versione, licenza, come verificare questo download e dove sono i tuoi dati.
 
@@ -42,13 +42,13 @@ settings-general-group = Lingua e avvio
 settings-language = Lingua
 settings-language-help = Lingua di sistema: la lingua di Windows se deadloader la offre, altrimenti l’inglese.
 settings-language-system = Lingua di sistema ({ $language })
-settings-startup-profile = Profilo all’avvio
-settings-startup-profile-help = Quale profilo è selezionato all’avvio di deadloader. Selezionarlo non lo applica.
+settings-startup-profile = Profilo di avvio
+settings-startup-profile-help = Il profilo selezionato all’avvio di deadloader. Non viene applicato finché non premi Applica o Gioca.
 settings-startup-last = Ultimo selezionato ({ $name })
 settings-startup-last-plain = Ultimo selezionato
 settings-app-updates = Cerca aggiornamenti di deadloader all’avvio
-settings-app-updates-help = All’avvio deadloader chiede una volta a GitHub (api.github.com) se esiste una versione più recente. L’aggiornamento è sempre manuale. L’hai scelto al primo avvio.
-settings-app-updates-local = Non disponibile: la modalità locale non fa alcuna richiesta di rete. L’opzione diventa disponibile quando attivi il catalogo (Impostazioni → Catalogo).
+settings-app-updates-help = A ogni avvio deadloader chiede una volta a GitHub (api.github.com) se esiste una versione più recente. L’aggiornamento lo fai tu a mano.
+settings-app-updates-local = Non disponibile in modalità locale, in cui deadloader non si collega a Internet. Per usarlo, attiva il catalogo in Impostazioni → Catalogo.
 settings-zoom = Zoom
 settings-zoom-keys-1 = Anche con Ctrl + rotellina del mouse,
 settings-zoom-keys-2 = e
@@ -57,8 +57,8 @@ settings-ctrl = Ctrl
 settings-percent = { $value }%
 
 # Game
-settings-installs-group = Installazioni del gioco
-settings-installs-lead = deadloader trova da solo le installazioni di Deadlock su Steam. Ogni profilo ne usa una: cambiala in Profili.
+settings-installs-group = Cartelle del gioco
+settings-installs-lead = deadloader trova da solo le cartelle di Deadlock in Steam. Ogni profilo usa una cartella del gioco. La cambi in Profili.
 settings-install-library = Libreria di Steam { $library }
 settings-install-build = build { $build }
 settings-install-used =
@@ -69,61 +69,61 @@ settings-install-used =
     }
 settings-install-selected = { $name } (selezionato)
 settings-install-applied = { $name } (applicato qui)
-settings-install-steam = Trovata tramite Steam
+settings-install-steam = Trovata in Steam
 settings-install-manual = Aggiunta a mano
 settings-install-known = Qui ci sono ancora file di deadloader
 settings-install-manual-meta = Aggiunta a mano
-settings-gi-ours = gameinfo.gi: OK — le righe di deadloader ci sono
+settings-gi-ours = gameinfo.gi: OK, le righe di deadloader ci sono
 settings-gi-wait = gameinfo.gi: configurato quando un profilo lo usa
-settings-gi-rolled = gameinfo.gi: originale — Applica aggiunge di nuovo le righe di deadloader
+settings-gi-rolled = gameinfo.gi: originale. Applica aggiunge di nuovo le righe di deadloader
 settings-gi-foreign = gameinfo.gi: modificato da un altro programma
-settings-gi-missing = gameinfo.gi: non trovato — forse la cartella è stata spostata
-settings-installs-none = Nessuna installazione trovata finora.
+settings-gi-missing = gameinfo.gi: non trovato. Forse la cartella è stata spostata
+settings-installs-none = Nessuna cartella del gioco trovata finora.
 settings-add-manual = Aggiungi a mano…
-settings-add-manual-hint = Scegli una cartella di Deadlock che non è stata trovata.
-settings-add-manual-title = Scegli la cartella di Deadlock
-settings-install-added = Installazione aggiunta.
-settings-install-removed = Installazione rimossa dall’elenco.
+settings-add-manual-hint = Scegli una cartella del gioco che deadloader non ha trovato.
+settings-add-manual-title = Scegli la cartella del gioco
+settings-install-added = Cartella del gioco aggiunta
+settings-install-removed = Cartella del gioco rimossa dall’elenco
 settings-install-removed-text = In quella cartella non è stato cambiato nulla.
 settings-gameinfo-group = Dopo gli aggiornamenti del gioco
 settings-autofix = Correggi gameinfo.gi automaticamente
-settings-autofix-help = Un aggiornamento di Deadlock ripristina il file di gioco che gli dice di caricare le mod. deadloader ne fa una copia, rimette le sue righe e ti avvisa. Se disattivo, prima te lo chiede un banner.
+settings-autofix-help = Gli aggiornamenti di Deadlock rimuovono le righe delle mod da gameinfo.gi. Se questa opzione è attiva, deadloader fa una copia del file, aggiunge di nuovo le righe e ti avvisa. Se è disattiva, prima ti viene chiesto.
 settings-danger-group = Annulla e rimuovi
 settings-rollback = Ripristina la cartella del gioco del profilo selezionato
-settings-rollback-help = Per l’installazione del profilo selezionato { $profile } ({ $drive }): rimuove i { $files } file di mod che deadloader ha messo lì e le sue righe in gameinfo.gi. Libreria e profili restano; Applica riporta tutto.
-settings-rollback-help-others = Le altre cartelle del gioco non vengono toccate; seleziona un profilo che le usa per ripristinarle.
-settings-rollback-nothing = Niente da ripristinare su { $drive }: ora deadloader non ha file lì.
+settings-rollback-help = Rimuove i { $files } file di mod che deadloader ha aggiunto alla cartella del gioco di { $profile } ({ $drive }) e le sue righe in gameinfo.gi. La tua libreria e i profili restano. Applica riporta tutto.
+settings-rollback-help-others = Le altre cartelle del gioco non vengono toccate. Per ripristinarne una, seleziona un profilo che la usa.
+settings-rollback-nothing = Niente da ripristinare su { $drive }. Ora deadloader non ha file lì.
 settings-rollback-no-game = Deadlock non è stato trovato, quindi non c’è nessuna cartella del gioco da ripristinare.
 settings-rollback-button = Ripristina…
-settings-rolled-title = Cartella del gioco su { $drive } ripristinata.
+settings-rolled-title = Cartella del gioco su { $drive } ripristinata
 settings-rolled-text =
     { $foreign ->
-        [0] Su { $drive } sono stati rimossi { $files } file di mod e le righe di deadloader in gameinfo.gi. Libreria e profili restano: Applica o Gioca riporta le mod.
-       *[other] Su { $drive } sono stati rimossi { $files } file di mod, le righe di deadloader in gameinfo.gi e { $foreign } file estranei. Libreria e profili restano: Applica o Gioca riporta le mod.
+        [0] Su { $drive } sono stati rimossi { $files } file di mod e le righe di deadloader in gameinfo.gi. La tua libreria e i profili restano. Applica o Gioca riporta le mod.
+       *[other] Su { $drive } sono stati rimossi { $files } file di mod, le righe di deadloader in gameinfo.gi e { $foreign } altri file. La tua libreria e i profili restano. Applica o Gioca riporta le mod.
     }
 settings-wipe = Elimina tutti i dati di deadloader
-settings-wipe-help = Elimina libreria, profili, log, cache e impostazioni ({ $size }), poi chiude deadloader. deadloader.exe resta: eliminalo tu dopo.
+settings-wipe-help = Elimina libreria, profili, log, cache e impostazioni ({ $size }), poi chiude deadloader. deadloader.exe resta. Eliminalo tu dopo.
 settings-wipe-button = Elimina tutti i dati…
 
 # Catalog
 settings-catalog-group = Catalogo di GameBanana
 settings-catalog = Usa il catalogo
-settings-catalog-help-on = Sfoglia e installa mod da GameBanana. deadloader parla solo con GameBanana e ogni richiesta compare in Attività. Disattivo significa modalità locale.
-settings-catalog-help-off = Disattivo — modalità locale: deadloader non fa alcuna richiesta di rete. Puoi comunque aggiungere mod dal disco.
-settings-consent-title = Prima un passaggio.
-settings-consent-text = deadloader ti mostra quali host contatterà e i termini di GameBanana prima di attivare il catalogo.
+settings-catalog-help-on = Sfoglia e installa mod da GameBanana. Ogni richiesta compare in Attività. Disattivo significa modalità locale.
+settings-catalog-help-off = Disattivo (modalità locale): deadloader non si collega a Internet. Puoi comunque aggiungere mod dal tuo PC.
+settings-consent-title = Prima un passaggio
+settings-consent-text = Prima che il catalogo si attivi, vedi quali host contatta deadloader e i termini di GameBanana.
 settings-consent-go = Rivedi e attiva
-settings-local-on = La modalità locale è attiva.
-settings-local-on-text = Il catalogo è disattivo e deadloader non fa richieste di rete.
+settings-local-on = La modalità locale è attiva
+settings-local-on-text = Il catalogo è disattivo e deadloader non si collega a Internet.
 settings-ttl = Riusa le pagine del catalogo caricate per
 settings-ttl-help = Entro questo tempo, tornare a una pagina non richiede di nuovo nulla a GameBanana.
 settings-minutes = { $count } min
 settings-hours = { $count } h
 settings-prefetch = Carica in anticipo la pagina successiva
-settings-prefetch-help = Quando hai scorso circa il 70% dei risultati, vengono caricati i successivi così la griglia continua.
+settings-prefetch-help = Quando hai scorso circa il 70% dei risultati, si caricano i successivi così la griglia continua.
 settings-nsfw-group = Contenuti sensibili
 settings-nsfw = Mod con classificazione dei contenuti (NSFW)
-settings-nsfw-help = Nascoste: non vengono mostrate. Sfocate: un’immagine sfocata con l’etichetta «Contenuto sensibile»; clicca per vederla. Visibili: senza sfocatura.
+settings-nsfw-help = Nascoste: non vengono mostrate. Sfocate: un’immagine sfocata con l’etichetta «Contenuto sensibile» su cui fai clic per vederla. Visibili: senza sfocatura.
 settings-nsfw-age-done = Età confermata il { $date }.
 settings-nsfw-age-ask = Lasciare «Nascoste» ti chiede una volta di confermare la tua età.
 settings-nsfw-hidden = Nascoste
@@ -131,7 +131,7 @@ settings-nsfw-blurred = Sfocate
 settings-nsfw-shown = Visibili
 settings-images-group = Immagini e link
 settings-description-images = Immagini nelle descrizioni delle mod
-settings-description-images-help = Arrivano da host diversi da GameBanana, ad es. i.imgur.com. Al clic: un segnaposto finché non ci clicchi.
+settings-description-images-help = Arrivano da host diversi da GameBanana, ad esempio i.imgur.com. Al clic: un segnaposto finché non ci fai clic.
 settings-images-click = Al clic
 settings-images-always = Sempre
 settings-prechecked = Spunta in anticipo «Consenti sempre le immagini da questo host»
@@ -139,7 +139,7 @@ settings-prechecked-help = Nella finestra mostrata la prima volta che un’immag
 settings-hosts = Host di immagini consentiti
 settings-hosts-help = Le immagini da questi host si caricano senza chiedere. In Attività le loro richieste sono segnate come «host di immagini consentito».
 settings-hosts-built-in = Integrato
-settings-hosts-none = Nessun host aggiunto: ogni host nuovo chiede prima.
+settings-hosts-none = Nessun host aggiunto. Ogni host nuovo chiede prima.
 settings-host-removed = { $host } rimosso
 settings-host-removed-text = Le sue immagini chiederanno di nuovo prima di caricarsi.
 settings-undo = Annulla
@@ -151,7 +151,7 @@ settings-links-open = Apri subito
 # Library
 settings-updates-group = Aggiornamenti delle mod
 settings-check-updates = Cerca aggiornamenti delle mod all’avvio
-settings-check-updates-help = Confronta le tue mod di GameBanana con il catalogo. Mai in modalità locale.
+settings-check-updates-help = Confronta le tue mod di GameBanana con il catalogo. Non viene eseguito in modalità locale.
 settings-disk-group = Eliminazione e versioni precedenti
 settings-deletion = Quando elimini una mod
 settings-deletion-help = Puoi scegliere diversamente ogni volta nella finestra di eliminazione.
@@ -164,9 +164,9 @@ settings-old-keep-all = Conserva tutte
 # Downloads
 settings-queue-group = Coda
 settings-parallel = Download simultanei
-settings-parallel-help = Quanti file vengono scaricati contemporaneamente.
+settings-parallel-help = Più download insieme finiscono prima la coda, ma ogni file si scarica più lentamente.
 settings-speed = Limite di velocità
-settings-speed-help = Solo per i download delle mod: catalogo e miniature non sono limitati.
+settings-speed-help = Vale per i download delle mod. Catalogo e miniature non sono limitati.
 settings-speed-none = Nessun limite
 settings-speed-value = { $value } MB/s
 settings-keep-archives = Conserva gli archivi dopo l’installazione
@@ -185,8 +185,8 @@ settings-unit-s = s
 settings-number-error = { $field }: inserisci un numero intero da { $min } a { $max }. Fino ad allora resta in uso il valore precedente.
 
 # Network
-settings-network-local = La modalità locale è attiva.
-settings-network-local-text = deadloader non fa richieste di rete; queste impostazioni valgono quando il catalogo è attivo.
+settings-network-local = La modalità locale è attiva
+settings-network-local-text = deadloader non si collega a Internet. Queste impostazioni valgono quando il catalogo è attivo.
 settings-requests-group = Richieste a GameBanana
 settings-api-parallel = Richieste simultanee al catalogo
 settings-api-parallel-help = Richieste all’API di GameBanana in contemporanea. Immagini e download si contano a parte.
@@ -196,7 +196,7 @@ settings-timeouts-default = 10 s · 30 s
 settings-timeout-connect = Connessione
 settings-timeout-read = Risposta
 settings-retries = Tentativi
-settings-retries-help = Quante volte una richiesta fallita viene ripetuta, con pause crescenti, prima che deadloader mostri un errore.
+settings-retries-help = Quante volte una richiesta fallita viene ripetuta, con pause crescenti, prima che tu veda un errore.
 settings-connection-group = Connessione
 settings-proxy = Proxy
 settings-proxy-help = Nessuno: connessione diretta. Sistema: il proxy impostato in Windows. Manuale: inseriscilo qui sotto.
@@ -206,7 +206,7 @@ settings-proxy-manual = Manuale
 settings-proxy-host = Indirizzo
 settings-proxy-port = Porta
 settings-proxy-hint = Proxy HTTP. Ci passano solo le richieste di deadloader.
-settings-proxy-invalid = Inserisci un nome host o un indirizzo senza nome utente né password, ad es. proxy.example.com.
+settings-proxy-invalid = Inserisci un nome host o un indirizzo senza nome utente né password, ad esempio proxy.example.com.
 
 # Cache
 settings-thumbs-group = Miniature e pagine del catalogo
@@ -216,14 +216,14 @@ settings-size-mb = { $value } MB
 settings-size-gb = { $value } GB
 settings-cache-now = Dimensione attuale
 settings-cache-breakdown = { $thumbnails } miniature · { $pages } pagine del catalogo
-settings-cache-empty = Vuota: ancora niente in cache.
+settings-cache-empty = Vuota. Non c’è ancora niente in cache.
 settings-cache-used = { $used } su { $limit }
 settings-cache-clear = Svuota cache
-settings-cache-cleared = Cache svuotata: { $size } liberati. Le miniature si ricaricano quando servono.
+settings-cache-cleared = Cache svuotata e { $size } liberati. Le miniature si ricaricano quando servono.
 settings-cache-cleared-partly = { $failed } file erano in uso e restano fino al prossimo svuotamento.
 
 # Logs
-settings-keep-group = Conservazione dei log
+settings-keep-group = Per quanto tempo vengono conservati i log
 settings-log-days = Conserva i log per
 settings-log-days-help = Le voci più vecchie vengono eliminate all’avvio di deadloader.
 settings-days = { $count ->
@@ -235,26 +235,26 @@ settings-log-size = Dimensione massima
 settings-log-size-help = Oltre questa dimensione si eliminano prima i file di log più vecchi.
 settings-privacy-group = Privacy
 settings-mask = Nascondi il tuo nome utente di Windows
-settings-mask-help = I percorsi nei log mostrano { $masked } invece del tuo nome: più sicuro quando condividi un log.
+settings-mask-help = I percorsi nei log mostrano { $masked } invece del tuo nome, il che è più sicuro quando condividi un log.
 settings-logs-folder-group = Cartella dei log
 settings-logs-folder = Dove sono i log
 settings-logs-now = { $size } · { $files } file · il più vecchio del { $date }
 settings-open-logs = Apri la cartella dei log
 
 # Advanced
-settings-advanced-warning = Per utenti esperti.
-settings-advanced-warning-text = Un errore qui può cambiare il comportamento di deadloader. Controlla il file prima di salvarlo e conserva una copia della versione precedente.
+settings-advanced-warning = Per utenti esperti
+settings-advanced-warning-text = Un errore qui può cambiare il comportamento di deadloader. Il file viene controllato prima di salvarlo e la versione precedente viene conservata come copia.
 settings-files-group = Modifica i file delle impostazioni
 settings-file-settings = Impostazioni
 settings-file-manifest = Manifest della cartella del gioco
 settings-file-label = File da modificare
 settings-file-settings-lead = Tutto ciò che è in queste pagine, in un unico file. Le modifiche compaiono nelle pagine dopo il salvataggio.
-settings-file-manifest-lead = L’elenco di ciò che deadloader ha messo nella cartella del gioco. Il ripristino si basa su di esso: una voce sbagliata può lasciare file indietro.
+settings-file-manifest-lead = L’elenco di ciò che deadloader ha messo nella cartella del gioco. Ripristina si basa su di esso, e una voce sbagliata può lasciare file indietro.
 settings-json-error = Questo non è JSON valido, quindi non è stato salvato.
 settings-json-where = Riga { $line }, colonna { $column }: qui o poco prima manca o avanza qualcosa, spesso una virgola o una virgoletta.
-settings-json-fix = Correggi quel punto e salva di nuovo; fino ad allora deadloader continua a usare il file attuale.
+settings-json-fix = Correggi quel punto e salva di nuovo. Fino ad allora deadloader continua a usare il file attuale.
 settings-json-refused = Questi valori non sono utilizzabili, quindi non è stato salvato nulla.
-settings-json-newer = Questo file viene da un deadloader più recente (formato { $found }; questa versione legge fino a { $supported }), quindi non è stato salvato.
+settings-json-newer = Questo file viene da un deadloader più recente (formato { $found }, e questa versione legge fino a { $supported }), quindi non è stato salvato.
 settings-json-invalid = deadloader non può usare questo file, quindi non è stato salvato.
 settings-json-details = Dettagli
 settings-problem-unknown-field = { $path }: non è un’impostazione di questa versione.
@@ -269,24 +269,24 @@ settings-json-saved = Valido e salvato. Versione precedente conservata come { $b
 settings-json-saved-plain = Valido e salvato.
 settings-json-save = Controlla e salva
 settings-json-discard = Annulla le mie modifiche
-settings-json-backup = Prima di salvare, il file precedente viene conservato come copia; restano le ultime 10.
-settings-domains-group = Domini consentiti aggiuntivi
-settings-domains-lead = deadloader parla solo con GameBanana. Se un download viene reindirizzato a un altro host e bloccato, puoi consentire quell’host qui. In Attività le richieste verso di esso sono segnate come «aggiunto dall’utente».
+settings-json-backup = Prima di salvare, il file precedente viene conservato come copia. Restano le ultime 10.
+settings-domains-group = Host consentiti aggiuntivi
+settings-domains-lead = Se un download è stato bloccato perché si è spostato su un host diverso da GameBanana, puoi consentire quell’host qui. Attività segna le sue richieste come «aggiunto dall’utente».
 settings-domains-built-in = Integrati:
 settings-domain-user = aggiunto dall’utente
-settings-domains-none = Nessun dominio aggiuntivo.
-settings-domain-add = Aggiungi un dominio
-settings-domain-hint = Solo il nome host, ad es. files.example.com.
-settings-domain-empty = Inserisci prima un nome host, ad es. files.example.com.
-settings-domain-not-host = Inserisci solo il nome host, senza https:// né percorso, ad es. files.example.com.
-settings-domain-invalid = «{ $host }» non è un nome host. Controlla come è scritto, ad es. files.example.com.
+settings-domains-none = Nessun host aggiuntivo.
+settings-domain-add = Aggiungi un host
+settings-domain-hint = Solo il nome host, ad esempio files.example.com.
+settings-domain-empty = Inserisci prima un nome host, ad esempio files.example.com.
+settings-domain-not-host = Inserisci solo il nome host, senza https:// né percorso. Ad esempio files.example.com.
+settings-domain-invalid = «{ $host }» non è un nome host. Controlla come è scritto, ad esempio files.example.com.
 settings-domain-built-in = { $host } è integrato e sempre consentito.
 settings-domain-listed = { $host } è già nell’elenco.
 
 # About
 settings-version = versione { $version }
 settings-commit = Compilato dal commit
-settings-commit-local = Build locale: non compilata da GitHub Actions
+settings-commit-local = Build locale, non compilata da GitHub Actions
 settings-copy-commit = Copia l’id del commit
 settings-release-page = Pagina della release
 settings-licence-group = Licenza
@@ -302,17 +302,17 @@ settings-verify-attest = Verifica l’attestazione della build
 settings-verify-attest-help = Dimostra che GitHub Actions ha compilato questo file dal codice sorgente pubblicato. Serve GitHub CLI:
 settings-copy-hash = Copia il checksum
 settings-copy-command = Copia il comando
-settings-unsigned = deadloader.exe non ha la firma del codice.
+settings-unsigned = deadloader.exe non ha la firma del codice
 settings-unsigned-text = Windows SmartScreen potrebbe dire «Windows ha protetto il PC» al primo avvio. Le due verifiche sopra servono a confermare che il file è autentico.
 settings-webview-group = Motore della finestra
-settings-webview-help = La finestra di deadloader è disegnata da WebView2, una parte di Windows. Windows lo aggiorna da solo. deadloader disattiva:
+settings-webview-help = La finestra usa WebView2, che è incluso in Windows e viene aggiornato da Windows. deadloader disattiva:
 settings-webview-off-1 = Le query DNS-over-HTTPS
 settings-webview-off-2 = L’accesso con l’account Microsoft nella finestra
 settings-webview-off-3 = SmartScreen
 settings-webview-off-4 = Il traffico di rete in background e gli aggiornamenti dei componenti
 settings-webview-off-5 = Le chiamate al server della compilazione automatica dei moduli
 settings-webview-off-6 = Le segnalazioni di errore a Microsoft (domain reliability)
-settings-webview-no-route = E la finestra non ha alcuna via verso Internet.
+settings-webview-no-route = deadloader blocca anche l’accesso a Internet della finestra stessa.
 settings-webview-unknown = versione sconosciuta
 settings-data-group = I tuoi dati
 settings-data-folder = Cartella dei dati
@@ -326,8 +326,8 @@ settings-notice-again = Rileggilo
 settings-d7-title = Ripristinare la cartella del gioco su { $drive }?
 settings-d7-from =
     { $others ->
-        [0] L’installazione del profilo selezionato { $profile }. deadloader rimuove da
-       *[other] L’installazione del profilo selezionato { $profile } (usata anche da { $others }). deadloader rimuove da
+        [0] La cartella del gioco del profilo selezionato { $profile }. deadloader rimuove da
+       *[other] La cartella del gioco del profilo selezionato { $profile } (usata anche da { $others }). deadloader rimuove da
     }
 settings-d7-files =
     { $count ->
@@ -335,23 +335,23 @@ settings-d7-files =
        *[other] { $count } file di mod che ha aggiunto in
     }
 settings-d7-line = Le sue righe in gameinfo.gi
-settings-d7-line-why = — il file torna com’era installato da Steam.
+settings-d7-line-why = (il file torna com’era installato da Steam)
 settings-d7-stays = Resta com’è:
-settings-d7-library = La tua libreria — { $mods } mod, { $size }
+settings-d7-library = La tua libreria: { $mods } mod, { $size }
 settings-d7-profiles =
     { $count ->
-        [one] Il tuo profilo — { $names }
-       *[other] I tuoi { $count } profili — { $names }
+        [one] Il tuo profilo: { $names }
+       *[other] I tuoi { $count } profili: { $names }
     }
-settings-d7-other = L’installazione su { $path } ({ $profile }): non viene toccata. Per ripristinarla, seleziona un profilo che la usa e ripristina di nuovo.
-settings-d7-other-plain = L’installazione su { $path }: non viene toccata.
+settings-d7-other = La cartella del gioco su { $path } ({ $profile }) non viene toccata. Per ripristinarla, seleziona un profilo che la usa e ripristina di nuovo.
+settings-d7-other-plain = La cartella del gioco su { $path } non viene toccata.
 settings-d7-back = Applica o Gioca riporta tutto.
 settings-d7-foreign =
     { $count ->
-        [one] Rimuovi anche 1 file che deadloader non ha creato
-       *[other] Rimuovi anche { $count } file che deadloader non ha creato
+        [one] Rimuovi anche 1 altro file dalla cartella delle mod
+       *[other] Rimuovi anche { $count } altri file dalla cartella delle mod
     }
-settings-d7-foreign-why = da un altro programma o da un’installazione manuale. Vengono eliminati definitivamente; deadloader non può recuperarli.
+settings-d7-foreign-why = da un altro programma o da un’installazione manuale. Vengono eliminati per sempre e deadloader non può recuperarli.
 settings-d7-confirm = Ripristina
 settings-d7-confirm-foreign =
     { $count ->
@@ -384,10 +384,10 @@ settings-d8-settings-has =
     }
 settings-d8-other = Altro
 settings-d8-other-has = download parziali, copie di gameinfo.gi, dati del motore della finestra
-settings-d8-exe = Non eliminato: deadloader.exe stesso; eliminalo tu se non ti serve più.
+settings-d8-exe = Non eliminato: deadloader.exe. Eliminalo tu se non ti serve più.
 settings-d8-rollback = Prima ripristina ogni cartella del gioco usata da deadloader (consigliato)
-settings-d8-rollback-why = Rimuove i file di mod di deadloader e le sue righe in gameinfo.gi da ogni cartella del gioco prima di eliminare. I file estranei restano.
-settings-d8-rollback-off = Non spuntato: i file di mod di deadloader restano nelle cartelle del gioco e Deadlock continua a caricarli, senza più deadloader per rimuoverli.
+settings-d8-rollback-why = Rimuove i file di mod di deadloader e le sue righe in gameinfo.gi da ogni cartella del gioco prima di eliminare. Gli altri file nella cartella delle mod restano.
+settings-d8-rollback-off = Non spuntato: i file di mod di deadloader restano nelle cartelle del gioco e Deadlock continua a caricarli. Dovresti rimuoverli a mano.
 settings-d8-type-1 = Per confermare, scrivi
 settings-d8-type-2 = { "" }
 settings-d8-word = elimina
@@ -400,9 +400,9 @@ settings-d8-confirm-rollback = Ripristina, elimina e chiudi
 
 # Reset
 settings-reset-title = Ripristinare tutte le impostazioni?
-settings-reset-body = Ogni impostazione torna al predefinito, compresi gli host di immagini consentiti e i domini aggiuntivi.
+settings-reset-body = Ogni impostazione torna al predefinito, compresi gli host di immagini consentiti e gli host aggiuntivi.
 settings-reset-keeps = La tua libreria, i tuoi profili e i log non vengono toccati, e la cartella del gioco resta com’è.
 settings-reset-backup = Una copia delle impostazioni attuali viene conservata come settings.json.bak-…
 settings-reset-confirm = Ripristina le impostazioni
-settings-reset-done = Tutte le impostazioni sono state ripristinate.
+settings-reset-done = Tutte le impostazioni sono tornate ai valori predefiniti
 settings-reset-done-text = Copia: { $backup }

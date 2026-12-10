@@ -19,48 +19,48 @@ game-found = Deadlock trovato
 game-running = Deadlock è in esecuzione
 game-missing = Deadlock non trovato
 game-on-drive = { $status } · { $drive }
-game-at-path = { $status } — { $path }
+game-at-path = { $status } · { $path }
 network-online = Online
 network-offline = Offline
 network-offline-detail = catalogo salvato alle { $time }
 network-local = Modalità locale
 network-local-detail = nessuna richiesta
-network-title-online = Online — apri Attività
+network-title-online = Online. Fai clic per aprire Attività
 network-title-running =
-    Online — { $count ->
+    Online. { $count ->
         [one] { $count } richiesta in corso
        *[other] { $count } richieste in corso
-    } — apri Attività
-network-title-offline = Offline — catalogo salvato alle { $time } — apri Attività
-network-title-local = Modalità locale — nessuna richiesta di rete — apri Attività
+    }. Fai clic per aprire Attività
+network-title-offline = Offline. Viene mostrato il catalogo salvato alle { $time }. Fai clic per aprire Attività
+network-title-local = Modalità locale. Nessuna richiesta di rete. Fai clic per aprire Attività
 play = Gioca
 play-applying = Applicazione…
 play-running = Deadlock è già in esecuzione
-play-missing = Deadlock non è stato trovato — scegli prima la cartella del gioco
+play-missing = Deadlock non è stato trovato. Scegli prima la cartella del gioco
 window-minimize = Riduci a icona
 window-maximize = Ingrandisci
 window-close = Chiudi
 play-confirm-title = Applicare { $profile } e avviare Deadlock?
 play-confirm-off =
     { $count ->
-        [one] 1 mod verrà disattivato:
-       *[other] { $count } mod verranno disattivati:
+        [one] 1 mod verrà disattivata:
+       *[other] { $count } mod verranno disattivate:
     }
 play-confirm-on =
     { $count ->
-        [one] 1 mod verrà attivato: { $mods }.
-       *[other] { $count } mod verranno attivati: { $mods }.
+        [one] 1 mod verrà attivata: { $mods }.
+       *[other] { $count } mod verranno attivate: { $mods }.
     }
-play-confirm-keep = { $applied } resta nei tuoi profili: puoi tornarci in qualsiasi momento.
+play-confirm-keep = { $applied } resta nei tuoi profili. Puoi tornarci in qualsiasi momento.
 play-confirm-cancel = Annulla
 play-confirm-play = Applica e gioca
 toast-dismiss = Ignora
 
 # What the start found (toasts).
-notice-swept = Eliminati i file rimasti nella libreria che nessun mod usava: { $count }.
-notice-broken-profiles = Profili che non è stato possibile leggere: { $names }.
+notice-swept = Eliminati i file rimasti nella libreria che nessuna mod usava: { $count }
+notice-broken-profiles = Profili che non è stato possibile leggere: { $names }
 notice-broken-profiles-text = I loro file restano come sono.
-notice-settings-corrected = Alcune impostazioni sono tornate ai valori predefiniti.
+notice-settings-corrected = Alcune impostazioni sono tornate ai valori predefiniti
 notice-settings-corrected-text = Così come erano scritte non si potevano usare: { $fields }.
 notice-open-profiles = Apri Profili
 notice-open-settings = Apri Impostazioni
