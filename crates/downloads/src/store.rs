@@ -253,8 +253,6 @@ fn part_id(name: &str) -> Option<TaskId> {
         .flatten()
 }
 
-/// One of the archive formats deadloader reads, from the listed name; anything else is `bin` (the format is detected
-/// from the bytes when unpacking anyway).
 /// Characters kept of a kept archive's name before the extension; well inside Windows' path limits.
 const KEPT_NAME_CHARS: usize = 150;
 
@@ -263,12 +261,12 @@ const KEPT_NAME_CHARS: usize = 150;
 /// a taken one gets ` (2)`, ` (3)`, ….
 pub fn kept_name(wanted: &str, ext: &str, free: impl Fn(&str) -> bool) -> String {
     let dotted = format!(".{ext}");
-    let stem = if wanted.len() > dotted.len()
-        && wanted[wanted.len() - dotted.len()..].eq_ignore_ascii_case(&dotted)
-    {
-        &wanted[..wanted.len() - dotted.len()]
-    } else {
-        wanted
+    // The name comes from GameBanana: its end may be letters of several bytes, so it is cut only where a letter
+    // ends (`get` gives nothing in the middle of one).
+    let cut = wanted.len().saturating_sub(dotted.len());
+    let stem = match wanted.get(cut..) {
+        Some(end) if cut > 0 && end.eq_ignore_ascii_case(&dotted) => &wanted[..cut],
+        _ => wanted,
     };
     let cleaned: String = stem
         .chars()
@@ -307,6 +305,8 @@ pub fn kept_name(wanted: &str, ext: &str, free: impl Fn(&str) -> bool) -> String
         .expect("a free name")
 }
 
+/// One of the archive formats deadloader reads, from the listed name; anything else is `bin` (the format is detected
+/// from the bytes when unpacking anyway).
 pub fn archive_extension(file_name: &str) -> &'static str {
     let ext = Path::new(file_name)
         .extension()
@@ -461,6 +461,16 @@ mod tests {
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].1.op, FileOp::Delete);
         assert_eq!(store.highest_id_on_disk(), 3);
+    }
+
+    #[test]
+    fn a_name_that_ends_in_letters_of_more_than_one_byte_is_kept_whole() {
+        let free = |_: &str| true;
+        // No extension we know, so the name is compared with ".bin": four bytes back is inside "и".
+        assert_eq!(kept_name("скин2", "bin", free), "скин2.bin");
+        assert_eq!(kept_name("скин", "zip", free), "скин.zip");
+        assert_eq!(kept_name("мод.ZIP", "zip", free), "мод.zip");
+        assert_eq!(kept_name("日本語", "7z", free), "日本語.7z");
     }
 
     #[test]
