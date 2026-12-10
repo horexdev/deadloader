@@ -8,6 +8,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - .github/scripts/zero-connections.ps1
+      - cliff.toml
       - about.toml
       - about.hbs
       - ui/build/notices.ts
@@ -23,13 +25,11 @@ env:
   GIT_CLIFF_VERSION: 2.14.2
 
 jobs:
-  release:
+  # Builds and checks everything with a read-only token: no step that runs code from the repository or from a
+  # registry holds a token that can write.
+  build:
     name: Release zip (exe, licence, third-party notices)
     runs-on: windows-latest
-    permissions:
-      contents: write # the draft release
-      id-token: write # the build provenance attestation
-      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,6 +62,9 @@ jobs:
         run: |
           $exe = Get-Item target/release/deadloader.exe
           if ($exe.Length -gt 12MB) { "::error::deadloader.exe is over the 12 MB budget"; exit 1 }
+      - name: Zero remote connections from the whole process tree
+        shell: pwsh
+        run: .github/scripts/zero-connections.ps1 -Exe target/release/deadloader.exe -Seconds 20
       - name: Third-party notices (decision 167)
         shell: pwsh
         run: |
@@ -99,25 +102,50 @@ jobs:
             "- SHA-256 of the zip: ``$env:ZIP_SHA256``",
             "- SHA-256 of deadloader.exe: ``$env:EXE_SHA256``",
             "- Built by GitHub Actions from this tag; check it with ``gh attestation verify $env:ZIP --repo $env:GITHUB_REPOSITORY``.",
-            '- This release is not code-signed yet, so Windows may show "Windows protected your PC": choose "More info" →',
-            '  "Run anyway" after checking the hash.',
-            "- Code signing: see the [code signing policy](https://github.com/$env:GITHUB_REPOSITORY#code-signing-policy);",
-            '  signing through SignPath Foundation starts once the project is approved.',
+            '- The exe is not code-signed, so Windows SmartScreen may show "Windows protected your PC": check the hash,',
+            '  then choose "More info" → "Run anyway".',
             ''
           )
           ($intro + (Get-Content "$env:RUNNER_TEMP/changes.md")) | Set-Content "$env:RUNNER_TEMP/notes.md"
           Get-Content "$env:RUNNER_TEMP/notes.md" | Select-Object -First 40 >> $env:GITHUB_STEP_SUMMARY
+      - name: Collect what the release needs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item dist/* out
+          Copy-Item target/release/deadloader.exe, "$env:RUNNER_TEMP/notes.md" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: out
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job with a token that can write. It runs no code from the repository: it attests the files the build
+  # job made and opens the draft release.
+  publish:
+    name: Attestation and draft release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the draft release
+      id-token: write # the build provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: out
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        if: github.ref_type == 'tag'
         with:
           subject-path: |
-            dist/*.zip
-            target/release/deadloader.exe
+            out/*.zip
+            out/deadloader.exe
       - name: Draft release
-        if: github.ref_type == 'tag'
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: >
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist).FullName --draft --verify-tag
-          --title "deadloader $env:VERSION" --notes-file "$env:RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" out/*.zip out/*.sha256 --draft --verify-tag
+          --title "deadloader ${GITHUB_REF_NAME#v}" --notes-file out/notes.md

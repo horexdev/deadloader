@@ -8,8 +8,9 @@ A portable, transparent mod manager for [Deadlock](https://store.steampowered.co
 - Browse, search and install mods and sounds from GameBanana inside the app.
 - Keep a local library; enable, disable and order mods; switch between profiles.
 - Every network request and every file operation is shown in the app and written to a log.
-- deadloader talks only to GameBanana. No account, no telemetry, no backend of its own.
-- Everything it changes in the game can be undone with one click.
+- No account, no telemetry, no backend of its own. With the catalog on it connects to GameBanana; the full list is
+  under [Network](#network).
+- Roll back removes what it put into the game.
 
 deadloader is not affiliated with Valve or GameBanana.
 
@@ -21,10 +22,10 @@ Get `deadloader-<version>-windows-x64.zip` from [Releases](https://github.com/ho
 and is built by GitHub Actions with an
 [artifact attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations):
 ```
-gh attestation verify deadloader-0.1.0-windows-x64.zip --repo horexdev/deadloader
+gh attestation verify deadloader-<version>-windows-x64.zip --repo horexdev/deadloader
 ```
-Releases are not code-signed yet, so Windows may show "Windows protected your PC" — choose "More info → Run anyway"
-after checking the hash.
+Releases are not code-signed, so Windows SmartScreen may show "Windows protected your PC". Check the hash, then choose
+"More info" → "Run anyway".
 
 ## Install
 deadloader is a single exe and needs no installation.
@@ -45,15 +46,24 @@ In the game, deadloader only adds mod files to `game\citadel\addons\` and three 
 (the addons folder first, and the game's own folder kept as its main and save folder).
 
 ## Uninstall
-Settings → Game → **Rollback** removes everything deadloader put into the game. Then delete the deadloader folder.
+1. Settings → Game → **Roll back…** removes the mod files and the lines deadloader put into the game.
+2. Delete the deadloader folder.
+
+Settings → Game → **Delete all data…** can do the roll back and delete the library, profiles, logs, cache and
+settings in one go; `deadloader.exe` is then the only file left for you to delete.
 
 ## Network
-With the catalog on, deadloader connects only to `gamebanana.com`, `images.gamebanana.com`, `files.gamebanana.com`
-and `filecache<number>.gamebanana.com` — plus image hosts you allow for mod descriptions, and GitHub if you enable the
-deadloader update check. In local mode it makes no network requests at all.
-The window is drawn by Microsoft WebView2, part of Windows. deadloader starts it with its online features
-(DNS-over-HTTPS, Microsoft account sign-in, SmartScreen, component updates and others) switched off and gives it no
-route to the internet; WebView2 itself is updated by Windows.
+With the catalog on, deadloader connects to:
+- `gamebanana.com`, `images.gamebanana.com`, `files.gamebanana.com` and `filecache<number>.gamebanana.com`;
+- image hosts you allow for mod descriptions, and hosts you add yourself in Settings → Advanced;
+- `api.github.com`, once per start, if you turn on the deadloader update check.
+
+In local mode deadloader makes no requests. Every request is listed in Activity and written to the log.
+
+The window uses Microsoft WebView2, which comes with Windows and is updated by Windows. deadloader starts it with its
+online features (DNS-over-HTTPS, Microsoft account sign-in, SmartScreen, component updates and others) turned off and
+blocks the window's own internet access. Every release build is checked for connections from deadloader's own
+processes. What Windows services do on their own while a WebView2 window is open is outside that check.
 
 ## Privacy
 deadloader collects nothing and sends nothing about you. It transfers no information to other networked systems
@@ -61,16 +71,23 @@ unless you ask for it: GameBanana when you turn the catalog on, image hosts you 
 update check (see [Network](#network)). Logs stay on your PC and hide your Windows user name.
 Requests to GameBanana are subject to GameBanana's [Terms of Service](https://gamebanana.com/wikis/334).
 
-## Code signing policy
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/).
+## Build from source
+You need the Rust toolchain named in `rust-toolchain.toml` (rustup installs it by itself), Node.js of the version in
+`ui/.node-version`, and pnpm.
+```
+cd ui
+pnpm install --frozen-lockfile
+pnpm build
+cd ..
+cargo build --release -p deadloader
+```
+The exe is `target\release\deadloader.exe`. Checks before a pull request: `cargo fmt --all --check`,
+`cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and in `ui`: `pnpm check`,
+`pnpm lint`, `pnpm test`.
 
-- Committers and reviewers: [horexdev](https://github.com/horexdev)
-- Approvers: [horexdev](https://github.com/horexdev)
-
-Every signed release is built by GitHub Actions from a tagged commit of this repository and approved by hand.
-Privacy: see [Privacy](#privacy). Releases up to 0.1.0 are not signed; signing starts once SignPath Foundation
-approves the project.
+## Problems and security
+Report bugs in [Issues](https://github.com/horexdev/deadloader/issues); the log entry id from an error's Details helps.
+For a security problem see [SECURITY.md](SECURITY.md).
 
 ## License
 [GPL-3.0](LICENSE). Mods are made by their authors and are subject to their own licences; you use them at your own risk.
