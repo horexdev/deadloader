@@ -181,7 +181,9 @@ export type Notice =
   | { kind: 'swept'; files: number }
   | { kind: 'broken_profiles'; names: string[] }
   | { kind: 'damaged_files'; files: string[] }
-  | { kind: 'foreign'; files: number };
+  | { kind: 'foreign'; files: number }
+  /** F5: a game update put the original gameinfo.gi back; `fixed`: our lines are in again. */
+  | { kind: 'game_updated'; fixed: boolean };
 
 /** A push from the core (crates/app/src/events.rs `UiEvent`). */
 export type UiEvent =

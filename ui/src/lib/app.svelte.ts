@@ -116,6 +116,8 @@ export class AppState {
   progress: Applying | null = $state(null);
   /** The last apply or Play found gameinfo.gi changed by another program (D10). */
   gameinfoForeign = $state(false);
+  /** F5 with automatic fixing off: a game update put the original gameinfo.gi back; the Library offers "Fix now". */
+  gameinfoReset = $state(false);
   /** An update that arrived needs the user to map its files (D5, 169). */
   mapping: Extract<UpdateStep, { kind: 'needs_mapping' }> | null = $state(null);
   #toastId = 0;
@@ -176,6 +178,8 @@ export class AppState {
             title: describe({ id: 'N6', args: { count: event.data.files } }).what,
             action: { label: t('library-review'), onclick: () => router.go('library') },
           });
+        } else if (event.data.kind === 'game_updated') {
+          this.gameUpdated(event.data.fixed);
         }
         break;
       case 'apply_after_game_failed':
@@ -391,6 +395,41 @@ export class AppState {
   /** Looks for the game again ("Search again" when Deadlock wasn't found). */
   async refreshGame(): Promise<void> {
     this.game = await shell.gameStatus().catch(() => this.game);
+  }
+
+  /** F5: the game was updated. Fixed by the core: N1. Not fixed (automatic fixing is off): "Fix now". */
+  private gameUpdated(fixed: boolean): void {
+    this.gameinfoReset = !fixed;
+    if (fixed) {
+      const text = describe({ id: 'N1', args: {} });
+      this.toast({ kind: 'success', title: text.what, ...(text.why ? { text: text.why } : {}) });
+    } else {
+      this.toast({
+        kind: 'warning',
+        title: t('library-gameinfo-reset-title'),
+        text: t('library-gameinfo-reset-text'),
+        action: { label: t('library-gameinfo-fix-now'), onclick: () => void this.fixGameinfo() },
+      });
+    }
+  }
+
+  /** "Fix now" (F5): our lines go back into an original gameinfo.gi; a file someone else changed opens D10. */
+  async fixGameinfo(): Promise<void> {
+    try {
+      const status = await libraryApi.gameinfo(true);
+      this.gameinfoReset = false;
+      if (status.state === 'ours') {
+        this.gameUpdated(true);
+      } else if (status.state === 'foreign') {
+        this.gameinfoForeign = true;
+        router.go('library');
+      } else {
+        // Still the original: the game is running, or its folder is gone. The banner comes back.
+        this.gameinfoReset = status.state === 'vanilla';
+      }
+    } catch (error) {
+      this.fail(error);
+    }
   }
 
   /** "Check for updates" (38, F8). */

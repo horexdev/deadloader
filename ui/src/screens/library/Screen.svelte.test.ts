@@ -85,6 +85,18 @@ describe('the Library screen', () => {
     expect(all(target, 'button').some((b) => b.textContent?.includes('Browse catalog'))).toBe(false);
   });
 
+  it('shows a banner with Fix now after a game update when automatic fixing is off (F5)', async () => {
+    const target = await start();
+    expect(target.textContent).not.toContain('Deadlock was updated — mods are off');
+    app.gameinfoReset = true;
+    await settle();
+    expect(target.textContent).toContain('Deadlock was updated — mods are off');
+    const fix = vi.spyOn(app, 'fixGameinfo').mockResolvedValue();
+    button(target, 'Fix now').click();
+    expect(fix).toHaveBeenCalled();
+    app.gameinfoReset = false;
+  });
+
   it('says when Deadlock wasn’t found and keeps the toggles off', async () => {
     const target = await start('library-game-missing');
     expect(target.textContent).toContain('Deadlock wasn’t found.');

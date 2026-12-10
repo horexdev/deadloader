@@ -82,6 +82,43 @@ describe('the app state', () => {
     });
   });
 
+  describe('a game update that put the original gameinfo.gi back (F5)', () => {
+    // "Fix now" can open the Library; the mock core picks its data by the address, so put it back.
+    afterEach(() => {
+      history.replaceState(null, '', '/');
+    });
+
+    it('says that the mods were restored when the core fixed the file', () => {
+      app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: true } });
+      expect(app.toasts.at(-1)?.title).toBe('Deadlock was updated — mods restored.');
+      expect(app.gameinfoReset).toBe(false);
+    });
+
+    it('offers Fix now when automatic fixing is off, and fixes on request', async () => {
+      app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
+      expect(app.gameinfoReset).toBe(true);
+      const toast = app.toasts.at(-1);
+      expect(toast?.title).toBe('Deadlock was updated — mods are off');
+      expect(toast?.action?.label).toBe('Fix now');
+
+      const { library } = await import('./api');
+      const fix = vi.spyOn(library, 'gameinfo').mockResolvedValue({ state: 'ours', path: 'gameinfo.gi', diff: null });
+      await app.fixGameinfo();
+      expect(fix).toHaveBeenCalledWith(true);
+      expect(app.gameinfoReset).toBe(false);
+      expect(app.toasts.at(-1)?.title).toBe('Deadlock was updated — mods restored.');
+    });
+
+    it('hands a file changed by another program over to the dialog about it', async () => {
+      app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
+      const { library } = await import('./api');
+      vi.spyOn(library, 'gameinfo').mockResolvedValue({ state: 'foreign', path: 'gameinfo.gi', diff: null });
+      await app.fixGameinfo();
+      expect(app.gameinfoReset).toBe(false);
+      expect(app.gameinfoForeign).toBe(true);
+    });
+  });
+
   it('knows how many network requests are running (the sidebar)', () => {
     expect(app.running).toBe(0);
     devtools.setRunning(2);
