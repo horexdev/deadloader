@@ -746,8 +746,9 @@ export class LibraryMock {
       },
       mod_link_files: () => null,
       updates_check: () => {
+        // Like the core: local mode is a result with `stopped`, not a failure.
         if (!this.host.catalogEnabled()) {
-          throw { kind: 'local_mode' };
+          return { checks: this.updates.checks.map((c) => ({ mod_id: c.mod_id, status: { kind: 'not_checked' } })), available: 0, stopped: { kind: 'local_mode' } };
         }
         return this.wait(structuredClone(this.updates));
       },

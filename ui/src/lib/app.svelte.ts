@@ -32,6 +32,7 @@ import {
   type Settings,
   type TaskSnapshot,
   type UiEvent,
+  type CatalogError,
   type UpdateReport,
   type UserMessage,
 } from './api';
@@ -160,7 +161,10 @@ export class AppState {
         break;
       case 'updates':
         this.updates = event.data;
-        this.updatesAt = Date.now();
+        // A check that stopped before asking GameBanana is not a check: the header keeps the earlier time.
+        if (event.data.stopped === null) {
+          this.updatesAt = Date.now();
+        }
         break;
       case 'update_step':
         this.updateStep(event.data.step);
@@ -397,6 +401,11 @@ export class AppState {
     this.checking = true;
     try {
       this.updates = await updatesApi.check();
+      const stopped = this.updates.stopped;
+      if (stopped !== null) {
+        this.checkStopped(stopped);
+        return;
+      }
       this.updatesAt = Date.now();
       if (this.updates.available > 0) {
         this.toast({ kind: 'info', title: describe({ id: 'N3', args: { count: this.updates.available } }).what });
@@ -405,6 +414,27 @@ export class AppState {
       this.fail(error);
     } finally {
       this.checking = false;
+    }
+  }
+
+  /** The user asked for a check and GameBanana could not be asked: say why (the core reports it as a result). */
+  private checkStopped(stopped: CatalogError): void {
+    switch (stopped.kind) {
+      case 'local_mode':
+        this.toast({ kind: 'info', title: t('catalog-local-title'), text: t('catalog-local-do') });
+        break;
+      case 'offline':
+        this.toast({ kind: 'info', title: t('network-offline'), text: t('library-not-checked') });
+        break;
+      case 'rate_limited':
+      case 'api_changed':
+      case 'blocked':
+      case 'refused':
+      case 'internal':
+        this.fail(stopped.message);
+        break;
+      default:
+        this.fail(new Error(`update check stopped: ${stopped.kind}`));
     }
   }
 
