@@ -10,7 +10,7 @@ use crate::fs::FileOps;
 use crate::place::{PlaceError, Placement, place_with};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
-use std::io::{self, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,10 +72,24 @@ impl JournalStore for FileJournal {
     fn append(&self, line: &str) -> io::Result<()> {
         let mut f = std::fs::OpenOptions::new()
             .create(true)
-            .append(true)
+            .read(true)
+            .write(true)
+            .truncate(false)
             .open(&self.path)?;
-        f.write_all(line.as_bytes())?;
-        f.write_all(b"\n")?;
+        // A crash in the middle of a record leaves it without its line end. Appending after it would glue the new
+        // record to the fragment and lose both, so the fragment goes first.
+        let mut text = Vec::new();
+        f.read_to_end(&mut text)?;
+        let whole = text.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
+        if whole < text.len() {
+            f.set_len(whole as u64)?;
+        }
+        f.seek(io::SeekFrom::Start(whole as u64))?;
+        // One write for the record and its line end: less room for a new fragment.
+        let mut record = Vec::with_capacity(line.len() + 1);
+        record.extend_from_slice(line.as_bytes());
+        record.push(b'\n');
+        f.write_all(&record)?;
         f.sync_data()
     }
 
@@ -817,6 +831,83 @@ mod tests {
         journal.append("two").expect("append");
         assert_eq!(journal.read_all().expect("read"), "one\ntwo\n");
         journal.clear().expect("clear");
+        assert_eq!(journal.read_all().expect("read"), "");
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    fn journal_file(name: &str) -> (PathBuf, FileJournal) {
+        let dir =
+            std::env::temp_dir().join(format!("deadloader-journal-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let journal = FileJournal::new(dir.join("journal.jsonl"));
+        (dir, journal)
+    }
+
+    #[test]
+    fn the_file_journal_drops_a_torn_record_before_appending() {
+        let (dir, journal) = journal_file("torn");
+        // A crash in the middle of a record: no line end after it.
+        std::fs::write(
+            dir.join("journal.jsonl"),
+            b"one
+{\"rec\":\"do",
+        )
+        .expect("torn file");
+        journal.append("two").expect("append");
+        assert_eq!(
+            journal.read_all().expect("read"),
+            "one
+two
+"
+        );
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    /// The journal file as it really is on disk, with a store that "loses power" when the journal is cleared.
+    struct CrashOnClear<'a>(&'a FileJournal);
+
+    impl JournalStore for CrashOnClear<'_> {
+        fn append(&self, line: &str) -> io::Result<()> {
+            self.0.append(line)
+        }
+        fn read_all(&self) -> io::Result<String> {
+            self.0.read_all()
+        }
+        fn clear(&self) -> io::Result<()> {
+            Err(io::Error::other("power cut"))
+        }
+    }
+
+    #[test]
+    fn a_change_rolled_forward_after_a_torn_record_stays_done_after_a_second_crash() {
+        let (fs, _, steps) = scenario();
+        let (dir, journal) = journal_file("two-crashes");
+        // First crash: the plan is recorded, the next record was cut off in the middle, no step ran.
+        let begin = serde_json::to_string(&Record::Begin {
+            tx: 1,
+            steps: steps.clone(),
+            meta: serde_json::Value::Null,
+        })
+        .expect("begin");
+        std::fs::write(
+            dir.join("journal.jsonl"),
+            format!(
+                "{begin}
+{{\"rec\":\"do"
+            ),
+        )
+        .expect("journal");
+
+        // Recovery goes forward and commits; the second crash comes before the journal is cleared.
+        assert!(recover(&fs, &CrashOnClear(&journal)).is_err());
+        assert_eq!(fs.snapshot(), after_state());
+
+        // The next start must see the commit and leave the finished change alone.
+        assert_eq!(
+            recover(&fs, &journal).expect("recovery"),
+            Recovery::Completed
+        );
+        assert_eq!(fs.snapshot(), after_state());
         assert_eq!(journal.read_all().expect("read"), "");
         std::fs::remove_dir_all(&dir).expect("cleanup");
     }
