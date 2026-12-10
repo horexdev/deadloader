@@ -881,7 +881,7 @@ impl Settings {
         c.list(
             "game.manual_installations",
             &mut self.game.manual_installations,
-            |p| (!p.trim().is_empty()).then(|| p.to_owned()),
+            |p| is_local_drive_path(p).then(|| p.to_owned()),
             |a, b| a.eq_ignore_ascii_case(b),
         );
 
@@ -1215,6 +1215,22 @@ const SECTIONS: [&str; 11] = [
     "ui",
     "acknowledgements",
 ];
+
+/// Whether `path` names a folder on a drive of this PC: `X:\folder…` with either kind of slash. Not a network path
+/// (`\\host\share`, `//host/share`), not a device path (`\\?\`, `\\.\`), not a path without a drive or relative to
+/// one, not a bare drive. Game folders from settings, profiles and the manifest must pass this before anything is
+/// read or written there: looking at a network path already makes Windows sign in to the other machine.
+pub fn is_local_drive_path(path: &str) -> bool {
+    let bytes = path.trim().as_bytes();
+    let [drive, b':', separator, rest @ ..] = bytes else {
+        return false;
+    };
+    drive.is_ascii_alphabetic()
+        && matches!(separator, b'\\' | b'/')
+        && rest
+            .iter()
+            .any(|b| !matches!(b, b'\\' | b'/' | b' ' | b'.'))
+}
 
 /// Reads settings, correcting what it can (see the module docs).
 pub fn from_json(text: &str) -> Result<Loaded, SettingsError> {
@@ -2051,6 +2067,38 @@ mod tests {
                 "game.manual_installations",
                 "ui.last_selected_profile",
             ]
+        );
+    }
+
+    /// A game folder is a folder on one of this PC's drives. A network path would make Windows sign in to another
+    /// machine just by looking at it, and a path without a drive depends on where deadloader was started.
+    #[test]
+    fn a_game_folder_that_is_not_on_a_local_drive_is_dropped() {
+        let loaded = load_text(
+            r#"{ "schema": 1,
+                 "game": { "manual_installations": [
+                     "E:\\Games\\Deadlock",
+                     "\\\\host\\share\\Deadlock",
+                     "\\\\?\\UNC\\host\\share\\Deadlock",
+                     "\\\\.\\PhysicalDrive0",
+                     "//host/share/Deadlock",
+                     "Games\\Deadlock",
+                     "E:Games",
+                     "\\Games\\Deadlock"
+                 ] } }"#,
+        );
+        assert_eq!(
+            loaded.settings.game.manual_installations,
+            vec![r"E:\Games\Deadlock"]
+        );
+        assert_eq!(loaded.warnings.len(), 7, "{:?}", loaded.warnings);
+        assert!(
+            is_local_drive_path(r"e:/Games/Deadlock"),
+            "slashes are fine"
+        );
+        assert!(
+            !is_local_drive_path(r"E:\"),
+            "a bare drive is not a game folder"
         );
     }
 
