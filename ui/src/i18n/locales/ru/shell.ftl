@@ -19,26 +19,26 @@ game-found = Deadlock найден
 game-running = Deadlock запущен
 game-missing = Deadlock не найден
 game-on-drive = { $status } · { $drive }
-game-at-path = { $status } — { $path }
+game-at-path = { $status } · { $path }
 network-online = В сети
 network-offline = Нет сети
 network-offline-detail = сохранённый каталог от { $time }
 network-local = Локальный режим
 network-local-detail = без запросов
-network-title-online = В сети — открыть «Активность»
+network-title-online = В сети. Нажмите, чтобы открыть «Активность»
 network-title-running =
-    В сети — { $count ->
-        [one] выполняется { $count } запрос
-        [few] выполняются { $count } запроса
-        [many] выполняется { $count } запросов
-       *[other] выполняется { $count } запроса
-    } — открыть «Активность»
-network-title-offline = Нет сети — показан каталог, сохранённый в { $time } — открыть «Активность»
-network-title-local = Локальный режим — без сетевых запросов — открыть «Активность»
+    В сети. { $count ->
+        [one] Выполняется { $count } запрос
+        [few] Выполняются { $count } запроса
+        [many] Выполняется { $count } запросов
+       *[other] Выполняется { $count } запроса
+    }. Нажмите, чтобы открыть «Активность»
+network-title-offline = Нет сети. Показан каталог, сохранённый в { $time }. Нажмите, чтобы открыть «Активность»
+network-title-local = Локальный режим. Сетевых запросов нет. Нажмите, чтобы открыть «Активность»
 play = Играть
 play-applying = Применение…
 play-running = Deadlock уже запущен
-play-missing = Deadlock не найден — сначала выберите папку игры
+play-missing = Deadlock не найден. Сначала выберите папку игры
 window-minimize = Свернуть
 window-maximize = Развернуть
 window-close = Закрыть
@@ -57,16 +57,16 @@ play-confirm-on =
         [many] { $count } модов будут включены: { $mods }.
        *[other] { $count } мода будут включены: { $mods }.
     }
-play-confirm-keep = «{ $applied }» останется в ваших профилях — к нему можно вернуться в любой момент.
+play-confirm-keep = «{ $applied }» останется в ваших профилях. К нему можно вернуться в любой момент.
 play-confirm-cancel = Отмена
 play-confirm-play = Применить и играть
 toast-dismiss = Скрыть
 
 # What the start found (toasts).
-notice-swept = Удалены лишние файлы библиотеки, которые не использовал ни один мод: { $count }.
-notice-broken-profiles = Профили, которые не удалось прочитать: { $names }.
+notice-swept = Удалены лишние файлы библиотеки, которые не использовал ни один мод: { $count }
+notice-broken-profiles = Профили, которые не удалось прочитать: { $names }
 notice-broken-profiles-text = Их файлы оставлены как есть.
-notice-settings-corrected = Некоторые настройки возвращены к значениям по умолчанию.
+notice-settings-corrected = Некоторые настройки возвращены к значениям по умолчанию
 notice-settings-corrected-text = В записанном виде их нельзя было использовать: { $fields }.
 notice-open-profiles = Открыть профили
 notice-open-settings = Открыть настройки
