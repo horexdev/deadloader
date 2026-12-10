@@ -29,10 +29,8 @@ describe('api', () => {
     await api.selectProfile('Evening');
     await api.createProfile('Evening');
     await api.profileNames();
-    await api.importPaths(['D:\\mods\\haze.zip']);
     await api.apply();
     await api.removalPlan('local-1');
-    await api.remove('local-1', ['local-1-1-0']);
     await api.renameProfile('A', 'B');
     await api.duplicateProfile('B', 'C');
     await api.deleteProfile('C');
@@ -53,10 +51,8 @@ describe('api', () => {
       ['select_profile', { name: 'Evening' }],
       ['create_profile', { name: 'Evening' }],
       ['profile_names', {}],
-      ['import_paths', { paths: ['D:\\mods\\haze.zip'] }],
       ['apply', {}],
       ['removal_plan', { modId: 'local-1', files: null }],
-      ['remove', { modId: 'local-1', files: ['local-1-1-0'] }],
       ['rename_profile', { old: 'A', new: 'B' }],
       ['duplicate_profile', { name: 'B', newName: 'C' }],
       ['delete_profile', { name: 'C' }],

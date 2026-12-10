@@ -28,14 +28,6 @@ pub async fn choose(backend: Shared<'_>, mod_id: String, files: Vec<String>) -> 
 }
 
 #[tauri::command]
-pub async fn import_paths(
-    backend: Shared<'_>,
-    paths: Vec<PathBuf>,
-) -> Reply<Vec<Result<ImportOutcome, UserMessage>>> {
-    blocking(backend, move |b| b.import_paths(&paths)).await
-}
-
-#[tauri::command]
 pub async fn apply(backend: Shared<'_>) -> Reply<ApplyResult> {
     blocking(backend, move |b| b.apply()).await
 }
