@@ -6,12 +6,9 @@
 
 use crate::allowlist::Purpose;
 use crate::client::USER_AGENT;
-use crate::idle::IdleTimeout;
 use crate::transport::{HopRequest, HopResponse, Transport, TransportError, TransportErrorKind};
 use std::time::Duration;
 use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
-use ureq::unversioned::resolver::DefaultResolver;
-use ureq::unversioned::transport::{Connector, DefaultConnector};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransportConfig {
@@ -64,13 +61,13 @@ impl UreqTransport {
             .tls_config(tls)
             .timeout_connect(Some(config.connect_timeout))
             .timeout_recv_response(Some(config.read_timeout))
+            // The idle limit: no single wait for data, in either direction, may last longer. A phase deadline
+            // that comes sooner still wins.
+            .timeout_per_read(Some(config.idle_timeout))
+            .timeout_per_write(Some(config.idle_timeout))
             .build();
         Ok(Self {
-            agent: ureq::Agent::with_parts(
-                agent_config,
-                connector(config.idle_timeout),
-                DefaultResolver::default(),
-            ),
+            agent: ureq::Agent::new_with_config(agent_config),
             read_timeout: config.read_timeout,
         })
     }
@@ -105,11 +102,6 @@ impl Transport for UreqTransport {
             body: Box::new(response.into_body().into_reader()),
         })
     }
-}
-
-/// ureq's own connection chain (TCP, proxy, TLS) with the idle limit on top.
-fn connector(idle: Duration) -> impl Connector {
-    DefaultConnector::default().chain(IdleTimeout(idle))
 }
 
 /// Small responses get a total body budget. Downloads can legitimately take many minutes, so they have none: the idle
@@ -205,6 +197,18 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_idle_limit_bounds_every_wait_for_data() {
+        let transport = UreqTransport::new(&TransportConfig {
+            idle_timeout: Duration::from_secs(7),
+            ..TransportConfig::default()
+        })
+        .expect("transport");
+        let config = transport.agent.config();
+        assert_eq!(config.timeout_per_read(), Some(Duration::from_secs(7)));
+        assert_eq!(config.timeout_per_write(), Some(Duration::from_secs(7)));
+    }
+
     /// A peer that sends the headers and part of the body, then goes silent without closing: the read must fail with a
     /// timeout instead of blocking. Plain HTTP on loopback; nothing leaves the machine.
     #[test]
@@ -226,14 +230,13 @@ mod tests {
                 let _ = done_rx.recv();
             }
         });
+        // Like a download: no deadline for the whole body, only the limit on each wait.
         let config = ureq::Agent::config_builder()
             .http_status_as_error(false)
+            .timeout_per_read(Some(Duration::from_millis(300)))
+            .timeout_per_write(Some(Duration::from_millis(300)))
             .build();
-        let agent = ureq::Agent::with_parts(
-            config,
-            connector(Duration::from_millis(300)),
-            DefaultResolver::default(),
-        );
+        let agent = ureq::Agent::new_with_config(config);
         let started = Instant::now();
         let response = agent
             .get(&format!("http://127.0.0.1:{port}/"))
