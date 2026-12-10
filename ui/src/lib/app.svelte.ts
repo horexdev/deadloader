@@ -125,6 +125,7 @@ export class AppState {
   /** An update that arrived needs the user to map its files (D5, 169). */
   mapping: Extract<UpdateStep, { kind: 'needs_mapping' }> | null = $state(null);
   #toastId = 0;
+  #copiedTold = false;
   /** Who hears of new log lines (Activity's live view). */
   #logListeners: ((kinds: LogKind[]) => void)[] = [];
 
@@ -289,6 +290,14 @@ export class AppState {
       return;
     }
     this.remember(finished(task, 'installed'));
+    // N2, once the mod is in the game. While Deadlock runs it only waits, and N4 says so.
+    if (installed.changed?.applied) {
+      this.toast({
+        kind: 'success',
+        title: describe({ id: 'N2', args: { name: nameOf(task) } }).what,
+        action: { label: t('downloads-show-in-library'), onclick: () => router.go('library') },
+      });
+    }
   }
 
   private followRemoved(id: number): void {
@@ -380,6 +389,7 @@ export class AppState {
   /** After Apply or Play: the library, and D10 when gameinfo.gi is someone else's (E3). */
   private applied(result: ApplyResult): void {
     this.library = result.library;
+    this.tellCopied(result.library);
     if (result.gameinfo_foreign) {
       this.gameinfoForeign = true;
       const text = describe({ id: 'E3', args: {} });
@@ -390,6 +400,21 @@ export class AppState {
         action: { label: t('library-show-differences'), onclick: () => router.go('library') },
       });
     }
+  }
+
+  /** N11, once per session: deadloader and the game are on different drives, so every enabled mod takes its size a
+   *  second time. The Library marks each such mod; this says what it adds up to. */
+  private tellCopied(library: LibraryView): void {
+    if (this.#copiedTold) {
+      return;
+    }
+    const bytes = library.mods.reduce((sum, mod) => sum + (mod.in_game?.copied ? mod.in_game.bytes : 0), 0);
+    if (bytes === 0) {
+      return;
+    }
+    this.#copiedTold = true;
+    const text = describe({ id: 'N11', args: { size: bytes } });
+    this.toast({ kind: 'info', title: text.what, ...(text.why ? { text: text.why } : {}) });
   }
 
   /** An update the user picked in D5 arrived (169): in the library, or waiting for the user to map files. */

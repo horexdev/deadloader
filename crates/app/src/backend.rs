@@ -374,8 +374,12 @@ impl Backend {
     }
 
     /// What the start found, with N6 for foreign items in the game's mod folder; empty after the first call.
+    /// N6 is not sent at the first run: the wizard is on screen then, and its setup step lists these files itself.
     pub fn take_notices(&self) -> Vec<Notice> {
-        let foreign = if self.foreign_told.swap(true, Ordering::Relaxed) {
+        let first_run = self
+            .settings()
+            .is_ok_and(|s| s.acknowledgements.notice.is_none());
+        let foreign = if self.foreign_told.swap(true, Ordering::Relaxed) || first_run {
             0
         } else {
             self.foreign_to_report()
@@ -2449,8 +2453,13 @@ pub(crate) mod tests {
             Some(f.game().display().to_string().as_str())
         );
         assert_eq!(report.items.len(), 2);
-        let report = backend.leave_foreign("notes.txt").expect("left");
         assert!(report.items.iter().any(|i| i.name == "notes.txt" && i.left));
+        assert!(
+            report
+                .items
+                .iter()
+                .any(|i| i.name == "pak01_dir.vpk" && !i.left)
+        );
 
         game.running.store(true, Ordering::Relaxed);
         assert_eq!(
@@ -2488,11 +2497,29 @@ pub(crate) mod tests {
         let game = with_game(&f);
         foreign_pak(&f);
         let backend = f.backend(&game);
+        backend
+            .acknowledge_notice(1, Lang::En, CatalogChoice::LocalMode, false)
+            .expect("the first-run notice is behind the user");
         assert_eq!(
             backend.take_notices(),
             [crate::events::Notice::Foreign { files: 1 }]
         );
         assert!(backend.take_notices().is_empty());
+    }
+
+    #[test]
+    fn the_first_start_says_nothing_about_foreign_files_while_the_wizard_is_open() {
+        let f = Fixture::new("foreignfirstrun");
+        let game = with_game(&f);
+        foreign_pak(&f);
+        let backend = f.backend(&game);
+        // Nothing is acknowledged yet: the wizard is on screen, and its setup step lists these files itself.
+        assert!(backend.take_notices().is_empty());
+        assert_eq!(
+            backend.foreign_to_report(),
+            1,
+            "they are still listed in the Library"
+        );
     }
 
     #[test]
@@ -2503,9 +2530,11 @@ pub(crate) mod tests {
         assert_eq!(backend.foreign_to_report(), 0);
         foreign_pak(&f);
         std::fs::write(f.addons().join("notes.txt"), b"x").expect("notes");
-        assert_eq!(backend.foreign_to_report(), 2);
-        backend.leave_foreign("notes.txt").expect("left");
+        std::fs::create_dir_all(f.addons().join("rpt")).expect("empty folder");
+        // Only the mod file waits for a decision; the text file and the empty folder do not.
         assert_eq!(backend.foreign_to_report(), 1);
+        backend.leave_foreign("pak01_dir.vpk").expect("left");
+        assert_eq!(backend.foreign_to_report(), 0);
     }
 
     fn dmm_gameinfo() -> String {

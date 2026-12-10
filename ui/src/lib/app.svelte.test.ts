@@ -82,6 +82,46 @@ describe('the app state', () => {
     });
   });
 
+  describe('mods that had to be copied into the game (N11)', () => {
+    it('says once per session that mods are copied and how much disk space that takes', async () => {
+      const { api } = await import('./api');
+      const fresh = new AppState();
+      await fresh.start();
+      const library = JSON.parse(JSON.stringify(fresh.library)) as LibraryView;
+      const enabled = library.mods.filter((m) => m.enabled);
+      expect(enabled.length).toBeGreaterThan(2);
+      enabled.forEach((mod, index) => {
+        mod.in_game = { copied: index < 2, bytes: 5 * 1024 * 1024 };
+      });
+      const apply = vi.spyOn(api, 'apply').mockResolvedValue({ library, changed: true, gameinfo_foreign: false });
+
+      await fresh.apply();
+      const told = fresh.toasts.filter((t) => t.title === 'deadloader and Deadlock are on different drives, so mods are copied');
+      expect(told.length).toBe(1);
+      expect(told[0]?.text).toContain('10.0');
+
+      await fresh.apply();
+      expect(
+        fresh.toasts.filter((t) => t.title === 'deadloader and Deadlock are on different drives, so mods are copied').length,
+      ).toBe(1);
+      apply.mockRestore();
+    });
+
+    it('says nothing when the mods are linked', async () => {
+      const { api } = await import('./api');
+      const fresh = new AppState();
+      await fresh.start();
+      const library = JSON.parse(JSON.stringify(fresh.library)) as LibraryView;
+      for (const mod of library.mods) {
+        mod.in_game = mod.enabled ? { copied: false, bytes: 5 * 1024 * 1024 } : null;
+      }
+      const apply = vi.spyOn(api, 'apply').mockResolvedValue({ library, changed: true, gameinfo_foreign: false });
+      await fresh.apply();
+      expect(fresh.toasts.some((t) => t.title.includes('different drives'))).toBe(false);
+      apply.mockRestore();
+    });
+  });
+
   describe('what the start found', () => {
     afterEach(() => {
       history.replaceState(null, '', '/');
@@ -414,6 +454,27 @@ describe('the app state', () => {
       removed(41);
       expect(app.history.map((h) => [h.name, h.file, h.outcome])).toEqual([['Cafe (4 Variants)', 'cafe_41.zip', 'installed']]);
       expect(app.history[0]?.again).toEqual({ section: 'mod', modId: 700011, fileId: 1800041, author: null });
+    });
+
+    it('says that a mod was installed and enabled, with the way to it (N2)', () => {
+      const before = app.toasts.length;
+      added(44);
+      installed(44, []);
+      const toast = app.toasts.at(-1);
+      expect(app.toasts.length).toBe(before + 1);
+      expect(toast?.kind).toBe('success');
+      expect(toast?.title).toBe('Cafe (4 Variants) installed and enabled');
+      expect(toast?.action?.label).toBe('Show in Library');
+      toast?.action?.onclick();
+      expect(location.hash).toBe('#/library');
+      history.replaceState(null, '', '/');
+    });
+
+    it('says nothing yet while the download still waits for a variant to be picked', () => {
+      const before = app.toasts.length;
+      added(45);
+      installed(45, [['f-a', 'f-b']]);
+      expect(app.toasts.length).toBe(before);
     });
 
     it('keeps a download with variants waiting for the choice (D4)', () => {

@@ -22,7 +22,9 @@
 
   const { items, ontake, onleave, onfolder }: Props = $props();
 
-  let open = $state(true);
+  // Open while something waits for a decision; once everything is left as it is, the list stays out of the way.
+  // svelte-ignore state_referenced_locally
+  let open = $state(items.some((item) => !item.left));
 
   function what(item: ForeignItem): string {
     switch (item.kind) {
