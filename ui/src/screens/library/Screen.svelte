@@ -30,6 +30,7 @@
     type UpdatePick,
   } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
+  import LoadFailed from '../../shell/LoadFailed.svelte';
   import { Banner, Button, Count, EmptyState, PathTooltip, ProgressBar, SearchField, Tabs } from '../../lib/components';
   import { router } from '../../lib/router.svelte';
   import { formatDate, formatNumber, formatSize, formatTime, t } from '../../i18n';
@@ -559,7 +560,11 @@
       </div>
     {/if}
 
-    {#if view && mods.length === 0}
+    {#if !view && app.libraryError}
+      <div class="empty">
+        <LoadFailed {app} error={app.libraryError} onretry={() => void app.reloadLibrary()} />
+      </div>
+    {:else if view && mods.length === 0}
       <div class="empty">
         <EmptyState
           icon={LibraryBig}

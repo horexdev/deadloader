@@ -116,6 +116,9 @@ export class AppState {
   progress: Applying | null = $state(null);
   /** The last apply or Play found gameinfo.gi changed by another program (D10). */
   gameinfoForeign = $state(false);
+  /** Why the library or the settings could not be read; their screens show it with "Try again". */
+  libraryError: UserMessage | null = $state(null);
+  settingsError: UserMessage | null = $state(null);
   /** F5 with automatic fixing off: a game update put the original gameinfo.gi back; the Library offers "Fix now". */
   gameinfoReset = $state(false);
   /** An update that arrived needs the user to map its files (D5, 169). */
@@ -132,8 +135,14 @@ export class AppState {
   async start(): Promise<void> {
     await subscribe((event) => this.handle(event));
     const [library, settings, game, tasks] = await Promise.all([
-      api.library().catch(() => null),
-      api.settings().catch(() => null),
+      api.library().catch((error: unknown) => {
+        this.libraryError = this.message(error);
+        return null;
+      }),
+      api.settings().catch((error: unknown) => {
+        this.settingsError = this.message(error);
+        return null;
+      }),
       shell.gameStatus().catch(() => null),
       downloads.list().catch(() => []),
     ]);
@@ -499,7 +508,28 @@ export class AppState {
   }
 
   async reloadLibrary(): Promise<void> {
-    this.library = await api.library().catch(() => this.library);
+    try {
+      this.library = await api.library();
+      this.libraryError = null;
+    } catch (error) {
+      // What is on screen stays; with nothing on screen the Library shows the reason.
+      this.libraryError = this.library === null ? this.message(error) : null;
+    }
+  }
+
+  /** "Try again" after the settings could not be read. */
+  async reloadSettings(): Promise<void> {
+    try {
+      this.settings = await api.settings();
+      this.settingsError = null;
+    } catch (error) {
+      this.settingsError = this.message(error);
+    }
+  }
+
+  /** Anything thrown, as a message the UI can show (a core message as it is, anything else as an internal error). */
+  message(error: unknown): UserMessage {
+    return this.#messageOf(error);
   }
 
   /** Play: D13 first when a profile switch would take mods out of the game (146), otherwise at once. */

@@ -3,6 +3,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { maintenance, type About } from '../../lib/api';
+  import LoadFailed from '../../shell/LoadFailed.svelte';
   import { app } from '../../lib/app.svelte';
   import { t } from '../../i18n';
   import AboutSection from './AboutSection.svelte';
@@ -94,6 +95,8 @@
           {:else}
             <AboutSection {app} {data} {about} />
           {/if}
+        {:else if app.settingsError}
+          <LoadFailed {app} error={app.settingsError} onretry={() => void app.reloadSettings()} />
         {/if}
       </div>
     </div>
