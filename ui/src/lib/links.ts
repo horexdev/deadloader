@@ -25,7 +25,8 @@ export async function openLink(url: string): Promise<void> {
 
 /** The address split for D1: the host is highlighted, so a look-alike address stands out. */
 export function splitUrl(url: string): { before: string; host: string; after: string } {
-  const match = /^([a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?)([^/?#:]*)(.*)$/i.exec(url);
+  // A backslash ends the host like a slash does: browsers read it as one.
+  const match = /^([a-z][a-z0-9+.-]*:\/\/(?:[^@/?#\\]*@)?)([^/?#:\\]*)(.*)$/i.exec(url);
   if (!match) {
     return { before: url, host: '', after: '' };
   }
