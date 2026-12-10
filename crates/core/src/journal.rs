@@ -255,7 +255,10 @@ pub fn recover_with_meta(
         return Ok((Recovery::Completed, meta(open.meta)));
     }
 
-    let remaining: Vec<usize> = (0..split).filter(|i| !open.done.contains(i)).collect();
+    let lost = lost_steps(fs, &open.steps[..split], &open.done)?;
+    let remaining: Vec<usize> = (0..split)
+        .filter(|i| !open.done.contains(i) || lost.contains(i))
+        .collect();
     if can_roll_forward(fs, &open.steps, &remaining)?
         && roll_forward(fs, &open.steps, &remaining).is_ok()
     {
@@ -274,6 +277,43 @@ pub fn recover_with_meta(
     }
     store.clear()?;
     Ok((Recovery::RolledBack, None))
+}
+
+/// Steps recorded as done whose effect is not on disk. The journal is made durable before each step, the step
+/// itself is not: with the game on another volume a power cut can keep the record and lose the operation.
+fn lost_steps(
+    fs: &impl FileOps,
+    steps: &[Step],
+    done: &BTreeSet<usize>,
+) -> io::Result<BTreeSet<usize>> {
+    let mut lost = BTreeSet::new();
+    for &i in done.iter().filter(|&&i| i < steps.len()) {
+        let produced = match &steps[i] {
+            Step::Place { dest, .. } => dest,
+            Step::Rename { to, .. } => to,
+            Step::Delete { .. } => continue,
+        };
+        if !reached_disk(fs, steps, i, produced)? {
+            lost.insert(i);
+        }
+    }
+    Ok(lost)
+}
+
+/// Whether the file a step produced is there: under its own name, or under the name a later rename gave it (that
+/// rename may have run without its record).
+fn reached_disk(fs: &impl FileOps, steps: &[Step], after: usize, path: &Path) -> io::Result<bool> {
+    if fs.exists(path)? {
+        return Ok(true);
+    }
+    for (j, step) in steps.iter().enumerate().skip(after + 1) {
+        if let Step::Rename { from, to } = step
+            && from == path
+        {
+            return reached_disk(fs, steps, j, to);
+        }
+    }
+    Ok(false)
 }
 
 fn meta(value: serde_json::Value) -> Option<serde_json::Value> {
@@ -706,6 +746,35 @@ mod tests {
         expected.remove(r"d:\lib\b.vpk");
         assert_eq!(fs.snapshot(), expected);
         assert_eq!(lib, b"mod B");
+    }
+
+    /// The journal and the game folder can be on different volumes: a power cut may keep a `done` record and lose
+    /// the rename it reports.
+    #[test]
+    fn a_step_recorded_as_done_whose_effect_is_missing_is_done_again() {
+        let (fs, store, steps) = scenario();
+        let record = |r: &Record| serde_json::to_string(r).expect("record");
+        store.lines.borrow_mut().push(record(&Record::Begin {
+            tx: 1,
+            steps: steps.clone(),
+            meta: serde_json::Value::Null,
+        }));
+        // Every step before the deletion is recorded; the last rename never reached the disk.
+        for (i, step) in steps.iter().enumerate().take(5) {
+            if i < 4 {
+                execute(&fs, step).expect("step");
+            }
+            store
+                .lines
+                .borrow_mut()
+                .push(record(&Record::Done { tx: 1, step: i }));
+        }
+
+        assert_eq!(
+            recover(&fs, &store).expect("recovery"),
+            Recovery::RolledForward
+        );
+        assert_eq!(fs.snapshot(), after_state());
     }
 
     #[test]
