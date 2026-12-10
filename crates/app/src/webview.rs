@@ -26,6 +26,9 @@ const DISABLED_FEATURES: &[&str] = &[
     // Proven necessary (R05): without it the browser process signs in to the Microsoft account service through
     // OneAuth/WAM on every start.
     "msOneAuthWAM",
+    // Proven necessary on WebView2 158 with a Microsoft account signed in to Windows: the engine turns OneAuth back
+    // on, and its sign-in code connects to Microsoft through WinHTTP, which ignores the dead proxy.
+    "msForceOneAuthWAM",
     "AutofillServerCommunication",
     "OptimizationHints",
     "MediaRouter",
@@ -203,11 +206,12 @@ mod tests {
         "--proxy-server=127.0.0.1:9",
         "--proxy-bypass-list=<-loopback>",
     ];
-    const REQUIRED_FEATURES: [&str; 15] = [
+    const REQUIRED_FEATURES: [&str; 16] = [
         "msWebOOUI",
         "msPdfOOUI",
         "msSmartScreenProtection",
         "msOneAuthWAM",
+        "msForceOneAuthWAM",
         "AutofillServerCommunication",
         "OptimizationHints",
         "MediaRouter",

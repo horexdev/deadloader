@@ -156,7 +156,7 @@ if ($webviews.Count -eq 0) { $failures.Add('no WebView2 process was started') }
 # The arguments must have reached the WebView2 browser process (the one without a --type switch).
 $browser = $webviews | Where-Object { $_.CommandLine -notmatch '--type=' } | Select-Object -First 1
 if ($browser) {
-    foreach ($required in '--proxy-server=127.0.0.1:9', 'msOneAuthWAM', 'DnsOverHttpsUpgrade') {
+    foreach ($required in '--proxy-server=127.0.0.1:9', 'msOneAuthWAM', 'msForceOneAuthWAM', 'DnsOverHttpsUpgrade') {
         if ($browser.CommandLine -notmatch [regex]::Escape($required)) { $failures.Add("WebView2 was started without $required") }
     }
     if ($browser.CommandLine -notmatch [regex]::Escape((Join-Path $runDir 'deadloader-data\webview'))) {
