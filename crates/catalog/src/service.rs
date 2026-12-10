@@ -1345,8 +1345,21 @@ where
             nsfw_hidden,
             content_ratings: d.content_ratings.clone(),
             obsolete: d.obsolete,
-            embedded_media: d.embedded_media.clone(),
-            alternate_sources: d.alternate_sources.clone(),
+            embedded_media: d
+                .embedded_media
+                .iter()
+                .filter_map(|url| shown_link(url))
+                .collect(),
+            alternate_sources: d
+                .alternate_sources
+                .iter()
+                .filter_map(|source| {
+                    Some(deadloader_gamebanana::AlternateSource {
+                        url: shown_link(&source.url)?,
+                        description: source.description.clone(),
+                    })
+                })
+                .collect(),
             files: d.files.iter().map(file_view).collect(),
             archived_files: d.archived_files.iter().map(file_view).collect(),
             origin,
@@ -1582,6 +1595,13 @@ fn update_post(post: gamebanana::UpdatePost) -> updates::UpdatePost {
     }
 }
 
+/// A link from GameBanana's own fields of a mod page ("other sources", videos) as the UI may offer it: written
+/// the way a browser reads it, so the confirmation dialog highlights the site that really opens. Anything that is
+/// not a web address of a public site is left out.
+fn shown_link(raw: &str) -> Option<String> {
+    deadloader_html::external_link(raw).map(|link| link.url)
+}
+
 fn file_view(f: &RemoteFile) -> FileView {
     FileView {
         id: f.id,
@@ -1602,5 +1622,28 @@ fn to_https(url: String) -> String {
     match url.strip_prefix("http://") {
         Some(rest) => format!("https://{rest}"),
         None => url,
+    }
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::shown_link;
+
+    #[test]
+    fn a_link_that_poses_as_another_site_is_shown_as_what_it_is() {
+        assert_eq!(
+            shown_link(r"https://evil.example\@gamebanana.com/mods/1").as_deref(),
+            Some("https://evil.example/@gamebanana.com/mods/1")
+        );
+        assert_eq!(
+            shown_link("https://gamebanana.com@evil.example/x").as_deref(),
+            Some("https://evil.example/x")
+        );
+        assert_eq!(
+            shown_link("https://www.youtube.com/watch?v=abc").as_deref(),
+            Some("https://www.youtube.com/watch?v=abc")
+        );
+        assert_eq!(shown_link("javascript:alert(1)"), None);
+        assert_eq!(shown_link("file:///C:/x"), None);
     }
 }

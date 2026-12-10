@@ -24,13 +24,26 @@ pub const DEADLOCK_VALIDATE_URL: &str = "steam://validate/1422450";
 /// Whether an address may be opened: a web page over https, or Steam's links that start Deadlock or check its files.
 pub fn may_open(url: &str) -> bool {
     let url = url.trim();
-    (url.len() > "https://".len()
-        && url
-            .get(..8)
-            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
-        && !url.contains(char::is_whitespace))
-        || url == DEADLOCK_RUN_URL
-        || url == DEADLOCK_VALIDATE_URL
+    is_plain_https(url) || url == DEADLOCK_RUN_URL || url == DEADLOCK_VALIDATE_URL
+}
+
+/// An `https://` address a browser reads the way it looks: no spaces, no backslash (browsers take it for a slash,
+/// which moves where the host ends), and a host of plain ASCII without a name or password in front of it.
+fn is_plain_https(url: &str) -> bool {
+    let Some(rest) = url
+        .get(..8)
+        .filter(|scheme| scheme.eq_ignore_ascii_case("https://"))
+        .and_then(|_| url.get(8..))
+    else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    !host.is_empty()
+        && !url.contains(char::is_whitespace)
+        && !url.contains('\\')
+        && host
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']'))
 }
 
 /// Opens `url` with the program Windows uses for it.
@@ -200,6 +213,21 @@ mod tests {
         assert!(may_open("https://gamebanana.com/mods/655209"));
         assert!(may_open("HTTPS://example.org/a?b=c"));
         assert!(may_open(DEADLOCK_RUN_URL));
+        // What a browser would read differently from how it looks is refused: a backslash (read as a slash), a
+        // name or password before the host, a host that is not plain ASCII.
+        for refused in [
+            r"https://evil.example\@gamebanana.com/mods/1",
+            "https://gamebanana.com@evil.example/",
+            "https://user:pw@gamebanana.com/",
+            "https://gаmebanana.com/",
+            "https:///gamebanana.com",
+        ] {
+            assert!(!may_open(refused), "{refused}");
+        }
+        assert!(
+            may_open("https://gamebanana.com/mods/1?x=a@b#c@d"),
+            "an @ after the host is fine"
+        );
         for refused in [
             "",
             "https://",

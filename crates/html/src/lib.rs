@@ -55,6 +55,13 @@ pub struct ImageRef {
 }
 
 /// Sanitises one description. Never fails: whatever cannot be shown safely is dropped.
+/// A link GameBanana gives outside a description (a mod's "other sources", its videos), checked and written the way
+/// a browser would read it: lowercase host, a backslash turned into the slash browsers take it for, no name or
+/// password in front of the host. `None` for anything that isn't a web address of a public site.
+pub fn external_link(raw: &str) -> Option<Link> {
+    urls::link(raw)
+}
+
 pub fn sanitize(html: &str) -> Sanitized {
     let (input, truncated) = clip(html, MAX_INPUT_BYTES);
     let dom = dom::parse_fragment(input);
@@ -78,6 +85,27 @@ fn clip(text: &str, max: usize) -> (&str, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_link_from_outside_is_given_as_the_browser_would_read_it() {
+        // Browsers read a backslash as a slash: everything before it is the host.
+        let tricked =
+            external_link(r"https://evil.example\@gamebanana.com/mods/1").expect("a link");
+        assert_eq!(tricked.host, "evil.example");
+        assert!(
+            tricked.url.starts_with("https://evil.example/"),
+            "{}",
+            tricked.url
+        );
+        // A name and password in front of the host are dropped, so they can't pose as the site.
+        let posing = external_link("https://gamebanana.com@evil.example/x").expect("a link");
+        assert_eq!(
+            (posing.host.as_str(), posing.url.as_str()),
+            ("evil.example", "https://evil.example/x")
+        );
+        assert_eq!(external_link("javascript:alert(1)"), None);
+        assert_eq!(external_link("https://localhost/x"), None);
+    }
 
     #[test]
     fn clip_keeps_short_text() {
