@@ -19,24 +19,24 @@ game-found = Deadlock encontrado
 game-running = O Deadlock está em execução
 game-missing = Deadlock não encontrado
 game-on-drive = { $status } · { $drive }
-game-at-path = { $status } — { $path }
+game-at-path = { $status } · { $path }
 network-online = Online
 network-offline = Offline
 network-offline-detail = catálogo salvo às { $time }
 network-local = Modo local
 network-local-detail = nenhuma solicitação
-network-title-online = Online — abrir Atividade
+network-title-online = Online. Clique para abrir a Atividade
 network-title-running =
-    Online — { $count ->
+    Online. { $count ->
         [one] { $count } solicitação em andamento
        *[other] { $count } solicitações em andamento
-    } — abrir Atividade
-network-title-offline = Offline — catálogo salvo às { $time } — abrir Atividade
-network-title-local = Modo local — nenhuma solicitação de rede — abrir Atividade
+    }. Clique para abrir a Atividade
+network-title-offline = Offline. Exibindo o catálogo salvo às { $time }. Clique para abrir a Atividade
+network-title-local = Modo local. Nenhuma solicitação de rede. Clique para abrir a Atividade
 play = Jogar
 play-applying = Aplicando…
 play-running = O Deadlock já está em execução
-play-missing = O Deadlock não foi encontrado — escolha primeiro a pasta do jogo
+play-missing = O Deadlock não foi encontrado. Escolha primeiro a pasta do jogo
 window-minimize = Minimizar
 window-maximize = Maximizar
 window-close = Fechar
@@ -51,16 +51,16 @@ play-confirm-on =
         [one] 1 mod será ativado: { $mods }.
        *[other] { $count } mods serão ativados: { $mods }.
     }
-play-confirm-keep = { $applied } continua nos seus perfis — você pode voltar a qualquer momento.
+play-confirm-keep = { $applied } continua nos seus perfis. Você pode voltar a qualquer momento.
 play-confirm-cancel = Cancelar
 play-confirm-play = Aplicar e jogar
 toast-dismiss = Dispensar
 
 # What the start found (toasts).
-notice-swept = Arquivos que sobraram na biblioteca e que nenhum mod usava foram excluídos: { $count }.
-notice-broken-profiles = Perfis que não puderam ser lidos: { $names }.
+notice-swept = Arquivos que sobraram na biblioteca e que nenhum mod usava foram excluídos: { $count }
+notice-broken-profiles = Perfis que não puderam ser lidos: { $names }
 notice-broken-profiles-text = Os arquivos deles ficam como estão.
-notice-settings-corrected = Algumas configurações voltaram aos valores padrão.
+notice-settings-corrected = Algumas configurações voltaram aos valores padrão
 notice-settings-corrected-text = Não dava para usá-las como estavam escritas: { $fields }.
 notice-open-profiles = Abrir Perfis
 notice-open-settings = Abrir Configurações
