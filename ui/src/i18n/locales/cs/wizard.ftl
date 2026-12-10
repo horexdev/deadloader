@@ -31,10 +31,10 @@ wizard-to-library = Potom se otevře knihovna (místní režim).
 
 # Step 1
 wizard-s1-title = Vítejte v deadloaderu
-wizard-s1-lead = deadloader instaluje mody do Deadlocku z GameBanana nebo z vašeho disku a ukazuje vám každou změnu, kterou provede.
-wizard-f1a = Přidává soubory modů do složky modů hry a tři řádky do
-wizard-f1b = — souboru hry, který Deadlocku říká, aby načítal mody.
-wizard-f2 = Vše jde vrátit: vrácení odstraní ze hry všechno, co tam deadloader přidal.
+wizard-s1-lead = deadloader instaluje mody do Deadlocku z GameBanana nebo z vašeho počítače a ukazuje vám každou změnu, kterou provede.
+wizard-f1a = Přidává soubory modů do složky modů a tři řádky do
+wizard-f1b = (souboru hry, který Deadlocku říká, aby načítal mody).
+wizard-f2 = Vrácení v Nastavení odstraní ze hry soubory a řádky, které přidal deadloader.
 wizard-f3a = Všechna jeho data zůstávají ve složce
 wizard-f3b = vedle
 wizard-f3c = .
@@ -47,7 +47,7 @@ wizard-source = Zdrojový kód
 wizard-s2-title = Mody na vlastní riziko
 wizard-r1 = Valve nemá pro Deadlock žádná oficiální pravidla pro mody. Používat mody je vaše rozhodnutí a vaše riziko.
 wizard-r2 = Aktualizace hry mohou mody rozbít. deadloader se po aktualizaci znovu nastaví, ale mod nemusí fungovat, dokud ho autor neaktualizuje.
-wizard-r3 = Mody vytvářejí jiní lidé pod vlastními licencemi. deadloader nemůže ručit za jejich obsah; u každého souboru ukazuje výsledek antivirové kontroly GameBanana.
+wizard-r3 = Mody vytvářejí jiní lidé pod vlastními licencemi. deadloader nemůže ručit za jejich obsah. U každého souboru ukazuje výsledek antivirové kontroly GameBanana.
 wizard-agree = Rozumím, že deadloader mění soubory hry a že mody používám na vlastní riziko.
 wizard-agree-note = Tím potvrzujete kroky 1 a 2. Bez toho nelze pokračovat.
 wizard-agree-error = Zaškrtněte toto políčko, abyste mohli pokračovat.
@@ -55,7 +55,7 @@ wizard-agree-reason = Nejdřív zaškrtněte políčko.
 
 # Step 3
 wizard-s3-title = Síť a GameBanana
-wizard-s3-lead = Katalog komunikuje přímo s neoficiálním API GameBanana — a s nikým jiným. Toto jsou jediné servery, které kontaktuje:
+wizard-s3-lead = Katalog používá neoficiální API GameBanana. Kontaktuje tyto hostitele:
 wizard-hosts = Servery
 wizard-host-api = katalog a stránky modů
 wizard-host-images = náhledy a galerie
@@ -69,79 +69,79 @@ wizard-s3-tos = Používat katalog znamená používat GameBanana: platí jejich
 wizard-tos = Podmínky použití GameBanana
 wizard-choice = Jak chcete začít?
 wizard-use-catalog = Používat katalog
-wizard-use-catalog-text = Procházet a instalovat mody z GameBanana. deadloader se připojuje jen k serverům výše.
-wizard-local = Teď ne — místní režim
-wizard-local-text = Žádné síťové požadavky; mody jen z disku. Katalog můžete zapnout později v nastavení.
+wizard-use-catalog-text = Procházet a instalovat mody z GameBanana. deadloader se připojuje k hostitelům výše.
+wizard-local = Teď ne (místní režim)
+wizard-local-text = deadloader se nepřipojuje k internetu a mody přidáváte ze svého počítače. Katalog můžete zapnout později v Nastavení.
 wizard-choice-error = Vyberte jednu ze dvou možností.
 wizard-choice-reason = Nejdřív vyberte možnost.
 wizard-last-time = Vaše předchozí volba
 wizard-changed-title = Co se změnilo ({ $date })
-wizard-changed-foot = Ostatní kroky jste potvrdili { $date }; nezměnily se.
+wizard-changed-foot = Ostatní kroky jste potvrdili { $date }. Nezměnily se.
 
 # Step 4
 wizard-s4-title = Vaše soukromí
-wizard-p1 = Žádný účet a žádná telemetrie. deadloader nikam nic neposílá kromě požadavků na GameBanana z předchozího kroku.
-wizard-p1-local = Žádný účet a žádná telemetrie. Zvolili jste místní režim, takže deadloader neposílá vůbec nic.
+wizard-p1 = Žádný účet a žádná telemetrie. deadloader posílá požadavky z předchozího kroku a k tomu kontrolu aktualizací, pokud ji zapnete v dalším kroku.
+wizard-p1-local = Žádný účet a žádná telemetrie. Zvolili jste místní režim, takže se deadloader nepřipojuje k internetu.
 wizard-p2a = Protokoly zůstávají v tomto počítači, ve složce
 wizard-p2b = — a skrývají vaše uživatelské jméno ve Windows:
-wizard-p3 = Okno deadloaderu kreslí Microsoft WebView2, součást Windows. deadloader vypíná vlastní online funkce WebView2; Windows aktualizuje WebView2 nezávisle na deadloaderu.
+wizard-p3 = Okno používá Microsoft WebView2, které je součástí Windows a aktualizuje ho Windows. deadloader vypíná online funkce WebView2.
 wizard-p4 = Co deadloader udělal, můžete kdykoli zjistit v sekci
 wizard-p4-end = .
 
 # Step 5
-wizard-s5-title = Aktualizace deadloaderu
-wizard-u1 = deadloader může při spuštění zkontrolovat na GitHubu, zda existuje jeho novější verze.
+wizard-s5-title = Aktualizace programu deadloader
+wizard-u1 = deadloader může při spuštění zkontrolovat na GitHubu, zda existuje novější verze.
 wizard-updates-label = Při spuštění hledat na GitHubu nové verze deadloaderu
 wizard-updates-on = Zapnuto
 wizard-updates-off = Vypnuto (výchozí)
 wizard-updates-na = V místním režimu nedostupné
 wizard-u2a = Když je zapnuto, deadloader při každém spuštění pošle jeden požadavek na
 wizard-u2b = a řekne vám, zda existuje nová verze.
-wizard-u3 = Aktualizace je vždy ruční: novou verzi si stáhnete z GitHubu sami. deadloader se nikdy sám nenahradí.
-wizard-u4 = Nedostupné: místní režim neposílá vůbec žádné síťové požadavky. Možnost bude dostupná, až v nastavení zapnete katalog.
+wizard-u3 = Aktualizujete ručně: novou verzi si stáhnete z GitHubu sami. deadloader nenahrazuje vlastní soubory.
+wizard-u4 = V místním režimu nedostupné, protože se deadloader nepřipojuje k internetu. Chcete-li to použít, zapněte katalog v Nastavení.
 wizard-u5 = Později to můžete změnit v Nastavení → Obecné.
 
 # Step 6
 wizard-s6-title = Nastavení
-wizard-s6-lead = deadloader hledal hru a ověřil pár věcí. Zatím se nic nezměnilo a vše můžete později upravit v nastavení.
+wizard-s6-lead = deadloader hledal Deadlock a ověřil pár věcí. Zatím se nic nezměnilo. Vše můžete později upravit v Nastavení.
 wizard-checking = Kontrola…
 wizard-topic-game = Hra
 wizard-topic-exe = Umístění deadloaderu
 wizard-topic-disk = Místo na disku
-wizard-topic-foreign = Složka modů hry
+wizard-topic-foreign = Složka modů
 wizard-topic-gameinfo = Soubor hry pro mody
 wizard-game-found = Deadlock nalezen
 wizard-game-chosen = Složka vybrána
 wizard-change = Změnit…
 wizard-game-missing = Deadlock nebyl nalezen
-wizard-game-missing-text = Steam nebo hra není nainstalovaná, nebo byla složka hry přesunuta. Vyberte složku hry sami — teď, nebo později v Nastavení → Hra.
+wizard-game-missing-text = Steam nebo Deadlock není nainstalovaný, nebo byla složka hry přesunuta. Vyberte složku hry teď nebo později v Nastavení → Hra.
 wizard-browse = Procházet…
-wizard-browse-title = Vyberte složku Deadlocku
+wizard-browse-title = Vyberte složku hry
 wizard-help = Nápověda
-wizard-help-a = Ve Steamu: klikněte pravým tlačítkem na Deadlock → Spravovat → Procházet místní soubory. Vyberte tuto složku; obvykle končí na
+wizard-help-a = Ve Steamu: klikněte pravým tlačítkem na Deadlock → Spravovat → Procházet místní soubory. Vyberte tuto složku. Obvykle končí na
 wizard-help-b = .
 wizard-exe-ok = Ve stálé složce
 wizard-exe-downloads = deadloader je ve složce Stažené soubory
 wizard-exe-desktop = deadloader je na ploše
-wizard-exe-warn-a = Jeho data leží vedle exe, takže úklid by smazal vaši knihovnu a profily. Zavřete deadloader, přesuňte celou složku na stálé místo, např.
+wizard-exe-warn-a = Jeho data leží vedle exe, takže úklid by smazal vaši knihovnu a profily. Zavřete deadloader, přesuňte celou složku na stálé místo, například
 wizard-exe-warn-b = , a spusťte ho odtud.
 wizard-open-folder = Otevřít složku
 wizard-opened = Otevřeno v Průzkumníkovi
-wizard-linked = Mody se propojují — bez dalšího místa na disku
-wizard-linked-text = deadloader i hra jsou na stejném disku ({ $drive }).
-wizard-copied = Mody se budou kopírovat, ne propojovat
-wizard-copied-text = deadloader je na { $data } a hra na { $game }. Každý zapnutý mod pak zabere místo podruhé; knihovna to ukazuje jako „zkopírováno — +N MB“.
+wizard-linked = Mody se propojují a nezabírají další místo na disku
+wizard-linked-text = deadloader i Deadlock jsou na stejném disku ({ $drive }).
+wizard-copied = Mody se budou kopírovat
+wizard-copied-text = deadloader je na { $data } a Deadlock na { $game }. Každý zapnutý mod zabere místo podruhé. Knihovna takové mody označuje „Zkopírován“.
 wizard-learn-more = Další informace
-wizard-drives-more = Propojení umožní hře použít soubor z knihovny bez druhé kopie. Windows umí propojit jen soubory na stejném disku. Pokud bude deadloader také na { $game }, nic se nekopíruje.
-wizard-foreign-none = Žádné cizí soubory modů
-wizard-foreign-none-text = Ve složce modů není nic, co by deadloader neznal.
+wizard-drives-more = Propojení umožní hře použít soubor z knihovny bez druhé kopie. Windows propojuje soubory jen na stejném disku. Pokud bude deadloader také na { $game }, nic se nekopíruje.
+wizard-foreign-none = Žádné jiné soubory ve složce modů
+wizard-foreign-none-text = Ve složce modů nejsou žádné soubory z jiných programů.
 wizard-foreign-some =
     { $count ->
-        [one] { $count } soubor z jiného zdroje
-        [few] { $count } soubory z jiného zdroje
-       *[other] { $count } souborů z jiného zdroje
+        [one] { $count } jiný soubor ve složce modů
+        [few] { $count } jiné soubory ve složce modů
+       *[other] { $count } jiných souborů ve složce modů
     }
-wizard-foreign-some-text = Nedal je tam deadloader — nejspíš jiný správce modů nebo ruční instalace. Nechá je, jak jsou; prohlédněte si je později v knihovně.
+wizard-foreign-some-text = Nejspíš je přidal jiný správce modů nebo ruční instalace. deadloader je nechá, jak jsou. Později si je můžete prohlédnout v Knihovně.
 wizard-show-files = Zobrazit soubory
 wizard-hide-files = Skrýt soubory
 wizard-from-dmm = Deadlock Mod Manager
@@ -151,24 +151,24 @@ wizard-gi-setup-b = při prvním použití modů. Teď se nic nemění.
 wizard-gi-ours = Už nastaven
 wizard-gi-ours-text = Řádky deadloaderu už tam jsou.
 wizard-gi-foreign = Změněn jiným programem
-wizard-gi-foreign-text = Nevypadá jako originál — často to dělá Deadlock Mod Manager. deadloader nepřepisuje cizí změny a po nastavení vysvětlí, co dělat.
+wizard-gi-foreign-text = Soubor neodpovídá originálu. Často to dělá Deadlock Mod Manager. deadloader nepřepisuje změny jiných programů a po nastavení vysvětlí, co dělat.
 wizard-what-is = Co to je?
-wizard-gi-more = je soubor hry, který Deadlocku říká, jaké složky načíst. Obvykle pomůže ověřit soubory hry ve Steamu; potom deadloader přidá své řádky.
+wizard-gi-more = je soubor hry, který Deadlocku říká, jaké složky načíst. Obvykle to opraví ověření souborů hry ve Steamu. deadloader pak přidá své řádky.
 
 # E1
 wizard-nw-title = deadloader nemůže uložit svá data.
-wizard-nw-why-a = Složka vedle
-wizard-nw-why-b = je jen pro čtení: Windows nedovolí programům do ní zapisovat (například v Program Files).
+wizard-nw-why-a = Windows nedovolí ukládat soubory do složky s
+wizard-nw-why-b = (například v Program Files).
 wizard-nw-path = Složka deadloaderu
 wizard-nw-do = Co dělat
 wizard-nw-s1 = Ukončete deadloader.
-wizard-nw-s2a = Přesuňte celou složku na místo, kam můžete zapisovat, například
+wizard-nw-s2a = Přesuňte celou složku na místo, kam můžete ukládat soubory, například
 wizard-nw-s2b = . Nepoužívejte Program Files.
 wizard-nw-s3a = Spusťte
 wizard-nw-s3b = z nového místa.
-wizard-nw-why-folder = deadloader má vše vedle exe, aby se nic nerozházelo po počítači: smazáním složky deadloader úplně odstraníte.
+wizard-nw-why-folder = deadloader má vše vedle exe. Nic se nerozhází po počítači a smazáním složky deadloader úplně odstraníte.
 wizard-nw-details = Podrobnosti
 wizard-nw-copy = Kopírovat podrobnosti
 wizard-nw-copied = Zkopírováno
-wizard-nw-no-log = Neuloženo do protokolu — deadloader tam nemůže zapisovat.
+wizard-nw-no-log = Neuloženo do protokolu, protože tam deadloader nemůže ukládat soubory.
 wizard-exit = Ukončit

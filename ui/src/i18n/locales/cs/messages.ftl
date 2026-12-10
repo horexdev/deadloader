@@ -1,17 +1,17 @@
 ## Notifications
 
-n1 = Deadlock byl aktualizován — mody byly obnoveny.
-    .why = Aktualizace vrátila soubor gameinfo.gi do původního stavu, a tak do něj deadloader znovu přidal své řádky.
-n2 = { $name } — nainstalováno a zapnuto.
+n1 = Deadlock byl aktualizován. Mody jsou zase zapnuté
+    .why = Aktualizace odstranila z gameinfo.gi řádky pro mody. deadloader je přidal znovu.
+n2 = { $name }: nainstalováno a zapnuto
 n3 =
     { $count ->
-        [one] Je k dispozici { $count } aktualizace modu.
-        [few] Jsou k dispozici { $count } aktualizace modů.
-        [many] Je k dispozici { $count } aktualizace modů.
-       *[other] Je k dispozici { $count } aktualizací modů.
+        [one] Je k dispozici { $count } aktualizace modu
+        [few] Jsou k dispozici { $count } aktualizace modů
+        [many] Je k dispozici { $count } aktualizace modů
+       *[other] Je k dispozici { $count } aktualizací modů
     }
-n4 = Deadlock je spuštěný.
-    .why = Změny se použijí automaticky, jakmile hru zavřete.
+n4 = Deadlock je spuštěný
+    .why = Vaše změny se použijí, jakmile hru zavřete.
     .pending =
         { $count ->
             [one] { $count } změna čeká
@@ -21,40 +21,40 @@ n4 = Deadlock je spuštěný.
         }
 n5 =
     { $reason ->
-        [completed] Přerušená změna byla dokončena.
-       *[undone] Přerušená změna byla vrácena zpět; složka hry je jako předtím.
+        [completed] Přerušená změna byla dokončena
+       *[undone] Přerušená změna byla vrácena zpět. Složka hry je jako předtím
     }
 n6 =
     { $count ->
-        [one] Ve složce modů hry byl nalezen { $count } soubor, který nevytvořil deadloader.
-        [few] Ve složce modů hry byly nalezeny { $count } soubory, které nevytvořil deadloader.
-        [many] Ve složce modů hry bylo nalezeno { $count } souboru, které nevytvořil deadloader.
-       *[other] Ve složce modů hry bylo nalezeno { $count } souborů, které nevytvořil deadloader.
+        [one] { $count } soubor ve složce modů nepřidal deadloader
+        [few] { $count } soubory ve složce modů nepřidal deadloader
+        [many] { $count } souboru ve složce modů nepřidal deadloader
+       *[other] { $count } souborů ve složce modů nepřidal deadloader
     }
 n7 =
     { $when ->
-        [today] Offline — zobrazuje se katalog uložený v { $saved }.
-       *[earlier] Offline — zobrazuje se katalog uložený { $saved }.
+        [today] Offline. Zobrazuje se katalog uložený v { $saved }
+       *[earlier] Offline. Zobrazuje se katalog uložený { $saved }
     }
     .why = Stahování bude pokračovat, až budete znovu online.
 n8 =
     { $count ->
-        [one] Profil „{ $name }“ byl použit — zapnut { $count } mod.
-        [few] Profil „{ $name }“ byl použit — zapnuty { $count } mody.
-        [many] Profil „{ $name }“ byl použit — zapnuto { $count } modu.
-       *[other] Profil „{ $name }“ byl použit — zapnuto { $count } modů.
+        [one] Profil „{ $name }“ byl použit. Zapnut { $count } mod
+        [few] Profil „{ $name }“ byl použit. Zapnuty { $count } mody
+        [many] Profil „{ $name }“ byl použit. Zapnuto { $count } modu
+       *[other] Profil „{ $name }“ byl použit. Zapnuto { $count } modů
     }
-n9 = Je k dispozici nová verze programu deadloader: { $version }.
-n10 = Místní režim je zapnutý.
-    .why = Katalog je vypnutý a deadloader neodesílá žádné síťové požadavky.
-n11 = Mody se kopírují místo propojení, protože deadloader a hra jsou na různých discích.
-    .why = Zabírá to navíc { $size } místa na disku.
+n9 = deadloader { $version } je k dispozici
+n10 = Místní režim je zapnutý
+    .why = Katalog je vypnutý a deadloader se nepřipojuje k internetu.
+n11 = deadloader a Deadlock jsou na různých discích, takže se mody kopírují
+    .why = Zabírá to o { $size } víc místa na disku.
 n12 =
     { $count ->
-        [one] Deadlock byl zavřen — byla použita { $count } změna.
-        [few] Deadlock byl zavřen — byly použity { $count } změny.
-        [many] Deadlock byl zavřen — bylo použito { $count } změny.
-       *[other] Deadlock byl zavřen — bylo použito { $count } změn.
+        [one] Deadlock byl zavřen. Byla použita { $count } změna
+        [few] Deadlock byl zavřen. Byly použity { $count } změny
+        [many] Deadlock byl zavřen. Bylo použito { $count } změny
+       *[other] Deadlock byl zavřen. Bylo použito { $count } změn
     }
 
 ## Errors: what happened, why, what to do
@@ -62,14 +62,14 @@ n12 =
 e1 = deadloader nemůže uložit svá data.
     .why =
         { $reason ->
-            [access_denied] Složka vedle deadloader.exe je jen pro čtení — Windows například programům nedovolí zapisovat do složky Program Files.
+            [access_denied] Windows nedovolí ukládat soubory do složky s deadloader.exe, například v Program Files.
             [in_use] Jiný program, často antivirus, má otevřený jeden ze souborů programu deadloader.
-           *[other] Windows nemohl zapisovat do složky vedle deadloader.exe.
+           *[other] Windows nemohl uložit soubory do složky s deadloader.exe.
         }
     .todo =
         { $reason ->
             [in_use] Zavřete ostatní programy a zkuste to znovu.
-           *[other] Přesuňte deadloader do složky, do které můžete zapisovat, například D:\Games\deadloader.
+           *[other] Přesuňte složku programu deadloader na místo, kam můžete ukládat soubory, například D:\Games\deadloader.
         }
 e2 =
     { $reason ->
@@ -79,23 +79,23 @@ e2 =
     .why =
         { $reason ->
             [steam] Steam není nainstalovaný, nebo Windows neví, jak otevírat odkazy Steamu.
-           *[other] Steam nebo hra nejsou nainstalované, nebo byla složka hry přesunuta.
+           *[other] Steam nebo Deadlock není nainstalovaný, nebo byla složka hry přesunuta.
         }
     .todo =
         { $reason ->
             [steam] Otevřete Steam sami a pokračujte tam.
-           *[other] Vyberte složku hry ručně.
+           *[other] Vyberte složku hry sami.
         }
-e3 = Soubor hry změnil jiný program.
-    .why = Soubor gameinfo.gi nevypadá jako originál — často ho mění Deadlock Mod Manager. deadloader nepřepisuje cizí změny.
-    .todo = Nechte Steam ověřit integritu souborů hry; deadloader pak přidá své řádky.
+e3 = Jiný program změnil gameinfo.gi.
+    .why = Soubor neodpovídá originálu. Často to dělá Deadlock Mod Manager. deadloader nepřepisuje změny jiných programů.
+    .todo = Nechte Steam ověřit soubory hry. deadloader pak přidá své řádky.
 e4 = Katalog není k dispozici.
-    .why = GameBanana změnil své API, takže ho deadloader nedokáže přečíst. Knihovna a profily fungují jako obvykle.
+    .why = GameBanana změnil, jak jeho katalog funguje, a tato verze programu deadloader ho nedokáže přečíst. Knihovna a profily dál fungují.
     .todo = Zkontrolujte, zda není k dispozici aktualizace programu deadloader, nebo to zkuste později.
 e5 = GameBanana je přetížený.
     .why =
         { $reason ->
-            [rate_limited] Příliš mnoho požadavků za krátkou dobu (HTTP 429).
+            [rate_limited] Příliš mnoho požadavků za krátkou dobu.
             [server] Server GameBanana nahlásil chybu.
            *[other] Příliš mnoho požadavků nebo chyba serveru.
         }
@@ -103,18 +103,18 @@ e5 = GameBanana je přetížený.
         { $wait ->
             [seconds]
                 { $retry_in_s ->
-                    [one] deadloader to automaticky zkusí znovu za { $retry_in_s } sekundu.
-                    [few] deadloader to automaticky zkusí znovu za { $retry_in_s } sekundy.
-                    [many] deadloader to automaticky zkusí znovu za { $retry_in_s } sekundy.
-                   *[other] deadloader to automaticky zkusí znovu za { $retry_in_s } sekund.
+                    [one] deadloader to zkusí znovu za { $retry_in_s } sekundu.
+                    [few] deadloader to zkusí znovu za { $retry_in_s } sekundy.
+                    [many] deadloader to zkusí znovu za { $retry_in_s } sekundy.
+                   *[other] deadloader to zkusí znovu za { $retry_in_s } sekund.
                 }
-           *[later] deadloader to za chvíli automaticky zkusí znovu.
+           *[later] deadloader to za chvíli zkusí znovu.
         }
 e6 = Stahování se nezdařilo.
     .why =
         { $reason ->
-            [local_mode] deadloader je v místním režimu, takže neodesílá žádné síťové požadavky.
-            [dns] Adresu serveru pro stahování se nepodařilo najít.
+            [local_mode] Místní režim je zapnutý a deadloader se nepřipojuje k internetu.
+            [dns] Adresa serveru pro stahování nebyla nalezena.
             [connect] deadloader se nemohl připojit k serveru pro stahování.
             [tls] Zabezpečené připojení k serveru pro stahování se nepodařilo navázat.
             [timeout] Server příliš dlouho neodpovídal.
@@ -137,10 +137,10 @@ e7 = Stažený soubor je poškozený.
 e8 = Archiv nelze rozbalit.
     .why =
         { $reason ->
-            [not_an_archive] Soubor není archiv ZIP, 7z ani RAR — možná se nestáhl celý.
+            [not_an_archive] Soubor není archiv ZIP, 7z ani RAR. Možná se nestáhl celý.
             [damaged] Archiv je poškozený.
             [encrypted] Archiv je chráněný heslem.
-            [unsupported] Používá metodu komprese, kterou deadloader nepodporuje.
+            [unsupported] Používá metodu komprese, kterou deadloader neumí přečíst.
             [not_a_vpk] { $entry } není platný soubor .vpk.
            *[other] Je poškozený nebo má nepodporovaný formát.
         }
@@ -150,24 +150,24 @@ e9 = Archiv je příliš velký na bezpečné rozbalení.
         { $reason ->
             [too_large]
                 { $measured ->
-                    [yes] Po rozbalení by měl { $unpacked }, limit je { $limit }.
+                    [yes] Po rozbalení by měl { $unpacked }. Limit je { $limit }.
                    *[no] Po rozbalení má víc než { $limit }.
                 }
             [too_many_files]
                 { $found ->
-                    [one] Obsahuje { $found } soubor modu, limit je { $limit }.
-                    [few] Obsahuje { $found } soubory modů, limit je { $limit }.
-                    [many] Obsahuje { $found } souboru modů, limit je { $limit }.
-                   *[other] Obsahuje { $found } souborů modů, limit je { $limit }.
+                    [one] Obsahuje { $found } soubor modu. Limit je { $limit }.
+                    [few] Obsahuje { $found } soubory modů. Limit je { $limit }.
+                    [many] Obsahuje { $found } souboru modů. Limit je { $limit }.
+                   *[other] Obsahuje { $found } souborů modů. Limit je { $limit }.
                 }
-            [ratio] { $entry } je podezřele silně zkomprimovaný — víc než { $limit }krát. To je typické pro škodlivý archiv.
-            [memory] Rozbalení vyžaduje { $needed } paměti, limit je { $limit }.
+            [ratio] { $entry } je zkomprimovaný víc než { $limit }krát, což je typické pro škodlivý archiv.
+            [memory] Rozbalení vyžaduje { $needed } paměti. Limit je { $limit }.
            *[other] Překračuje jeden z bezpečnostních limitů pro archivy.
         }
     .todo =
         { $reason ->
             [memory] Zkuste jiný soubor tohoto modu.
-            [ratio] Instalujte ho jen tehdy, když zdroji důvěřujete; pak můžete limit zvýšit v části Nastavení → Pokročilé.
+            [ratio] Instalujte ho, jen pokud důvěřujete jeho původu. Pak zvyšte limit v části Nastavení → Pokročilé.
            *[other] Pokud mu důvěřujete, zvyšte limit v části Nastavení → Stahování.
         }
 e10 = V tomto archivu nejsou žádné soubory modů.
@@ -176,20 +176,20 @@ e10 = V tomto archivu nejsou žádné soubory modů.
             [files] Neobsahuje žádné soubory .vpk, jen { $contents }.
            *[empty] Archiv je prázdný.
         }
-    .todo = Tento soubor není mod pro Deadlock ve formátu, který deadloader umí nainstalovat.
+    .todo = Zkuste jiný soubor tohoto modu. deadloader instaluje jen soubory modů .vpk.
 e11 = Na tomto počítači nelze rozbalit archivy RAR.
     .why = Vestavěný nástroj Windows tento RAR nepřečte a 7-Zip ani WinRAR nebyly nalezeny.
-    .todo = Nainstalujte 7-Zip (je zdarma) a zkuste to znovu; stažený soubor zůstane zachován.
+    .todo = Nainstalujte 7-Zip (je zdarma) a zkuste to znovu. Stažený soubor zůstane zachován.
 e12 = Nedostatek místa na disku.
     .why =
         { $reason ->
-            [space] Je potřeba { $needed }, ale volno je jen { $available }.
+            [space] Je potřeba { $needed } a volno je jen { $available }.
            *[full] Disk je plný.
         }
-    .todo = Uvolněte místo nebo v Knihovně smažte staré verze modů — a pak to zkuste znovu.
+    .todo = Uvolněte místo nebo smažte staré verze modů v Knihovně a pak to zkuste znovu.
 e13 = Změny nelze použít, dokud je Deadlock spuštěný.
     .why = Windows zamyká soubory hry, dokud běží.
-    .todo = Zavřete Deadlock; deadloader změny použije hned potom.
+    .todo = Zavřete Deadlock. deadloader změny použije hned potom.
 e14 = Soubor modu v knihovně chybí nebo je poškozený.
     .why = Byl změněn nebo smazán mimo deadloader.
     .todo = Smažte mod a nainstalujte ho znovu.
@@ -199,21 +199,21 @@ e15 = Odkaz se nepodařilo otevřít.
 e16 = Požadavek byl zablokován.
     .why =
         { $reason ->
-            [not_https] Server přesměroval na adresu bez HTTPS a taková přesměrování deadloader nikdy nenásleduje.
+            [not_https] Server přesměroval na adresu bez HTTPS. Taková přesměrování deadloader nenásleduje.
             [bad_redirect] Server poslal přesměrování, které deadloader nedokáže následovat.
             [too_many_redirects] Server přesměroval příliš mnohokrát.
            *[not_listed] { $host } není na seznamu povolených hostitelů, takže se k němu deadloader nepřipojil.
         }
     .todo =
         { $reason ->
-            [not_listed] Nemusíte nic dělat — deadloader komunikuje jen s GameBanana. Pokud tomuto hostiteli důvěřujete, přidejte ho v části Nastavení → Pokročilé.
-           *[not_https] Nemusíte nic dělat — deadloader následuje jen bezpečná přesměrování. Zkuste to později.
+            [not_listed] Pokud tomuto hostiteli důvěřujete, povolte ho v části Nastavení → Pokročilé. Jinak to můžete ignorovat.
+           *[not_https] Zkuste to později.
         }
 e17 = Profil se nepodařilo importovat.
     .why =
         { $reason ->
             [newer] Byl vytvořen novější verzí programu deadloader.
-            [unreadable] Soubor nelze přečíst — možná byl přesunut, smazán nebo ho má otevřený jiný program.
+            [unreadable] Soubor nelze přečíst. Možná byl přesunut, smazán nebo ho má otevřený jiný program.
            *[not_a_profile] Tento soubor není profil programu deadloader.
         }
     .todo =
@@ -238,21 +238,21 @@ e19 = Obrázek se nepodařilo načíst.
             [too_large] Obrázek je příliš velký.
            *[other] Hostitel neposlal použitelný obrázek.
         }
-    .todo = Zástupný obrázek zůstane; můžete to zkusit znovu.
+    .todo = Zástupný obrázek zůstane. Můžete to zkusit znovu.
 e20 = Je zapnuto příliš mnoho modů.
     .why =
         { $free ->
-            [one] Hra může načíst ještě { $free } soubor modu, ale tento profil jich potřebuje { $wanted }.
-            [few] Hra může načíst ještě { $free } soubory modů, ale tento profil jich potřebuje { $wanted }.
-            [many] Hra může načíst ještě { $free } souboru modů, ale tento profil jich potřebuje { $wanted }.
-           *[other] Hra může načíst ještě { $free } souborů modů, ale tento profil jich potřebuje { $wanted }.
+            [one] Hra může načíst ještě { $free } soubor modu. Tento profil jich potřebuje { $wanted }.
+            [few] Hra může načíst ještě { $free } soubory modů. Tento profil jich potřebuje { $wanted }.
+            [many] Hra může načíst ještě { $free } souboru modů. Tento profil jich potřebuje { $wanted }.
+           *[other] Hra může načíst ještě { $free } souborů modů. Tento profil jich potřebuje { $wanted }.
         }
     .todo = Vypněte některé mody nebo vyberte méně doplňků.
 e21 = Profil s názvem „{ $name }“ už existuje.
-    .why = Názvy se porovnávají bez ohledu na velká a malá písmena, stejně jako názvy souborů.
+    .why = Na velikosti písmen nezáleží, takže „Main“ a „main“ jsou stejný název.
     .todo = Zvolte jiný název.
 e22 = Název „{ $name }“ nelze použít pro profil.
-    .why = Windows ho nepovoluje jako název souboru — například CON, tečku na konci nebo kterýkoli ze znaků \ / : * ? " < > |.
+    .why = Windows ho nepovoluje jako název souboru. Příklady: CON, tečka na konci nebo kterýkoli ze znaků \ / : * ? " < > |.
     .todo = Zvolte jiný název.
 e23 = deadloader nemůže přečíst svůj soubor { $file }.
     .why =
@@ -264,7 +264,7 @@ e23 = deadloader nemůže přečíst svůj soubor { $file }.
         }
     .todo =
         { $kind ->
-            [settings] deadloader zatím používá výchozí nastavení a soubor ponechá beze změny.
+            [settings] Zatím se používá výchozí nastavení. Soubor zůstane beze změny.
             [manifest] Obnovte soubor manifest.json.bak nebo aktualizujte deadloader.
            *[other] Obnovte soubor ze zálohy nebo aktualizujte deadloader.
         }
@@ -275,8 +275,8 @@ e25 = GameBanana žádost odmítl.
     .why = Server odpověděl kódem { $status }. Obvykle jde o dočasný problém.
     .todo = Zkuste to později. Pokud se to opakuje, nahlaste to na stránce programu deadloader na GitHubu.
 internal = V programu deadloader se něco pokazilo.
-    .why = Je to chyba programu deadloader, ne vaše.
-    .todo = Zkuste to znovu. Pokud se to bude opakovat, nahlaste to i se záznamem protokolu z Podrobností.
+    .why = Je to chyba v programu deadloader. Nic jste neudělali špatně.
+    .todo = Zkuste to znovu. Pokud se to bude opakovat, nahlaste to a přiložte záznam protokolu z Podrobností.
 
 ## Buttons named in the texts above
 
