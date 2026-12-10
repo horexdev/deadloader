@@ -28,4 +28,9 @@ describe('the product name in texts', () => {
     expect(rule).toMatch(/color:\s*var\(--accent-text\)/);
     expect(rule).not.toMatch(/font-weight|background|gradient/);
   });
+
+  it('keeps the product name readable on filled buttons: there it takes the button’s own text colour', () => {
+    const rule = /\.dl-btn--primary \.dl-brand,\s*\.dl-btn--danger \.dl-brand,\s*\.dl-btn--play \.dl-brand\s*\{([^}]*)\}/.exec(css)?.[1];
+    expect(rule).toContain('color: inherit');
+  });
 });

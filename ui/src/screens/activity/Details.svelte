@@ -257,7 +257,7 @@
             {#if f.url}<span class="act-mono act-mono--muted">{f.url.pre}<b>{f.url.host}</b>{f.url.rest}</span>
             {:else if f.pre}<pre class="act-pre">{f.value}</pre>
             {:else if f.mono}<span class="act-mono">{f.value}</span>
-            {:else}{f.value}{/if}
+            {:else}<Text value={f.value} />{/if}
             {#if f.note}<small>{f.note}</small>{/if}
           </dd>
         {/each}

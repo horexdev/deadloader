@@ -56,6 +56,17 @@ describe('the Settings screen', () => {
     history.replaceState(null, '', '/');
   });
 
+  it('sets the product name apart in the navigation, the heading, the lead and the About header (211)', async () => {
+    const about = await open('about');
+    const brand = (selector: string): string[] =>
+      all(about, `${selector} .dl-brand`).map((span) => span.textContent ?? '');
+    expect(brand('.st-nav')).toEqual(['deadloader']);
+    expect(brand('.st-head h2')).toEqual(['deadloader']);
+    expect(brand('.st-about-title')).toEqual(['deadloader']);
+    const game = await open('game');
+    expect(all(game, '.st-head p .dl-brand').length).toBe(1);
+  });
+
   it('lists the sections and shows the one in the address', async () => {
     const target = await open('network', 'settings-local');
     expect(all(target, '.st-nav .dl-nav-item')).toHaveLength(11);

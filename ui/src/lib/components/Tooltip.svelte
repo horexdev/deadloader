@@ -1,6 +1,7 @@
 <!-- Tooltip (design: Tooltip.md): a short, non-interactive label. Usually shown through the `tooltip` attachment
      (tooltip.ts), which handles the delay, focus, Esc and placement. Never put links or buttons in it. -->
 <script lang="ts">
+  import Text from './Text.svelte';
   interface Props {
     id: string;
     text: string;
@@ -20,7 +21,7 @@
   role="tooltip"
   {id}
 >
-  {text}{#if sub}<span class="dl-tooltip__sub">{sub}</span>{/if}
+  <Text value={text} />{#if sub}<span class="dl-tooltip__sub"><Text value={sub} /></span>{/if}
 </span>
 
 <style>

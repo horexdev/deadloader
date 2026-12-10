@@ -91,7 +91,7 @@
       class={['dl-btn', variant !== 'secondary' && `dl-btn--${variant}`, 'link']}
       href={action.href}
       data-autofocus={variant === 'primary' ? '' : undefined}
-      onclick={() => onclose()}>{#if Icon}<Icon class="dl-icon" />{/if}<span class="dl-btn__label">{action.label}</span></a
+      onclick={() => onclose()}>{#if Icon}<Icon class="dl-icon" />{/if}<span class="dl-btn__label"><Text value={action.label} /></span></a
     >
   {:else}
     <Button
