@@ -239,7 +239,8 @@ export type ImageId = string;
 export type Origin = { kind: 'network' } | { kind: 'cache'; fetched_at_unix_ms: number; stale: boolean };
 
 export interface CategoryRef {
-  id: number;
+  /** `null` when GameBanana only gave the name. */
+  id: number | null;
   name: string;
 }
 

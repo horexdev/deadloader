@@ -39,7 +39,9 @@ pub struct Favourite {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CategoryName {
-    pub id: u64,
+    /// GameBanana's id of the category; missing when it only gave the name.
+    #[serde(default)]
+    pub id: Option<u64>,
     pub name: String,
 }
 
@@ -133,11 +135,11 @@ mod tests {
             name: name.to_owned(),
             author: Some("basilisken".to_owned()),
             root_category: Some(CategoryName {
-                id: 31_701,
+                id: Some(31_701),
                 name: "Skins".to_owned(),
             }),
             subcategory: Some(CategoryName {
-                id: 31_719,
+                id: Some(31_719),
                 name: "Celeste".to_owned(),
             }),
             nsfw: false,
@@ -177,6 +179,19 @@ mod tests {
         };
         assert!(set(&mut items, sound, true));
         assert_eq!(items.len(), 2);
+    }
+
+    /// GameBanana sometimes names a category without its id; such a card can still be marked.
+    #[test]
+    fn a_category_without_an_id_is_kept_by_its_name() {
+        let json = r#"{"section":"mod","id":7,"name":"M","root_category":{"id":null,"name":"Other"},"subcategory":{"name":"Misc"}}"#;
+        let favourite: Favourite = serde_json::from_str(json).expect("a card as the UI sends it");
+        let root = favourite.root_category.as_ref().expect("root");
+        assert_eq!((root.id, root.name.as_str()), (None, "Other"));
+        assert_eq!(favourite.subcategory.as_ref().and_then(|c| c.id), None);
+
+        let saved = to_json(std::slice::from_ref(&favourite)).expect("saved");
+        assert_eq!(from_json(&saved).expect("read back"), vec![favourite]);
     }
 
     #[test]
