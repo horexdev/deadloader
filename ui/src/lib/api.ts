@@ -795,6 +795,8 @@ export const library = {
   revert: (modId: string, aspect: Aspect) => call<Changed>('pending_revert', { modId, aspect }),
   /** S9 "Discard all" / "Keep <applied profile>". */
   discard: () => call<Changed>('pending_discard'),
+  /** "Bring back" after "Discard all" (decision 221); gone after any other change. */
+  restoreDiscarded: () => call<Changed>('pending_restore_discarded'),
   /** N12 / S9 "Undo all" after an automatic apply. */
   undoApplied: () => call<Changed>('pending_undo_applied'),
   foreign: () => call<ForeignReport>('foreign_files'),

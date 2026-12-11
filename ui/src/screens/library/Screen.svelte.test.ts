@@ -240,6 +240,29 @@ describe('the Library screen', () => {
     expect(app.library?.mods[0]?.enabled).toBe(true);
   });
 
+  it('brings discarded changes back from the toast after Discard all (221)', async () => {
+    const target = await start();
+    devtools.setGameRunning(true);
+    await settle();
+    one<HTMLInputElement>(target, '.dl-row input[type=checkbox]').click();
+    await settle();
+    expect(app.library?.pending_count).toBe(1);
+    app.pendingOpen = true;
+    await settle();
+    click(button(one(target, '[role=dialog]'), 'Discard all'));
+    await settle();
+    expect(app.library?.pending_count).toBe(0);
+    const toast = app.toasts.at(-1);
+    expect(toast?.title).toBe('Changes discarded');
+    expect(toast?.action?.label).toBe('Bring back');
+    toast?.action?.onclick();
+    await settle();
+    expect(app.library?.pending_count).toBe(1);
+    expect(app.library?.mods[0]?.enabled).toBe(false);
+    devtools.setGameRunning(false);
+    await settle();
+  });
+
   it('shows the file list of a profile switch on request', async () => {
     const target = await start('library-switch');
     click(button(target, 'Review switch'));

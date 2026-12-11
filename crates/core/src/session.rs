@@ -2070,7 +2070,8 @@ impl Session {
             .find(|i| same_root(&i.game_root, &root))
     }
 
-    fn profile(&self) -> Option<&Profile> {
+    /// The selected profile with its mods, as it is now.
+    pub fn profile(&self) -> Option<&Profile> {
         self.profiles.iter().find(|p| p.name == self.selected)
     }
 

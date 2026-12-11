@@ -240,6 +240,23 @@
     }
   }
 
+  /** "Discard all", with a way back for ten seconds (decision 221). */
+  async function discardAll(): Promise<void> {
+    await pendingEdit(async () => {
+      const changed = await libraryApi.discard();
+      app.toast({
+        kind: 'neutral',
+        title: t('library-discarded'),
+        action: {
+          label: t('library-bring-back'),
+          icon: Undo2,
+          onclick: () => void pendingEdit(() => libraryApi.restoreDiscarded()),
+        },
+      });
+      return changed;
+    });
+  }
+
   function revert(change: PendingChange): void {
     const aspect = change.kind === 'enable' || change.kind === 'disable' ? 'enabled' : change.kind === 'order' ? 'order' : 'files';
     void pendingEdit(() => libraryApi.revert(change.mod_id, aspect));
@@ -674,7 +691,7 @@
       applying={app.applying}
       onclose={() => (app.pendingOpen = false)}
       onrevert={revert}
-      ondiscard={() => void pendingEdit(() => libraryApi.discard())}
+      ondiscard={() => void discardAll()}
       onapply={() => void app.apply()}
       onundoall={() => void app.undoApplied()}
     />
