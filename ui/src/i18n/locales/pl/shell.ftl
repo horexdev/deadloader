@@ -10,6 +10,7 @@ nav-pending = Oczekujące zmiany
 nav-pending-count = Oczekujące zmiany: { $count }
 nav-downloads-count = Pobieranie · { $count }
 sidebar-collapse = Zwiń pasek boczny
+sidebar-collapse-hint = Zwiń pasek boczny. F6 przełącza między paskiem bocznym a stroną
 sidebar-expand = Rozwiń pasek boczny
 sidebar-close = Zamknij pasek boczny
 profile-applied = Zastosowany w grze

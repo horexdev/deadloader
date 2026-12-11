@@ -10,6 +10,7 @@ nav-pending = Čekající změny
 nav-pending-count = Čekající změny: { $count }
 nav-downloads-count = Stahování · { $count }
 sidebar-collapse = Sbalit postranní panel
+sidebar-collapse-hint = Sbalit postranní panel. F6 přepíná mezi panelem a stránkou
 sidebar-expand = Rozbalit postranní panel
 sidebar-close = Zavřít postranní panel
 profile-applied = Použito ve hře

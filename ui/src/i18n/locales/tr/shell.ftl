@@ -10,6 +10,7 @@ nav-pending = Bekleyen değişiklikler
 nav-pending-count = Bekleyen değişiklikler: { $count }
 nav-downloads-count = İndirmeler · { $count }
 sidebar-collapse = Kenar çubuğunu daralt
+sidebar-collapse-hint = Kenar çubuğunu daralt. F6, kenar çubuğu ile sayfa arasında geçiş yapar
 sidebar-expand = Kenar çubuğunu genişlet
 sidebar-close = Kenar çubuğunu kapat
 profile-applied = Oyuna uygulandı

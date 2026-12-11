@@ -10,6 +10,7 @@ nav-pending = Alterações pendentes
 nav-pending-count = Alterações pendentes: { $count }
 nav-downloads-count = Downloads · { $count }
 sidebar-collapse = Recolher a barra lateral
+sidebar-collapse-hint = Recolher a barra lateral. F6 alterna entre a barra lateral e a página
 sidebar-expand = Expandir a barra lateral
 sidebar-close = Fechar a barra lateral
 profile-applied = Aplicado ao jogo

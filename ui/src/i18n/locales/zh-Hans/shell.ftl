@@ -10,6 +10,7 @@ nav-pending = 待应用的更改
 nav-pending-count = 待应用的更改：{ $count }
 nav-downloads-count = 下载 · { $count }
 sidebar-collapse = 收起侧边栏
+sidebar-collapse-hint = 收起侧边栏。按 F6 在侧边栏和页面之间切换
 sidebar-expand = 展开侧边栏
 sidebar-close = 关闭侧边栏
 profile-applied = 已应用到游戏

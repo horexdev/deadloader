@@ -10,6 +10,7 @@ nav-pending = Perubahan tertunda
 nav-pending-count = Perubahan tertunda: { $count }
 nav-downloads-count = Unduhan · { $count }
 sidebar-collapse = Ciutkan bilah samping
+sidebar-collapse-hint = Ciutkan bilah samping. F6 berpindah antara bilah samping dan halaman
 sidebar-expand = Luaskan bilah samping
 sidebar-close = Tutup bilah samping
 profile-applied = Diterapkan ke game

@@ -14,6 +14,7 @@
   import ProfileSwitcher from './ProfileSwitcher.svelte';
   import TitleBar from './TitleBar.svelte';
   import { sidebarNetwork } from './network';
+  import { regionSwitch } from './regions';
 
   interface Props {
     app: AppState;
@@ -32,6 +33,12 @@
   /** The profile button the switcher is open from. */
   let switcher: HTMLElement | null = $state(null);
   let content: HTMLElement | undefined = $state();
+  let body: HTMLElement | undefined = $state();
+  /** F6: between the sidebar (the overlay while it is open) and the screen (decision 224). */
+  const switchRegion = regionSwitch(() => ({
+    sidebar: body?.querySelector<HTMLElement>('.dl-sidebar--overlay') ?? body?.querySelector<HTMLElement>('.dl-sidebar'),
+    content,
+  }));
   /** While the content slides to its place after a collapse or expand: how far it starts from it (px). */
   let slideFrom: number | null = $state(null);
 
@@ -56,6 +63,7 @@
     settings: t('nav-settings'),
     pending: t('nav-pending'),
     collapse: t('sidebar-collapse'),
+    collapseHint: t('sidebar-collapse-hint'),
     expand: t('sidebar-expand'),
     close: t('sidebar-close'),
     appName: 'deadloader',
@@ -178,17 +186,18 @@
   });
 </script>
 
-<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
+<svelte:window bind:innerWidth={width} bind:innerHeight={height} onkeydown={switchRegion} />
 
 <div class="window dl-root">
   <TitleBar />
-  <div class="body" data-sliding={slideFrom === null ? undefined : ''}>
+  <div class="body" bind:this={body} data-sliding={slideFrom === null ? undefined : ''}>
     <Sidebar mode={mode} {...common} ontoggle={() => void toggle()} />
     {#if narrow && overlayOpen}
       <Sidebar mode="overlay" {...common} onclose={() => (overlayOpen = false)} />
     {/if}
     <main
       class="content"
+      tabindex="-1"
       bind:this={content}
       data-sliding={slideFrom === null ? undefined : ''}
       style:--slide-from={slideFrom === null ? undefined : `${slideFrom}px`}

@@ -10,6 +10,7 @@ nav-pending = 保留中の変更
 nav-pending-count = 保留中の変更：{ $count }
 nav-downloads-count = ダウンロード · { $count }
 sidebar-collapse = サイドバーを折りたたむ
+sidebar-collapse-hint = サイドバーを折りたたむ。F6でサイドバーとページを切り替えます
 sidebar-expand = サイドバーを展開
 sidebar-close = サイドバーを閉じる
 profile-applied = ゲームに適用済み

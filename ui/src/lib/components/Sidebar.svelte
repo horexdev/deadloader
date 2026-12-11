@@ -17,6 +17,8 @@
     settings: string;
     pending: string;
     collapse: string;
+    /** The collapse button's tooltip when it says more than the name, e.g. the key that leaves the sidebar. */
+    collapseHint?: string;
     expand: string;
     close: string;
     /** Alternative text of the brand images. */
@@ -227,7 +229,7 @@
           iconOnly
           icon={PanelLeftClose}
           label={labels.collapse}
-          title={labels.collapse}
+          title={labels.collapseHint ?? labels.collapse}
           onclick={ontoggle}
         />
       {/if}

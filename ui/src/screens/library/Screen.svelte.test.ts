@@ -372,4 +372,55 @@ describe('the Library screen', () => {
     dialog = one(document.body, '[role=dialog]');
     expect(dialog.textContent).toContain('couldn’t tell for every file');
   });
+
+  it('moves the focus through the rows with the arrows, Home and End; one row is the tab stop (decision 216)', async () => {
+    const target = await start();
+    const rows = () => all(target, '.viewport .dl-row');
+    const stops = () => rows().filter((r) => r.tabIndex === 0);
+    expect(stops()).toHaveLength(1);
+    expect(stops()[0]).toBe(rows()[0]);
+    (rows()[0] as HTMLElement).focus();
+    expect(keydown(rows()[0] as HTMLElement, 'ArrowDown')).toBe(false);
+    await settle();
+    expect(document.activeElement).toBe(rows()[1]);
+    expect(stops()).toEqual([rows()[1]]);
+    // The row's own controls leave the tab order with it.
+    expect(all(rows()[0] as HTMLElement, 'button, input').every((c) => (c as HTMLElement).tabIndex === -1)).toBe(true);
+    expect(all(rows()[1] as HTMLElement, 'button, input').every((c) => (c as HTMLElement).tabIndex === 0)).toBe(true);
+    keydown(document.activeElement as HTMLElement, 'End');
+    await settle();
+    expect(document.activeElement).toBe(rows().at(-1));
+    keydown(document.activeElement as HTMLElement, 'ArrowDown');
+    await settle();
+    expect(document.activeElement).toBe(rows().at(-1));
+    keydown(document.activeElement as HTMLElement, 'Home');
+    await settle();
+    expect(document.activeElement).toBe(rows()[0]);
+    // From a control inside a row the arrows move to the next row as well.
+    const grip = one(rows()[0] as HTMLElement, '.dl-row__grip');
+    grip.focus();
+    keydown(grip, 'ArrowDown');
+    await settle();
+    expect(document.activeElement).toBe(rows()[1]);
+  });
+
+  it('moves a mod up, down and to the top from its details (decision 216)', async () => {
+    const target = await start();
+    const first = names(target).slice(0, 3);
+    const third = app.library?.mods.find((m) => m.name === first[2]);
+    router.open('library', third?.id ?? '');
+    await settle();
+    const details = () => one(target, 'aside');
+    click(button(details(), 'Move up'));
+    await settle();
+    expect(names(target).slice(0, 3)).toEqual([first[0], first[2], first[1]]);
+    click(button(details(), 'Move down'));
+    await settle();
+    expect(names(target).slice(0, 3)).toEqual(first);
+    click(button(details(), 'Move to the top'));
+    await settle();
+    expect(names(target).slice(0, 3)).toEqual([first[2], first[0], first[1]]);
+    expect(button(details(), 'Move to the top').getAttribute('aria-disabled')).toBe('true');
+    expect(button(details(), 'Move up').getAttribute('aria-disabled')).toBe('true');
+  });
 });

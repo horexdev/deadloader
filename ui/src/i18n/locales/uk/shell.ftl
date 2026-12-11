@@ -10,6 +10,7 @@ nav-pending = Зміни в очікуванні
 nav-pending-count = Зміни в очікуванні: { $count }
 nav-downloads-count = Завантаження · { $count }
 sidebar-collapse = Згорнути бічну панель
+sidebar-collapse-hint = Згорнути бічну панель. F6 перемикає між панеллю і сторінкою
 sidebar-expand = Розгорнути бічну панель
 sidebar-close = Закрити бічну панель
 profile-applied = Застосовано в грі
