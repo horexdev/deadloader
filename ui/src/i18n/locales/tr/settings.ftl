@@ -263,6 +263,7 @@ settings-problem-duplicate-entry = { $path }: “{ $entry }” iki kez yazılmı
 settings-problem-needs-age = { $path }: NSFW içerik göstermek için önce yaş onayı gerekir (Ayarlar → Katalog).
 settings-problem-local-mode = { $path }: yerel modda kullanılamaz.
 settings-json-idle = Kaydederken denetlenir.
+settings-json-unsaved = Kaydedilmemiş düzenlemeler var. deadloader kapatılana kadar saklanır.
 settings-json-saved = Geçerli ve kaydedildi. Önceki sürüm { $backup } olarak saklandı.
 settings-json-saved-plain = Geçerli ve kaydedildi.
 settings-json-save = Denetle ve kaydet

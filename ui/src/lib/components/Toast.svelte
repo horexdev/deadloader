@@ -42,7 +42,8 @@
     dismissLabel: string;
     /** Called on the dismiss button and when the lifetime ends. */
     ondismiss: () => void;
-    /** Lifetime in ms; null keeps it until dismissed. Defaults by kind (6 s, or null for warnings and errors). */
+    /** Lifetime in ms; null keeps it until dismissed. Defaults by kind: 6 s, 10 s with an action, null for warnings
+     *  and errors. */
     duration?: number | null;
   }
 
@@ -67,7 +68,10 @@
     error: CircleX,
   };
   const Icon = $derived(icon ?? defaults[kind]);
-  const lifetime = $derived(duration !== undefined ? duration : kind === 'warning' || kind === 'error' ? null : 6000);
+  // An action (Undo) needs time to be read and pressed: 10 s instead of 6 (decision 214).
+  const lifetime = $derived(
+    duration !== undefined ? duration : kind === 'warning' || kind === 'error' ? null : action ? 10_000 : 6000,
+  );
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let remaining = 0;

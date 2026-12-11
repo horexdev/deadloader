@@ -174,6 +174,7 @@
           label={t('settings-nsfw')}
           options={nsfwOptions}
           value={data.catalog.nsfw}
+          manual
           onchange={(v) => {
             // D3 decides; the value follows the saved settings.
             void chooseNsfw(v as NsfwMode);

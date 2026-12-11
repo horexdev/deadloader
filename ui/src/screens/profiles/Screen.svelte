@@ -219,12 +219,9 @@
     });
   }
 
+  /** Every delete asks first (decision 215): a profile is hand-built work, and Undo lasts seconds. */
   function remove(profile: ProfileOverview): void {
-    if (profile.applied) {
-      dialog = { kind: 'delete', profile };
-    } else {
-      void deleteNow(profile);
-    }
+    dialog = { kind: 'delete', profile };
   }
 
   /** Deletes a profile; one that wasn't applied can be brought back (Undo re-imports its export). */

@@ -263,6 +263,7 @@ settings-problem-duplicate-entry = { $path }: “{ $entry }” tercantum dua kal
 settings-problem-needs-age = { $path }: menampilkan konten NSFW memerlukan konfirmasi usia dulu (Pengaturan → Katalog).
 settings-problem-local-mode = { $path }: tidak tersedia dalam mode lokal.
 settings-json-idle = Diperiksa saat menyimpan.
+settings-json-unsaved = Ada suntingan yang belum disimpan. Suntingan itu disimpan sampai Anda menutup deadloader.
 settings-json-saved = Valid dan tersimpan. Versi sebelumnya disimpan sebagai { $backup }.
 settings-json-saved-plain = Valid dan tersimpan.
 settings-json-save = Periksa dan simpan

@@ -34,3 +34,12 @@ describe('the product name in texts', () => {
     expect(rule).toContain('color: inherit');
   });
 });
+
+describe('the close button of the window', () => {
+  it('shows a dark X on its red hover background (219)', () => {
+    const bar = readFileSync(join(process.cwd(), 'src', 'shell', 'TitleBar.svelte'), 'utf8');
+    const rule = /\.titlebar__button--close:hover\s*\{([^}]*)\}/.exec(bar)?.[1] ?? '';
+    expect(rule).toMatch(/background:\s*var\(--danger\)/);
+    expect(rule).toMatch(/color:\s*var\(--on-accent\)/);
+  });
+});

@@ -263,6 +263,7 @@ settings-problem-duplicate-entry = { $path }：“{ $entry }”出现了两次�
 settings-problem-needs-age = { $path }：显示 NSFW 内容需要先确认年龄（设置 → 目录）。
 settings-problem-local-mode = { $path }：本地模式下不可用。
 settings-json-idle = 保存时检查。
+settings-json-unsaved = 有未保存的修改。在关闭 deadloader 之前会一直保留。
 settings-json-saved = 有效并已保存。上一版本已保留为 { $backup }。
 settings-json-saved-plain = 有效并已保存。
 settings-json-save = 检查并保存

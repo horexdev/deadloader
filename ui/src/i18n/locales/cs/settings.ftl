@@ -267,6 +267,7 @@ settings-problem-duplicate-entry = { $path }: „{ $entry }“ je uvedeno dvakr�
 settings-problem-needs-age = { $path }: zobrazení obsahu NSFW vyžaduje nejprve potvrzení věku (Nastavení → Katalog).
 settings-problem-local-mode = { $path }: v místním režimu nedostupné.
 settings-json-idle = Kontroluje se při uložení.
+settings-json-unsaved = Neuložené úpravy. Zůstanou, dokud program deadloader nezavřete.
 settings-json-saved = Platné a uložené. Předchozí verze uložena jako { $backup }.
 settings-json-saved-plain = Platné a uložené.
 settings-json-save = Zkontrolovat a uložit

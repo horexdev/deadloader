@@ -61,6 +61,21 @@ describe('Toast', () => {
     expect(ondismiss).not.toHaveBeenCalled();
   });
 
+  it('gives a toast with an action 10 s: Undo needs time to be read and pressed (214)', () => {
+    const ondismiss = vi.fn();
+    render(Toast, {
+      kind: 'success',
+      title: 'Haze disabled',
+      action: { label: 'Undo', onclick: vi.fn() },
+      dismissLabel: 'Dismiss',
+      ondismiss,
+    });
+    vi.advanceTimersByTime(9_999);
+    expect(ondismiss).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(ondismiss).toHaveBeenCalledOnce();
+  });
+
   it('times out neutral, success and info toasts after 6 s', () => {
     for (const kind of ['neutral', 'success', 'info'] as const) {
       const ondismiss = vi.fn();
