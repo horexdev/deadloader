@@ -264,21 +264,8 @@ internal = Une erreur s’est produite dans deadloader.
 
 ## Buttons named in the texts above
 
-action-undo = Annuler
-action-review = Voir
 action-retry = Réessayer
-action-retry-now = Réessayer maintenant
-action-browse = Parcourir…
-action-verify-in-steam = Vérifier dans Steam
-action-show-differences = Afficher les différences
-action-details = Détails
-action-repair = Réparer
-action-copy-link = Copier le lien
-action-open-folder = Ouvrir le dossier
 action-open-release-page = Ouvrir la page de la version
-action-enable-catalog = Activer le catalogue
-action-learn-more = En savoir plus
-action-view-log = Voir le journal
 
 ## Shared pieces
 

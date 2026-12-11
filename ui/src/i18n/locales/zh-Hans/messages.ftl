@@ -232,21 +232,8 @@ internal = deadloader 内部出现了问题。
 
 ## Buttons named in the texts above
 
-action-undo = 撤销
-action-review = 查看
 action-retry = 重试
-action-retry-now = 立即重试
-action-browse = 浏览…
-action-verify-in-steam = 在 Steam 中验证
-action-show-differences = 显示差异
-action-details = 详细信息
-action-repair = 修复
-action-copy-link = 复制链接
-action-open-folder = 打开文件夹
 action-open-release-page = 打开发布页面
-action-enable-catalog = 开启目录
-action-learn-more = 了解详情
-action-view-log = 查看日志
 
 ## Shared pieces
 

@@ -134,7 +134,6 @@ activity-c-change = Teil der Änderung
 activity-c-level = Stufe
 activity-c-message = Meldung
 activity-to = nach
-activity-loading-more = Weitere werden geladen…
 activity-p-catalog = Katalog
 activity-p-thumbnail = Vorschaubild
 activity-p-description-image = Beschreibungsbild

@@ -160,7 +160,6 @@ activity-c-change = Součást změny
 activity-c-level = Úroveň
 activity-c-message = Zpráva
 activity-to = do
-activity-loading-more = Načítání…
 activity-p-catalog = Katalog
 activity-p-thumbnail = Náhled
 activity-p-description-image = Obrázek v popisu

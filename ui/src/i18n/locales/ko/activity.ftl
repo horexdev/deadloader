@@ -85,7 +85,6 @@ activity-c-change = 속한 변경
 activity-c-level = 수준
 activity-c-message = 메시지
 activity-to = →
-activity-loading-more = 더 불러오는 중…
 activity-p-catalog = 카탈로그
 activity-p-thumbnail = 미리보기 이미지
 activity-p-description-image = 설명 이미지

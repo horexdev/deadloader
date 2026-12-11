@@ -85,7 +85,6 @@ activity-c-change = Bagian dari perubahan
 activity-c-level = Tingkat
 activity-c-message = Pesan
 activity-to = ke
-activity-loading-more = Memuat lagi…
 activity-p-catalog = Katalog
 activity-p-thumbnail = Gambar mini
 activity-p-description-image = Gambar deskripsi

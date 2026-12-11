@@ -232,21 +232,8 @@ internal = Terjadi kesalahan di dalam deadloader.
 
 ## Buttons named in the texts above
 
-action-undo = Urungkan
-action-review = Tinjau
 action-retry = Coba lagi
-action-retry-now = Coba lagi sekarang
-action-browse = Telusuri…
-action-verify-in-steam = Verifikasi di Steam
-action-show-differences = Tampilkan perbedaan
-action-details = Detail
-action-repair = Perbaiki
-action-copy-link = Salin tautan
-action-open-folder = Buka folder
 action-open-release-page = Buka halaman rilis
-action-enable-catalog = Nyalakan katalog
-action-learn-more = Pelajari lebih lanjut
-action-view-log = Lihat log
 
 ## Shared pieces
 

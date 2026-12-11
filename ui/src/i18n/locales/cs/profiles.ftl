@@ -35,7 +35,6 @@ profiles-delete-last = deadloader potřebuje alespoň jeden profil.
 profiles-name-label = Název profilu
 profiles-save = Uložit
 profiles-cancel = Zrušit
-profiles-close = Zavřít
 profiles-close-esc = Zavřít (Esc)
 profiles-rename-hint = Enter uloží · Esc zruší
 profiles-name-empty = Zadejte název profilu.

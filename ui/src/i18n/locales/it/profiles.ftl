@@ -33,7 +33,6 @@ profiles-delete-last = deadloader ha bisogno di almeno un profilo.
 profiles-name-label = Nome del profilo
 profiles-save = Salva
 profiles-cancel = Annulla
-profiles-close = Chiudi
 profiles-close-esc = Chiudi (Esc)
 profiles-rename-hint = Invio salva · Esc annulla
 profiles-name-empty = Inserisci un nome per il profilo.

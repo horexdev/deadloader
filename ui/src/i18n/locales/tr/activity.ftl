@@ -134,7 +134,6 @@ activity-c-change = Ait olduğu değişiklik
 activity-c-level = Düzey
 activity-c-message = İleti
 activity-to = şuraya
-activity-loading-more = Yükleniyor…
 activity-p-catalog = Katalog
 activity-p-thumbnail = Küçük resim
 activity-p-description-image = Açıklama görseli

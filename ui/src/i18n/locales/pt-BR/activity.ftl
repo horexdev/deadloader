@@ -134,7 +134,6 @@ activity-c-change = Parte da alteração
 activity-c-level = Nível
 activity-c-message = Mensagem
 activity-to = para
-activity-loading-more = Carregando mais…
 activity-p-catalog = Catálogo
 activity-p-thumbnail = Miniatura
 activity-p-description-image = Imagem da descrição
