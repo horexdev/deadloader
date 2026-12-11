@@ -159,6 +159,7 @@ pub fn run() -> Result<(), StartError> {
             commands::library::pending,
             commands::library::pending_revert,
             commands::library::pending_discard,
+            commands::library::pending_restore_discarded,
             commands::library::pending_undo_applied,
             commands::library::foreign_files,
             commands::library::foreign_leave,

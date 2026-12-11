@@ -159,6 +159,12 @@ struct AutoApplied {
     at_unix_ms: i64,
 }
 
+/// What "Discard all" threw away: the selected profile and its mods as they were, for "Bring back" (decision 221).
+struct Discarded {
+    selected: String,
+    profile: Option<deadloader_core::library::Profile>,
+}
+
 fn now_unix_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -194,6 +200,8 @@ pub struct Backend {
     error_log: std::sync::OnceLock<std::sync::Arc<dyn deadloader_catalog::AppLog>>,
     /// The pending changes undo the automatic apply of this time.
     undoing: Mutex<Option<i64>>,
+    /// The last "Discard all", until the next change of any kind.
+    discarded: Mutex<Option<Discarded>>,
     /// N6 was looked for (once per start).
     foreign_told: std::sync::atomic::AtomicBool,
     /// F5 with automatic fixing off: the user was told that `gameinfo.gi` is the original again.
@@ -293,6 +301,7 @@ impl Backend {
                 auto: Mutex::new(None),
                 error_log: std::sync::OnceLock::new(),
                 undoing: Mutex::new(None),
+                discarded: Mutex::new(None),
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
                 gameinfo_told: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
@@ -310,6 +319,7 @@ impl Backend {
                 auto: Mutex::new(None),
                 error_log: std::sync::OnceLock::new(),
                 undoing: Mutex::new(None),
+                discarded: Mutex::new(None),
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
                 gameinfo_told: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
@@ -452,7 +462,33 @@ impl Backend {
     /// S9 "Discard all" (or "Keep <applied profile>" for a switch).
     pub fn discard_pending(&self) -> Result<Changed, UserMessage> {
         let fallback = self.game.installations().into_iter().next();
-        self.change(|s| s.discard_pending(fallback.as_deref()))
+        let before = self.with(|s| {
+            Ok(Discarded {
+                selected: s.selected_profile().to_owned(),
+                profile: s.profile().cloned(),
+            })
+        })?;
+        let changed = self.change(|s| s.discard_pending(fallback.as_deref()))?;
+        // After `change`, which forgets an older one.
+        *lock(&self.discarded) = Some(before);
+        Ok(changed)
+    }
+
+    /// "Bring back" after "Discard all" (decision 221): the selected profile and its mods as they were before it.
+    /// An ordinary edit, so it waits again while the game runs. Gone after any other change.
+    pub fn restore_discarded(&self) -> Result<Changed, UserMessage> {
+        let discarded = lock(&self.discarded).take().ok_or_else(|| {
+            UserMessage::new(MessageId::Internal).arg("detail", "nothing to bring back")
+        })?;
+        self.change(|s| {
+            if s.selected_profile() != discarded.selected {
+                s.select_profile(&discarded.selected)?;
+            }
+            match &discarded.profile {
+                Some(profile) => s.restore_profile(profile),
+                None => Ok(()),
+            }
+        })
     }
 
     /// Undo of the last automatic apply (N12, 147): an ordinary edit, so it waits while the game runs.
@@ -713,6 +749,7 @@ impl Backend {
     pub fn select_profile(&self, name: &str) -> Result<LibraryView, UserMessage> {
         *lock(&self.auto) = None;
         *lock(&self.undoing) = None;
+        *lock(&self.discarded) = None;
         self.with(|s| {
             s.select_profile(name)?;
             Ok(s.library())
@@ -1182,6 +1219,7 @@ impl Backend {
     fn follow_up_edit(&self) -> Result<Changed, UserMessage> {
         *lock(&self.auto) = None;
         *lock(&self.undoing) = None;
+        *lock(&self.discarded) = None;
         let changed = self.follow_up()?;
         if changed.waiting_for_game {
             self.edits_waiting.fetch_add(1, Ordering::Relaxed);
@@ -2381,6 +2419,69 @@ pub(crate) mod tests {
         backend.set_enabled(&first, false).expect("off again");
         let changed = backend.discard_pending().expect("discarded");
         assert_eq!(changed.library.pending_count, 0);
+    }
+
+    #[test]
+    fn discarded_changes_can_be_brought_back_until_the_next_change() {
+        let f = Fixture::new("bringback");
+        let game = with_game(&f);
+        let (backend, first, second) = two_applied(&f, &game);
+        game.running.store(true, Ordering::Relaxed);
+        backend.set_enabled(&first, false).expect("off");
+        backend.set_enabled(&second, false).expect("off");
+        assert_eq!(
+            backend
+                .discard_pending()
+                .expect("discarded")
+                .library
+                .pending_count,
+            0
+        );
+
+        let back = backend.restore_discarded().expect("brought back");
+        assert_eq!(back.library.pending_count, 2);
+        assert!(back.waiting_for_game);
+        let enabled = |id: &str| {
+            let library = backend.library().expect("library");
+            library
+                .mods
+                .iter()
+                .find(|m| m.id == id)
+                .expect("mod")
+                .enabled
+        };
+        assert!(!enabled(&first) && !enabled(&second));
+
+        // Only once, and not after something else changed.
+        assert_eq!(
+            backend.restore_discarded().expect_err("nothing left").id,
+            MessageId::Internal
+        );
+        backend.discard_pending().expect("discarded again");
+        backend.set_enabled(&first, false).expect("another edit");
+        assert_eq!(
+            backend.restore_discarded().expect_err("overtaken").id,
+            MessageId::Internal
+        );
+        assert!(
+            enabled(&second),
+            "the later edit is not overwritten by an old snapshot"
+        );
+    }
+
+    #[test]
+    fn a_discarded_profile_switch_can_be_brought_back() {
+        let f = Fixture::new("bringswitch");
+        let game = with_game(&f);
+        let (backend, _, _) = two_applied(&f, &game);
+        backend.create_profile("Evening").expect("created");
+        game.running.store(true, Ordering::Relaxed);
+        backend.select_profile("Evening").expect("selected");
+        let kept = backend.discard_pending().expect("kept the applied one");
+        assert_ne!(kept.library.selected_profile, "Evening");
+
+        let back = backend.restore_discarded().expect("brought back");
+        assert_eq!(back.library.selected_profile, "Evening");
     }
 
     #[test]

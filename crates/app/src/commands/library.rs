@@ -130,6 +130,12 @@ pub async fn pending_discard(backend: Shared<'_>) -> Reply<Changed> {
     blocking(backend, move |b| b.discard_pending()).await
 }
 
+/// "Bring back" in the toast after "Discard all" (decision 221).
+#[tauri::command]
+pub async fn pending_restore_discarded(backend: Shared<'_>) -> Reply<Changed> {
+    blocking(backend, move |b| b.restore_discarded()).await
+}
+
 /// Undo of what was applied after the game closed (N12, 143, 147).
 #[tauri::command]
 pub async fn pending_undo_applied(backend: Shared<'_>) -> Reply<Changed> {

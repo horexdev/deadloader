@@ -352,6 +352,8 @@ export class LibraryMock {
   slow = false;
   auto: { changes: PendingChange[]; at: number; restore: ModView[] } | null = null;
   undoing: number | null = null;
+  /** What the last "Discard all" threw away, for "Bring back". */
+  discarded: { selected: string; mods: ModView[] } | null = null;
   /** The game closes when the UI subscribes (`library-applied`). */
   closeOnSubscribe = false;
   /** An apply runs when the UI subscribes (`library-applying`), as after the game closed. */
@@ -647,8 +649,20 @@ export class LibraryMock {
         this.undoing = undoing;
         return result;
       },
+      pending_restore_discarded: () => {
+        const before = this.discarded;
+        if (!before) {
+          throw { id: 'Internal', args: { detail: 'nothing to bring back' } } satisfies UserMessage;
+        }
+        this.discarded = null;
+        const l = lib();
+        l.selected_profile = before.selected;
+        l.mods = before.mods;
+        return this.changed();
+      },
       pending_discard: () => {
         const l = lib();
+        this.discarded = { selected: l.selected_profile, mods: structuredClone(l.mods) };
         if (l.applied_profile !== l.selected_profile && l.applied_profile) {
           l.selected_profile = l.applied_profile;
           return this.changed();
