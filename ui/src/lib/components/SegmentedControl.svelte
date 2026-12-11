@@ -1,5 +1,5 @@
 <!-- SegmentedControl (design: SegmentedControl.md): one of 2–4 short options that switch a view or a mode. Radio
-     semantics: the arrow keys move and select. When an option needs confirmation (NSFW shown → D3), return false
+     semantics: the arrow keys move and select (with `manual` they only move). When an option needs confirmation (NSFW shown → D3), return false
      from `onchange` and set `value` only after the user confirms. -->
 <script lang="ts">
   import FieldError from './FieldError.svelte';
@@ -24,16 +24,32 @@
     error?: string;
     /** Called before the choice is applied; return false to keep the current one. */
     onchange?: (value: string) => boolean | undefined;
+    /** The arrow keys only move the focus; Space, Enter or a click selects. For a choice that opens a dialog. */
+    manual?: boolean;
   }
 
-  let { options, value = $bindable(), label, disabled = false, busy = false, error, onchange }: Props = $props();
+  let {
+    options,
+    value = $bindable(),
+    label,
+    disabled = false,
+    busy = false,
+    error,
+    onchange,
+    manual = false,
+  }: Props = $props();
 
   const uid = $props.id();
   const errorId = `${uid}-error`;
   const buttons: HTMLButtonElement[] = $state([]);
   const steppable = $derived(options.map((option) => ({ disabled: disabled || option.disabled })));
   // The option reached with Tab: the checked one, or the first enabled one while nothing is checked.
+  /** With `manual`: the option the arrow keys moved the focus to, until the choice changes. */
+  let focused = $state<number | null>(null);
   const tabStop = $derived.by(() => {
+    if (focused !== null) {
+      return focused;
+    }
     const checked = options.findIndex((option) => option.value === value);
     return checked >= 0 ? checked : stepEnabled(steppable, -1, 1);
   });
@@ -44,6 +60,7 @@
       return;
     }
     buttons[index]?.focus();
+    focused = null;
     if (option.value === value || onchange?.(option.value) === false) {
       return;
     }
@@ -57,7 +74,13 @@
     }
     event.preventDefault();
     const next = stepEnabled(steppable, index, delta);
-    if (next >= 0) {
+    if (next < 0) {
+      return;
+    }
+    if (manual) {
+      focused = next;
+      buttons[next]?.focus();
+    } else {
       select(next);
     }
   }

@@ -98,6 +98,20 @@ describe('SegmentedControl', () => {
     expect(items.map((i) => i.tabIndex)).toEqual([-1, 0, -1]);
   });
 
+  it('only moves the focus with the arrow keys when asked to, and selects on a click (220)', () => {
+    const props = $state({ options, value: 'hidden', label: 'NSFW', manual: true });
+    const { target } = render(SegmentedControl, props);
+    const items = all(target, 'button.dl-seg__item');
+    (items[0] as HTMLElement).focus();
+    keydown(items[0] as HTMLElement, 'ArrowRight');
+    expect(document.activeElement).toBe(items[1]);
+    expect(props.value).toBe('hidden');
+    expect(items.map((i) => i.tabIndex)).toEqual([-1, 0, -1]);
+    // Space and Enter on a focused button are a click.
+    click(items[1] as HTMLElement);
+    expect(props.value).toBe('blurred');
+  });
+
   it('moves and selects with all four arrow keys', () => {
     const props = $state({ options, value: 'hidden', label: 'NSFW' });
     const { target } = render(SegmentedControl, props);

@@ -162,6 +162,25 @@ describe('the Settings screen', () => {
     ]);
   });
 
+  it('keeps an unsaved draft of the Advanced editor when the section is left, and says so (222)', async () => {
+    const first = await open('advanced');
+    await vi.waitFor(() => expect(one<HTMLTextAreaElement>(first, 'textarea').value).toContain('{'));
+    const area = one<HTMLTextAreaElement>(first, 'textarea');
+    area.value = `${area.value}\n// my note`;
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    expect(first.textContent).toContain('Unsaved edits. They are kept until you close deadloader.');
+
+    history.replaceState(null, '', '/#/settings/advanced');
+    const { target: again } = render(Screen, {});
+    await settle();
+    await vi.waitFor(() => expect(one<HTMLTextAreaElement>(again, 'textarea').value).toContain('// my note'));
+    click(button(again, 'Discard my edits'));
+    await settle();
+    expect(one<HTMLTextAreaElement>(again, 'textarea').value).not.toContain('// my note');
+    expect(again.textContent).not.toContain('Unsaved edits.');
+  });
+
   it('shows where the Advanced text is wrong and saves nothing', async () => {
     const target = await open('advanced', 'settings-advanced-error');
     click(button(target, 'Check and save'));

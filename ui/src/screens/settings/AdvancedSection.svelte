@@ -15,8 +15,9 @@
   import { api, maintenance, type EditProblem, type EditRefused, type EditedFile } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { t } from '../../i18n';
+  import { drafts, dropDraft } from './drafts.svelte';
   import Group from './Group.svelte';
-  import { BUILT_IN_HOSTS, checkHost, excerpt, type HostProblem, type SettingsData, without } from './model';
+  import { BUILT_IN_HOSTS, checkHost, excerpt, type HostProblem, type SettingsData } from './model';
   import { saveSettings } from './save';
 
   interface Props {
@@ -28,9 +29,8 @@
   const { app, data, folder }: Props = $props();
 
   let file = $state<EditedFile>('settings');
-  /** The text on disk and the user's edits, per file. */
+  /** The text on disk, per file. The user's edits are in `drafts`, which outlives this section. */
   let loaded = $state<Partial<Record<EditedFile, string>>>({});
-  let edits = $state<Partial<Record<EditedFile, string>>>({});
   let refused = $state<Partial<Record<EditedFile, EditRefused>>>({});
   let saved = $state<Partial<Record<EditedFile, string | null>>>({});
   let saving = $state(false);
@@ -50,7 +50,8 @@
   });
 
   const name = $derived(file === 'settings' ? 'settings.json' : 'manifest.json');
-  const text = $derived(edits[file] ?? loaded[file] ?? '');
+  const text = $derived(drafts[file] ?? loaded[file] ?? '');
+  const unsaved = $derived(drafts[file] !== undefined && drafts[file] !== loaded[file]);
   const error = $derived(refused[file]);
   const fileOptions = $derived([
     { value: 'settings', label: t('settings-file-settings') },
@@ -91,7 +92,7 @@
       if ('Ok' in result) {
         refused = { ...refused, [which]: undefined };
         saved = { ...saved, [which]: result.Ok.backup };
-        edits = without(edits, which);
+        dropDraft(which);
         await load(which);
         if (which === 'settings') {
           app.settings = await api.settings();
@@ -110,7 +111,7 @@
   }
 
   function discard(): void {
-    edits = without(edits, file);
+    dropDraft(file);
     refused = { ...refused, [file]: undefined };
     saved = { ...saved, [file]: undefined };
   }
@@ -173,7 +174,7 @@
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby="st-json-msg"
         oninput={(event) => {
-          edits = { ...edits, [file]: event.currentTarget.value };
+          drafts[file] = event.currentTarget.value;
           saved = { ...saved, [file]: undefined };
         }}
       ></textarea>
@@ -223,6 +224,8 @@
               ? t('settings-json-saved', { backup: saved[file] ?? '' })
               : t('settings-json-saved-plain')}</span
           >
+        {:else if unsaved}
+          <span class="st-meta"><Text value={t('settings-json-unsaved')} /></span>
         {:else}
           <span class="st-meta">{t('settings-json-idle')}</span>
         {/if}
