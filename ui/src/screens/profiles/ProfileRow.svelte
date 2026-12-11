@@ -212,7 +212,7 @@
           aria-disabled={deletable ? 'false' : 'true'}
           {@attach tooltip({ text: (deletable ? undefined : t('profiles-delete-last')) ?? '' })}
           onclick={() => deletable && choose(ondelete)}
-          ><Trash class="dl-icon" />{profile.applied ? t('profiles-delete-confirm') : t('profiles-delete')}</button
+          ><Trash class="dl-icon" />{t('profiles-delete-confirm')}</button
         >
       </div>
     {/if}

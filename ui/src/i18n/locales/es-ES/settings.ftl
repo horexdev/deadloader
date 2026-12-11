@@ -265,6 +265,7 @@ settings-problem-duplicate-entry = { $path }: «{ $entry }» aparece dos veces.
 settings-problem-needs-age = { $path }: mostrar contenido NSFW requiere antes confirmar la edad (Ajustes → Catálogo).
 settings-problem-local-mode = { $path }: no disponible en modo local.
 settings-json-idle = Se comprueba al guardar.
+settings-json-unsaved = Cambios sin guardar. Se conservan hasta que cierres deadloader.
 settings-json-saved = Válido y guardado. La versión anterior se conserva como { $backup }.
 settings-json-saved-plain = Válido y guardado.
 settings-json-save = Comprobar y guardar

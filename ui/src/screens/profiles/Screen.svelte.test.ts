@@ -140,9 +140,15 @@ describe('the Profiles screen (S5)', () => {
     expect(app.toasts.length).toBe(before);
   });
 
-  it('deletes a profile that isn’t applied at once, with Undo', async () => {
+  it('asks before deleting a profile that isn’t applied too, and keeps Undo afterwards (215)', async () => {
     const { app, target } = await start();
-    click(menuItem(target, 'Ranked', 'Delete'));
+    click(menuItem(target, 'Ranked', 'Delete…'));
+    const dialog = one(document.body, '.dl-dialog');
+    expect(one(dialog, '.dl-dialog__title').textContent).toBe('Delete profile “Ranked”?');
+    expect(plain(dialog.textContent)).toContain('“Ranked” isn’t in the game now, so the game folder doesn’t change.');
+    expect(plain(dialog.textContent)).toContain('You can undo this for a few seconds after deleting.');
+    expect(commands()).not.toContain('delete_profile');
+    click(one(dialog, '.dl-btn--danger'));
     await vi.waitFor(() => expect(commands()).toContain('delete_profile'));
     expect(commands()).toContain('export_profile');
     const toast = app.toasts.at(-1);
@@ -154,7 +160,8 @@ describe('the Profiles screen (S5)', () => {
     const { app, target } = await start();
     const { api } = await import('../../lib/api');
     vi.spyOn(api, 'exportProfile').mockRejectedValueOnce({ id: 'E1', args: { reason: 'other' } });
-    click(menuItem(target, 'Ranked', 'Delete'));
+    click(menuItem(target, 'Ranked', 'Delete…'));
+    click(one(one(document.body, '.dl-dialog'), '.dl-btn--danger'));
     await vi.waitFor(() => expect(app.toasts.at(-1)?.kind).toBe('error'));
     expect(commands()).not.toContain('delete_profile');
     expect(row(target, 'Ranked')).toBeDefined();
