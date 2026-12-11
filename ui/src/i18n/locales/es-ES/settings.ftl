@@ -137,7 +137,7 @@ settings-images-always = Siempre
 settings-prechecked = Marcar de antemano «Permitir siempre imágenes de este host»
 settings-prechecked-help = En el diálogo que aparece la primera vez que una imagen de una descripción viene de un host nuevo.
 settings-hosts = Hosts de imágenes permitidos
-settings-hosts-help = Las imágenes de estos hosts se cargan sin preguntar. En Actividad sus peticiones se marcan como «host de imágenes permitido».
+settings-hosts-help = Las imágenes de estos hosts se cargan sin preguntar. En Actividad sus solicitudes se marcan como «host de imágenes permitido».
 settings-hosts-built-in = Integrado
 settings-hosts-none = No hay hosts añadidos. Cada host nuevo pregunta primero.
 settings-host-removed = { $host } quitado
@@ -187,9 +187,9 @@ settings-number-error = { $field }: escribe un número entero de { $min } a { $m
 # Network
 settings-network-local = El modo local está activado
 settings-network-local-text = deadloader no se conecta a Internet. Estos ajustes se aplican cuando el catálogo esté activado.
-settings-requests-group = Peticiones a GameBanana
-settings-api-parallel = Peticiones simultáneas al catálogo
-settings-api-parallel-help = Peticiones a la API de GameBanana al mismo tiempo. Las imágenes y las descargas se cuentan aparte.
+settings-requests-group = Solicitudes a GameBanana
+settings-api-parallel = Solicitudes simultáneas al catálogo
+settings-api-parallel-help = Solicitudes a la API de GameBanana al mismo tiempo. Las imágenes y las descargas se cuentan aparte.
 settings-timeouts = Tiempos de espera
 settings-timeouts-help = Conexión: desistir si no se conecta en este tiempo. Respuesta: desistir cuando el servidor deja de enviar.
 settings-timeouts-default = 10 s · 30 s
@@ -205,7 +205,7 @@ settings-proxy-system = Sistema
 settings-proxy-manual = Manual
 settings-proxy-host = Dirección
 settings-proxy-port = Puerto
-settings-proxy-hint = Proxy HTTP. Solo pasan por él las peticiones de deadloader.
+settings-proxy-hint = Proxy HTTP. Solo pasan por él las solicitudes de deadloader.
 settings-proxy-invalid = Escribe un nombre de host o una dirección sin usuario ni contraseña, por ejemplo proxy.example.com.
 
 # Cache

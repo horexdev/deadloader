@@ -23,7 +23,7 @@ settings-section-game-lead = Deadlock のインストール場所と、deadloade
 settings-section-catalog = カタログ
 settings-section-catalog-lead = GameBanana のカタログ、センシティブなコンテンツ、画像とリンク。
 settings-section-library = ライブラリ
-settings-section-library-lead = Mod の更新、Mod の削除、古いバージョン。
+settings-section-library-lead = MOD の更新、MOD の削除、古いバージョン。
 settings-section-downloads = ダウンロード
 settings-section-downloads-lead = ダウンロードキュー、アーカイブ、展開。
 settings-section-network = ネットワーク
@@ -86,10 +86,10 @@ settings-install-removed = ゲームフォルダーを一覧から取り除き�
 settings-install-removed-text = そのフォルダー内は何も変更していません。
 settings-gameinfo-group = ゲームの更新後
 settings-autofix = gameinfo.gi を自動で修正
-settings-autofix-help = Deadlock を更新すると、gameinfo.gi から Mod 用の行がなくなります。オンの場合、deadloader はファイルをバックアップし、行を追加し直して通知します。オフの場合は、先に確認を求めます。
+settings-autofix-help = Deadlock を更新すると、gameinfo.gi から MOD 用の行がなくなります。オンの場合、deadloader はファイルをバックアップし、行を追加し直して通知します。オフの場合は、先に確認を求めます。
 settings-danger-group = 元に戻す・削除
 settings-rollback = 選択中のプロファイルのゲームフォルダーをロールバック
-settings-rollback-help = deadloader が { $profile } ({ $drive }) のゲームフォルダーに追加した Mod ファイル { $files } 個と、gameinfo.gi の行を取り除きます。ライブラリとプロファイルは残ります。適用ですべて元に戻ります。
+settings-rollback-help = deadloader が { $profile } ({ $drive }) のゲームフォルダーに追加した MOD ファイル { $files } 個と、gameinfo.gi の行を取り除きます。ライブラリとプロファイルは残ります。適用ですべて元に戻ります。
 settings-rollback-help-others = ほかのゲームフォルダーは変更しません。ロールバックするには、そのフォルダーを使うプロファイルを選択してください。
 settings-rollback-nothing = { $drive } にはロールバックするものがありません。現在 deadloader のファイルはありません。
 settings-rollback-no-game = Deadlock が見つからないため、ロールバックするゲームフォルダーがありません。
@@ -97,8 +97,8 @@ settings-rollback-button = ロールバック…
 settings-rolled-title = { $drive } のゲームフォルダーをロールバックしました
 settings-rolled-text =
     { $foreign ->
-        [0] { $drive } で Mod ファイル { $files } 個と gameinfo.gi の deadloader の行を取り除きました。ライブラリとプロファイルはそのままです。適用またはプレイで Mod が戻ります。
-       *[other] { $drive } で Mod ファイル { $files } 個、gameinfo.gi の deadloader の行、ほかのファイル { $foreign } 個を取り除きました。ライブラリとプロファイルはそのままです。適用またはプレイで Mod が戻ります。
+        [0] { $drive } で MOD ファイル { $files } 個と gameinfo.gi の deadloader の行を取り除きました。ライブラリとプロファイルはそのままです。適用またはプレイで MOD が戻ります。
+       *[other] { $drive } で MOD ファイル { $files } 個、gameinfo.gi の deadloader の行、ほかのファイル { $foreign } 個を取り除きました。ライブラリとプロファイルはそのままです。適用またはプレイで MOD が戻ります。
     }
 settings-wipe = deadloader のデータをすべて削除
 settings-wipe-help = ライブラリ、プロファイル、ログ、キャッシュ、設定 ({ $size }) を削除し、deadloader を閉じます。deadloader.exe は残ります。あとでご自身で削除してください。
@@ -107,8 +107,8 @@ settings-wipe-button = すべてのデータを削除…
 # Catalog
 settings-catalog-group = GameBanana カタログ
 settings-catalog = カタログを使う
-settings-catalog-help-on = GameBanana の Mod を閲覧してインストールします。すべてのリクエストはアクティビティに表示されます。オフはローカルモードです。
-settings-catalog-help-off = オフ (ローカルモード): deadloader はインターネットに接続しません。PC からの Mod 追加は引き続き可能です。
+settings-catalog-help-on = GameBanana の MOD を閲覧してインストールします。すべてのリクエストはアクティビティに表示されます。オフはローカルモードです。
+settings-catalog-help-off = オフ (ローカルモード): deadloader はインターネットに接続しません。PC からの MOD 追加は引き続き可能です。
 settings-consent-title = その前に 1 ステップ
 settings-consent-text = カタログをオンにする前に、deadloader が接続するホストと GameBanana の規約が表示されます。
 settings-consent-go = 確認してオンにする
@@ -121,7 +121,7 @@ settings-hours = { $count } 時間
 settings-prefetch = 次のページを先読み
 settings-prefetch-help = 結果の約 70% までスクロールすると次の結果が読み込まれ、グリッドが続きます。
 settings-nsfw-group = センシティブなコンテンツ
-settings-nsfw = コンテンツレーティング付きの Mod (NSFW)
+settings-nsfw = コンテンツレーティング付きの MOD (NSFW)
 settings-nsfw-help = 非表示: 表示しません。ぼかし: 「センシティブな内容」ラベル付きのぼかした画像で、クリックすると表示されます。表示: ぼかしなし。
 settings-nsfw-age-done = { $date } に年齢を確認済み。
 settings-nsfw-age-ask = 「非表示」から変更すると、一度だけ年齢の確認を求めます。
@@ -129,7 +129,7 @@ settings-nsfw-hidden = 非表示
 settings-nsfw-blurred = ぼかし
 settings-nsfw-shown = 表示
 settings-images-group = 画像とリンク
-settings-description-images = Mod の説明内の画像
+settings-description-images = MOD の説明内の画像
 settings-description-images-help = GameBanana 以外のホスト (例: i.imgur.com) から読み込まれます。クリック時: クリックするまでプレースホルダーを表示します。
 settings-images-click = クリック時
 settings-images-always = 常に
@@ -148,16 +148,16 @@ settings-links-ask = 先に確認
 settings-links-open = すぐに開く
 
 # Library
-settings-updates-group = Mod の更新
-settings-check-updates = 起動時に Mod の更新を確認
-settings-check-updates-help = GameBanana の Mod をカタログと比較します。ローカルモードでは実行しません。
+settings-updates-group = MOD の更新
+settings-check-updates = 起動時に MOD の更新を確認
+settings-check-updates-help = GameBanana の MOD をカタログと比較します。ローカルモードでは実行しません。
 settings-disk-group = 削除と古いバージョン
-settings-deletion = Mod を削除するとき
+settings-deletion = MOD を削除するとき
 settings-deletion-help = 削除ダイアログで毎回別の方法を選べます。
 settings-deletion-permanent = 完全に削除
 settings-deletion-bin = ごみ箱へ
 settings-old-versions = 古いバージョン
-settings-old-versions-help = ダウンロードしたバージョンはすべて保持され、戻すことができます。古いバージョンは Mod の詳細から削除します。
+settings-old-versions-help = ダウンロードしたバージョンはすべて保持され、戻すことができます。古いバージョンは MOD の詳細から削除します。
 settings-old-keep-all = すべて保持
 
 # Downloads
@@ -165,7 +165,7 @@ settings-queue-group = キュー
 settings-parallel = 同時ダウンロード数
 settings-parallel-help = 同時に多くダウンロードするとキューは早く終わりますが、各ファイルのダウンロードは遅くなります。
 settings-speed = 速度制限
-settings-speed-help = Mod のダウンロードに適用されます。カタログとサムネイルは制限しません。
+settings-speed-help = MOD のダウンロードに適用されます。カタログとサムネイルは制限しません。
 settings-speed-none = 制限なし
 settings-speed-value = { $value } MB/秒
 settings-keep-archives = インストール後もアーカイブを保持
@@ -176,7 +176,7 @@ settings-limits-help = 展開すると巨大になるアーカイブから守り
 settings-limits-default = 2 GB · 20× · 256
 settings-limit-size = 展開後のサイズ
 settings-limit-ratio = 圧縮率
-settings-limit-files = アーカイブあたりの Mod ファイル数
+settings-limit-files = アーカイブあたりの MOD ファイル数
 settings-unit-gb = GB
 settings-unit-x = ×
 settings-unit-files = 個
@@ -329,12 +329,12 @@ settings-d7-from =
     }
 settings-d7-files =
     { $count ->
-       *[other] 追加した Mod ファイル { $count } 個 —
+       *[other] 追加した MOD ファイル { $count } 個 —
     }
 settings-d7-line = gameinfo.gi 内の行
 settings-d7-line-why = (ファイルは Steam がインストールした状態に戻ります)
 settings-d7-stays = そのまま残るもの:
-settings-d7-library = ライブラリ: Mod { $mods } 個、{ $size }
+settings-d7-library = ライブラリ: MOD { $mods } 個、{ $size }
 settings-d7-profiles =
     { $count ->
        *[other] プロファイル { $count } 個: { $names }
@@ -344,7 +344,7 @@ settings-d7-other-plain = { $path } のゲームフォルダーは変更しま�
 settings-d7-back = 適用またはプレイですべて元に戻ります。
 settings-d7-foreign =
     { $count ->
-       *[other] Mod フォルダー内のほかのファイル { $count } 個も取り除く
+       *[other] MOD フォルダー内のほかのファイル { $count } 個も取り除く
     }
 settings-d7-foreign-why = 別のプログラムまたは手動インストールによるものです。完全に削除され、deadloader では元に戻せません。
 settings-d7-confirm = ロールバック
@@ -362,7 +362,7 @@ settings-d8-contains = 内容
 settings-d8-size = サイズ
 settings-d8-total = 合計
 settings-d8-library = ライブラリ
-settings-d8-library-has = Mod { $mods } 個、ファイル { $files } 個
+settings-d8-library-has = MOD { $mods } 個、ファイル { $files } 個
 settings-d8-profiles = プロファイル
 settings-d8-logs = ログ
 settings-d8-logs-has = ファイル { $files } 個、{ $date } 以降
@@ -379,8 +379,8 @@ settings-d8-other = その他
 settings-d8-other-has = 途中のダウンロード、gameinfo.gi のバックアップ、ウィンドウエンジンのデータ
 settings-d8-exe = 削除されないもの: deadloader.exe。不要になったらご自身で削除してください。
 settings-d8-rollback = 先に deadloader が使うすべてのゲームフォルダーをロールバックする (推奨)
-settings-d8-rollback-why = 削除の前に、すべてのゲームフォルダーから deadloader の Mod ファイルと gameinfo.gi の行を取り除きます。Mod フォルダー内のほかのファイルは残ります。
-settings-d8-rollback-off = チェックなし: deadloader の Mod ファイルはゲームフォルダーに残り、Deadlock は読み込み続けます。手動で取り除く必要があります。
+settings-d8-rollback-why = 削除の前に、すべてのゲームフォルダーから deadloader の MOD ファイルと gameinfo.gi の行を取り除きます。MOD フォルダー内のほかのファイルは残ります。
+settings-d8-rollback-off = チェックなし: deadloader の MOD ファイルはゲームフォルダーに残り、Deadlock は読み込み続けます。手動で取り除く必要があります。
 settings-d8-type-1 = 確認のため
 settings-d8-type-2 = と入力してください
 settings-d8-word = 削除

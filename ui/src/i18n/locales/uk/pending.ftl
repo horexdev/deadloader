@@ -123,7 +123,7 @@ library-n12-files = { $name }: файли змінено
 ## S9: the file list of a pending apply
 library-show-file-list = Показати список файлів
 library-hide-file-list = Сховати список файлів
-library-file-list = Файли в папці гри
+library-file-list = Файли в теці гри
 library-files-added = Додадуться · { $count }
 library-files-removed = Видаляться · { $count }
 library-files-renumbered = Змінять номер · { $count }
