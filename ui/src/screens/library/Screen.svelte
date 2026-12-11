@@ -750,6 +750,13 @@
     min-height: 0;
   }
 
+  /* A small window at a large zoom (decision 217): the header scrolls away with the list. */
+  @media (max-height: 460px) {
+    .main {
+      overflow-y: auto;
+    }
+  }
+
   .main {
     display: flex;
     flex-direction: column;

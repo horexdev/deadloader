@@ -116,4 +116,16 @@
   .wz-scroll{padding:20px 28px}
   .wz-foot{padding:16px 28px}
 }
+/* A narrow window (a large zoom, decision 217): the aside becomes a strip with the logo and the language; the
+   step list goes, the page itself says "Step N of 6". */
+@media (max-width:719px){
+  .wz-stage{padding:8px}
+  .wz-panel{flex-direction:column;height:100%}
+  .wz-aside{flex-direction:row;align-items:center;gap:12px;width:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  .wz-lockup{height:20px;margin:0}
+  .wz-nav{display:none}
+  .wz-lang{min-width:160px}
+  .wz-scroll{padding:16px}
+  .wz-foot{padding:12px 16px}
+}
 .wz-inline-link{background:none;border:0;padding:0;font:inherit}

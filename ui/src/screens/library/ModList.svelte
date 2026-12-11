@@ -462,6 +462,14 @@
     min-height: 0;
   }
 
+  /* A small window at a large zoom (decision 217): once the header has scrolled away, the list has the window. */
+  @media (max-height: 460px) {
+    .list {
+      flex: none;
+      height: calc(100vh - var(--titlebar-h) - var(--space-4));
+    }
+  }
+
   .note {
     flex-wrap: wrap;
   }
