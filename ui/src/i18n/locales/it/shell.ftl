@@ -10,6 +10,7 @@ nav-pending = Modifiche in sospeso
 nav-pending-count = Modifiche in sospeso: { $count }
 nav-downloads-count = Download · { $count }
 sidebar-collapse = Comprimi la barra laterale
+sidebar-collapse-hint = Comprimi la barra laterale. F6 passa dalla barra laterale alla pagina e viceversa
 sidebar-expand = Espandi la barra laterale
 sidebar-close = Chiudi la barra laterale
 profile-applied = Applicato al gioco

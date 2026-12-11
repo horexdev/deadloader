@@ -10,6 +10,7 @@ nav-pending = Pending changes
 nav-pending-count = Pending changes: { $count }
 nav-downloads-count = Downloads · { $count }
 sidebar-collapse = Collapse sidebar
+sidebar-collapse-hint = Collapse sidebar. F6 switches between the sidebar and the page
 sidebar-expand = Expand sidebar
 sidebar-close = Close sidebar
 profile-applied = Applied to the game

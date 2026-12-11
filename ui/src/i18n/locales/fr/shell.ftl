@@ -10,6 +10,7 @@ nav-pending = Modifications en attente
 nav-pending-count = Modifications en attente : { $count }
 nav-downloads-count = Téléchargements · { $count }
 sidebar-collapse = Réduire la barre latérale
+sidebar-collapse-hint = Réduire la barre latérale. F6 passe de la barre latérale à la page et inversement
 sidebar-expand = Développer la barre latérale
 sidebar-close = Fermer la barre latérale
 profile-applied = Appliqué au jeu

@@ -10,6 +10,7 @@ nav-pending = Ausstehende Änderungen
 nav-pending-count = Ausstehende Änderungen: { $count }
 nav-downloads-count = Downloads · { $count }
 sidebar-collapse = Seitenleiste einklappen
+sidebar-collapse-hint = Seitenleiste einklappen. F6 wechselt zwischen Seitenleiste und Seite
 sidebar-expand = Seitenleiste ausklappen
 sidebar-close = Seitenleiste schließen
 profile-applied = Im Spiel angewendet

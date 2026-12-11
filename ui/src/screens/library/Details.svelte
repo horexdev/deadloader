@@ -1,7 +1,10 @@
-<!-- Mod details (S4, board LibraryDetails): enabled + position, versions (old ones kept, 22/137/170), variants, the
+<!-- Mod details (S4, board LibraryDetails): enabled + position with "to the top / up / down" (decision 216), versions (old ones kept, 22/137/170), variants, the
      installed files with size and "from <archive>", linked or copied, local mods' name and GameBanana link (F10),
      conflicts, delete (D6) and the library folder. -->
 <script lang="ts">
+  import ArrowDown from '@lucide/svelte/icons/arrow-down';
+  import ArrowUp from '@lucide/svelte/icons/arrow-up';
+  import ArrowUpToLine from '@lucide/svelte/icons/arrow-up-to-line';
   import Check from '@lucide/svelte/icons/check';
   import CircleArrowUp from '@lucide/svelte/icons/circle-arrow-up';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -26,6 +29,8 @@
     names: (id: string) => string;
     toggleDisabled?: boolean;
     ontoggle: (enabled: boolean) => void;
+    /** `index` in the whole order (0 = wins over all). */
+    onmove: (index: number) => void;
     onvariant: (file: string) => void;
     onclose: () => void;
     ondelete: (files: string[] | null) => void;
@@ -49,6 +54,7 @@
     names,
     toggleDisabled = false,
     ontoggle,
+    onmove,
     onvariant,
     onclose,
     ondelete,
@@ -127,6 +133,38 @@
         onchange={ontoggle}
       />
       <span class="caption">{t('library-position', { position, total })}</span>
+      <span class="moves">
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={ArrowUpToLine}
+          label={t('library-move-top')}
+          title={t('library-move-top')}
+          unavailable={position <= 1}
+          onclick={() => onmove(0)}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={ArrowUp}
+          label={t('library-move-up')}
+          title={t('library-move-up')}
+          unavailable={position <= 1}
+          onclick={() => onmove(position - 2)}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          icon={ArrowDown}
+          label={t('library-move-down')}
+          title={t('library-move-down')}
+          unavailable={position >= total}
+          onclick={() => onmove(position)}
+        />
+      </span>
     </div>
 
     <section class="section">
@@ -343,6 +381,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  .moves {
+    display: flex;
+    gap: var(--space-1);
   }
 
   .caption {

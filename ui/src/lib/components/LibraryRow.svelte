@@ -1,4 +1,5 @@
 <!-- LibraryRow (design: LibraryRow.md): one installed mod in the profile's priority list, always `--row-h` high.
+     On the row itself Enter opens the details and Space switches the mod on or off (decision 216).
      Keyboard reorder on the grip: Space/Enter picks up, ↑/↓ move, Space/Enter drops, Esc puts it back; Alt+↑/↓ moves
      one step without picking up. The list owns the order and announces each step in its live region. -->
 <script lang="ts">
@@ -120,6 +121,12 @@
     } else if (event.key === 'Enter' && event.target === event.currentTarget) {
       event.preventDefault();
       onopen?.();
+    } else if (event.key === ' ' && event.target === event.currentTarget && !event.altKey) {
+      // The page must not scroll, also while the toggle is unavailable.
+      event.preventDefault();
+      if (!toggleDisabled && !busy) {
+        ontoggle?.(!enabled);
+      }
     }
   }
 </script>
@@ -134,7 +141,8 @@
 {/if}
 
 {#snippet row()}
-  <!-- The row itself is focusable (design: LibraryRow.md): Enter opens the details, Alt+arrows move it. -->
+  <!-- The row itself is focusable (design: LibraryRow.md): Enter opens the details, Space switches the mod,
+       Alt+arrows move it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
     class={[

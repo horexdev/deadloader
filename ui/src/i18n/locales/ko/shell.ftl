@@ -10,6 +10,7 @@ nav-pending = 대기 중인 변경 사항
 nav-pending-count = 대기 중인 변경 사항: { $count }
 nav-downloads-count = 다운로드 · { $count }
 sidebar-collapse = 사이드바 접기
+sidebar-collapse-hint = 사이드바 접기. F6으로 사이드바와 페이지 사이를 오갑니다
 sidebar-expand = 사이드바 펼치기
 sidebar-close = 사이드바 닫기
 profile-applied = 게임에 적용됨

@@ -211,4 +211,18 @@ describe('row parts', () => {
     click(one(addon, 'button[aria-label="Remove add-on"]'));
     expect(onremove).toHaveBeenCalledOnce();
   });
+
+  it('switches the mod on or off with Space on the row itself (decision 216)', () => {
+    const ontoggle = vi.fn();
+    const { row, props } = setup({ ontoggle });
+    expect(keydown(row, ' ')).toBe(false);
+    expect(ontoggle.mock.calls).toEqual([[false]]);
+    // Space on a control inside the row belongs to that control.
+    keydown(one(row, '.dl-row__grip'), ' ', { altKey: true });
+    expect(ontoggle).toHaveBeenCalledOnce();
+    props.toggleDisabled = true;
+    flushSync();
+    keydown(row, ' ');
+    expect(ontoggle).toHaveBeenCalledOnce();
+  });
 });

@@ -653,6 +653,7 @@
       names={name}
       toggleDisabled={missing}
       ontoggle={(on) => toggle(details, on)}
+      onmove={(index) => move(details, index)}
       onvariant={(file) => variant(details, file)}
       onclose={closeDetails}
       ondelete={(files) => void askDelete(details, files)}

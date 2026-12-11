@@ -1,5 +1,6 @@
 <!-- The library's ordered list (S4, LibraryRow.md): virtualized rows, "higher wins" note, live region, reorder by
-     pointer (the grip) and keyboard (Space grab, ↑↓, Space drop, Esc, Alt+↑↓), parts of a mod as one block. -->
+     pointer (the grip) and keyboard (Space grab, ↑↓, Space drop, Esc, Alt+↑↓), parts of a mod as one block.
+     One row is the list's tab stop; ↑↓, Home/End and PageUp/PageDown move the focus between rows (decision 216). -->
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronUp from '@lucide/svelte/icons/chevron-up';
@@ -14,7 +15,7 @@
   import Plus from '@lucide/svelte/icons/plus';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
-  import { tick } from 'svelte';
+  import { flushSync, tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import type { ModView } from '../../lib/api';
   import { Button, LibraryRow, RowAddon, RowParts, RowVariant, ROW_H, LIST_GAP } from '../../lib/components';
@@ -35,7 +36,7 @@
     type BadgeKind,
     type Context,
   } from './model';
-  import { dropIndex, layout, scrollFor, visible } from './vlist';
+  import { dropIndex, indexAt, layout, scrollFor, visible } from './vlist';
 
   interface Props {
     /** The mods shown (the tab and search applied), in priority order. */
@@ -108,6 +109,84 @@
   const at = $derived(layout(shown.length, heights, ROW_H, LIST_GAP));
   const range = $derived(visible(at, scrollTop, viewHeight, OVERSCAN));
   const target = $derived(drag ? dropIndex(at, heights, ROW_H, drag.from, drag.y) : null);
+
+  /** The row the keyboard is on (decision 216); the list's tab stop while it is in view or holds the focus. */
+  let activeId = $state<string | null>(null);
+  let hasFocus = $state(false);
+  const activeIndex = $derived(activeId === null ? -1 : ids.indexOf(activeId));
+  const stop = $derived(
+    activeIndex >= 0 && (hasFocus || (activeIndex >= range.start && activeIndex < range.end))
+      ? activeIndex
+      : Math.max(0, indexAt(at, scrollTop)),
+  );
+  /** The rows in view, and the focused one while it is scrolled away: taking it out would drop the focus. */
+  const rendered = $derived.by(() => {
+    const rows = shown.slice(range.start, range.end).map((mod, offset) => ({ mod, index: range.start + offset }));
+    const focused = shown[activeIndex];
+    if (hasFocus && focused && (activeIndex < range.start || activeIndex >= range.end)) {
+      rows.push({ mod: focused, index: activeIndex });
+    }
+    return rows;
+  });
+
+  function rowIndex(target: EventTarget | null): number | undefined {
+    const item = target instanceof Element ? target.closest('.dl-row')?.closest<HTMLElement>('[data-index]') : null;
+    return item && viewport?.contains(item) ? Number(item.dataset.index) : undefined;
+  }
+
+  function focusRow(index: number): void {
+    const id = ids[index];
+    if (id === undefined) {
+      return;
+    }
+    focusId = null;
+    activeId = id;
+    hasFocus = true;
+    keepInView(index);
+    scrollTop = viewport?.scrollTop ?? scrollTop;
+    flushSync();
+    viewport?.querySelector<HTMLElement>(`[data-index="${index}"] .dl-row`)?.focus();
+  }
+
+  function listKeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || grabbed) {
+      return;
+    }
+    const from = rowIndex(event.target);
+    if (from === undefined) {
+      return;
+    }
+    const page = Math.max(1, Math.floor(viewHeight / (ROW_H + LIST_GAP)));
+    const steps: Record<string, number> = {
+      ArrowUp: from - 1,
+      ArrowDown: from + 1,
+      Home: 0,
+      End: shown.length - 1,
+      PageUp: from - page,
+      PageDown: from + page,
+    };
+    const to = steps[event.key];
+    if (to === undefined) {
+      return;
+    }
+    event.preventDefault();
+    focusRow(Math.min(shown.length - 1, Math.max(0, to)));
+  }
+
+  function listFocusin(event: FocusEvent): void {
+    hasFocus = true;
+    const index = rowIndex(event.target);
+    const id = index === undefined ? undefined : ids[index];
+    if (id !== undefined) {
+      activeId = id;
+    }
+  }
+
+  function listFocusout(event: FocusEvent): void {
+    if (!(event.relatedTarget instanceof Node) || !viewport?.contains(event.relatedTarget)) {
+      hasFocus = false;
+    }
+  }
 
   /** The row whose grip keeps keyboard focus while rows move under it (DOM moves drop focus). */
   let focusId: string | null = null;
@@ -328,6 +407,8 @@
     <ArrowUp class="dl-icon" /><span>{t('library-higher-wins')}</span><span class="hint">{t('library-reorder-hint')}</span>
   </div>
   <div class={['dl-live', live && 'live']} aria-live="polite">{live}</div>
+  <!-- The list listens for the navigation keys its rows bubble up (one listener instead of one per row). -->
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
     class="viewport"
     bind:this={viewport}
@@ -337,12 +418,15 @@
     onpointermove={pointerMove}
     onpointerup={pointerUp}
     onpointercancel={() => (drag = null)}
+    onkeydown={listKeydown}
+    onfocusin={listFocusin}
+    onfocusout={listFocusout}
     role="list"
     aria-label={t('library-list-label', { name: profile })}
   >
     <div class="space" style:height={`${at.total}px`}>
-      {#each shown.slice(range.start, range.end) as mod, offset (mod.id)}
-        {@const index = range.start + offset}
+      {#each rendered as { mod, index } (mod.id)}
+        {@const tab = index === stop ? 0 : -1}
         {@const kind = partsKind(mod)}
         {@const open = expanded[mod.id] === true && kind !== null}
         <div
@@ -369,6 +453,7 @@
             grabbed={grabbed === mod.id}
             dragging={drag?.id === mod.id}
             expanded={open}
+            tabindex={tab}
             ontoggle={(on) => ontoggle(mod, on)}
             ongrab={() => grab(mod)}
             onmove={(delta) => step(mod, delta)}
@@ -387,6 +472,7 @@
                   {label}
                   title={label}
                   aria-expanded={open ? 'true' : 'false'}
+                  tabindex={tab}
                   onclick={() => (expanded = { ...expanded, [mod.id]: !open })}
                 />
               {/if}
@@ -396,6 +482,7 @@
                 iconOnly
                 icon={Ellipsis}
                 label={t('library-more', { name: mod.name })}
+                tabindex={tab}
                 onclick={() => onopen(mod)}
               />
             {/snippet}

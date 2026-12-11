@@ -10,6 +10,7 @@ nav-pending = Ожидающие изменения
 nav-pending-count = Ожидающие изменения: { $count }
 nav-downloads-count = Загрузки · { $count }
 sidebar-collapse = Свернуть боковую панель
+sidebar-collapse-hint = Свернуть боковую панель. F6 переключает между панелью и страницей
 sidebar-expand = Развернуть боковую панель
 sidebar-close = Закрыть боковую панель
 profile-applied = Применён в игре

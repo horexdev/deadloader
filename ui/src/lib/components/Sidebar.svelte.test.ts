@@ -1,6 +1,6 @@
 import { flushSync, type ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { all, click, destroy, keydown, one, render } from '../test/render';
+import { all, click, destroy, hoverTooltip, keydown, one, render } from '../test/render';
 import Sidebar from './Sidebar.svelte';
 
 type SidebarProps = ComponentProps<typeof Sidebar>;
@@ -216,5 +216,11 @@ describe('Sidebar', () => {
     const { nav } = setup({ onclose });
     keydown(items(nav)[0] as HTMLElement, 'Escape');
     expect(onclose).not.toHaveBeenCalled();
+  });
+
+  it('names the key that switches between the sidebar and the page in the collapse button’s tooltip (decision 224)', () => {
+    const { nav } = setup({ labels: { ...labels, collapseHint: 'Collapse sidebar. F6 switches between the sidebar and the page' } });
+    const collapse = one(nav, 'button[aria-label="Collapse sidebar"]');
+    expect(hoverTooltip(collapse)).toBe('Collapse sidebar. F6 switches between the sidebar and the page');
   });
 });
