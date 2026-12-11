@@ -56,3 +56,34 @@ describe('a mod that is off in the profile', () => {
     expect(name).toMatch(/color:\s*var\(--ink-muted\)/);
   });
 });
+
+// Decision 217: at 200 % zoom the smallest window is 480 x 300 CSS px. A screen's header then scrolls away with its
+// list, the sidebar scrolls as a whole, and the wizard folds its step list away (the page says "Step N of 6").
+describe('a small window at a large zoom', () => {
+  const read = (...path: string[]): string => readFileSync(join(process.cwd(), 'src', ...path), 'utf8');
+  const short = (source: string): string => /@media \(max-height: 460px\)\s*\{([\s\S]*?)\n {2}\}\n/.exec(source)?.[1] ?? '';
+
+  it('lets the Library header scroll away and gives the list the height of the window', () => {
+    expect(short(read('screens', 'library', 'Screen.svelte'))).toMatch(/\.main\s*\{[^}]*overflow-y:\s*auto/);
+    expect(short(read('screens', 'library', 'ModList.svelte'))).toMatch(/\.list\s*\{[^}]*height:\s*calc\(100vh/);
+  });
+
+  it('does the same for the catalog', () => {
+    const grid = short(read('screens', 'catalog', 'Grid.svelte'));
+    expect(grid).toMatch(/\.browse\s*\{[^}]*overflow-y:\s*auto/);
+    expect(grid).toMatch(/\.grid\s*\{[^}]*height:\s*calc\(100vh/);
+  });
+
+  it('scrolls the sidebar as a whole, so the navigation stays reachable', () => {
+    const rule = /@media \(max-height: 460px\)\s*\{([^@]*)\}/.exec(read('theme', 'components.css'))?.[1] ?? '';
+    expect(rule).toMatch(/\.dl-sidebar\s*\{[^}]*overflow-y:\s*auto/);
+    expect(rule).toMatch(/\.dl-sidebar__nav\s*\{[^}]*overflow:\s*visible/);
+  });
+
+  it('folds the wizard’s step list away in a narrow window and keeps the language choice', () => {
+    const rule = /@media \(max-width:719px\)\{([\s\S]*?)\n\}/.exec(read('wizard', 'wizard.css'))?.[1] ?? '';
+    expect(rule).toMatch(/\.wz-nav\{display:none\}/);
+    expect(rule).toMatch(/\.wz-panel\{flex-direction:column/);
+    expect(rule).not.toMatch(/\.wz-lang\{display:none/);
+  });
+});

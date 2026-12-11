@@ -592,6 +592,18 @@
     margin: 0 -4px;
   }
 
+  /* A small window at a large zoom (decision 217): the header scrolls away, then the grid has the window. */
+  @media (max-height: 460px) {
+    .browse {
+      overflow-y: auto;
+    }
+
+    .grid {
+      flex: none;
+      height: calc(100vh - var(--titlebar-h) - var(--space-4));
+    }
+  }
+
   /* Full-size placeholder cards; the window clips the rows that don't fit. */
   .skeletons {
     flex: none;
