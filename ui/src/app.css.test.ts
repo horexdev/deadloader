@@ -43,3 +43,16 @@ describe('the close button of the window', () => {
     expect(rule).toMatch(/color:\s*var\(--on-accent\)/);
   });
 });
+
+describe('a mod that is off in the profile', () => {
+  const components = readFileSync(join(process.cwd(), 'src', 'theme', 'components.css'), 'utf8');
+
+  it('keeps its text readable: the muted text colour, not a see-through row (218)', () => {
+    const dimmed = /([^{}]*)\{\s*opacity:\s*var\(--opacity-row-disabled\);?\s*\}/.exec(components)?.[1] ?? '';
+    expect(dimmed).toContain('.dl-row.is-off .dl-row__thumb');
+    expect(dimmed).toContain('.dl-row.is-off .dl-row__badges');
+    expect(dimmed).not.toContain('.dl-row__main');
+    const name = /\.dl-row\.is-off \.dl-row__name\s*\{([^}]*)\}/.exec(components)?.[1] ?? '';
+    expect(name).toMatch(/color:\s*var\(--ink-muted\)/);
+  });
+});

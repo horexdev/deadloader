@@ -551,8 +551,10 @@
 .dl-row__sub .dl-row__sep { color: var(--ink-disabled); flex: none; }
 .dl-row__badges { display: flex; gap: var(--space-1); justify-content: flex-end; min-width: 0; overflow: hidden; }
 .dl-row__actions { display: flex; gap: var(--space-1); }
-/* Disabled for this profile: content dims, controls stay readable */
-.dl-row.is-off .dl-row__thumb, .dl-row.is-off .dl-row__main, .dl-row.is-off .dl-row__badges { opacity: var(--opacity-row-disabled); }
+/* Disabled for this profile: the picture and the badges dim; the text stays readable in the muted colour (the whole
+   row at 55 % put its text at about 3 : 1). Controls are untouched. */
+.dl-row.is-off .dl-row__thumb, .dl-row.is-off .dl-row__badges { opacity: var(--opacity-row-disabled); }
+.dl-row.is-off .dl-row__name { color: var(--ink-muted); }
 /* Pointer drag: the lifted row */
 .dl-row.is-dragging { background: var(--surface-raised); border-color: var(--accent-line); box-shadow: var(--shadow-drag); transform: translateY(-2px); z-index: var(--z-sticky); }
 .dl-row.is-dragging .dl-row__grip { cursor: grabbing; color: var(--accent-text); }
