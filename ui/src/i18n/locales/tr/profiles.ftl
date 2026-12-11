@@ -33,7 +33,6 @@ profiles-delete-last = deadloader en az bir profile ihtiyaç duyar.
 profiles-name-label = Profil adı
 profiles-save = Kaydet
 profiles-cancel = İptal
-profiles-close = Kapat
 profiles-close-esc = Kapat (Esc)
 profiles-rename-hint = Enter kaydeder · Esc iptal eder
 profiles-name-empty = Profil için bir ad girin.

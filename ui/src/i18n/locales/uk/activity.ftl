@@ -160,7 +160,6 @@ activity-c-change = Частина зміни
 activity-c-level = Рівень
 activity-c-message = Повідомлення
 activity-to = до
-activity-loading-more = Завантаження…
 activity-p-catalog = Каталог
 activity-p-thumbnail = Мініатюра
 activity-p-description-image = Зображення в описі

@@ -85,7 +85,6 @@ activity-c-change = 所属する変更
 activity-c-level = レベル
 activity-c-message = メッセージ
 activity-to = →
-activity-loading-more = 読み込み中…
 activity-p-catalog = カタログ
 activity-p-thumbnail = サムネイル
 activity-p-description-image = 説明の画像

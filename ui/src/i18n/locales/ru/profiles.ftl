@@ -35,7 +35,6 @@ profiles-delete-last = deadloader нужен хотя бы один профил
 profiles-name-label = Название профиля
 profiles-save = Сохранить
 profiles-cancel = Отмена
-profiles-close = Закрыть
 profiles-close-esc = Закрыть (Esc)
 profiles-rename-hint = Enter — сохранить · Esc — отменить
 profiles-name-empty = Введите название профиля.

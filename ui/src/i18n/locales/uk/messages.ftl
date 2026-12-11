@@ -280,21 +280,8 @@ internal = Усередині deadloader щось пішло не так.
 
 ## Buttons named in the texts above
 
-action-undo = Скасувати
-action-review = Переглянути
 action-retry = Повторити
-action-retry-now = Повторити зараз
-action-browse = Огляд…
-action-verify-in-steam = Перевірити в Steam
-action-show-differences = Показати відмінності
-action-details = Подробиці
-action-repair = Відновити
-action-copy-link = Копіювати посилання
-action-open-folder = Відкрити папку
 action-open-release-page = Відкрити сторінку випуску
-action-enable-catalog = Увімкнути каталог
-action-learn-more = Докладніше
-action-view-log = Відкрити журнал
 
 ## Shared pieces
 

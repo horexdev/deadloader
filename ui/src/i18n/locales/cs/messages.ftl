@@ -280,21 +280,8 @@ internal = V programu deadloader se něco pokazilo.
 
 ## Buttons named in the texts above
 
-action-undo = Zpět
-action-review = Zkontrolovat
 action-retry = Zkusit znovu
-action-retry-now = Zkusit znovu teď
-action-browse = Procházet…
-action-verify-in-steam = Ověřit ve Steamu
-action-show-differences = Zobrazit rozdíly
-action-details = Podrobnosti
-action-repair = Opravit
-action-copy-link = Kopírovat odkaz
-action-open-folder = Otevřít složku
 action-open-release-page = Otevřít stránku vydání
-action-enable-catalog = Zapnout katalog
-action-learn-more = Další informace
-action-view-log = Zobrazit protokol
 
 ## Shared pieces
 

@@ -32,7 +32,6 @@ profiles-delete-last = deadloader 至少需要一个配置方案。
 profiles-name-label = 配置方案名称
 profiles-save = 保存
 profiles-cancel = 取消
-profiles-close = 关闭
 profiles-close-esc = 关闭 (Esc)
 profiles-rename-hint = 按 Enter 保存 · 按 Esc 取消
 profiles-name-empty = 请输入配置方案名称。

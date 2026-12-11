@@ -140,7 +140,6 @@ activity-c-change = Part of change
 activity-c-level = Level
 activity-c-message = Message
 activity-to = to
-activity-loading-more = Loading more…
 activity-p-catalog = Catalog
 activity-p-thumbnail = Thumbnail
 activity-p-description-image = Description image

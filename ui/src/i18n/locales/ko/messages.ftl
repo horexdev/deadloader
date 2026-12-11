@@ -232,21 +232,8 @@ internal = deadloader 내부에서 문제가 발생했습니다.
 
 ## Buttons named in the texts above
 
-action-undo = 실행 취소
-action-review = 검토
 action-retry = 다시 시도
-action-retry-now = 지금 다시 시도
-action-browse = 찾아보기…
-action-verify-in-steam = Steam에서 확인
-action-show-differences = 차이점 보기
-action-details = 세부 정보
-action-repair = 복구
-action-copy-link = 링크 복사
-action-open-folder = 폴더 열기
 action-open-release-page = 릴리스 페이지 열기
-action-enable-catalog = 카탈로그 켜기
-action-learn-more = 자세히 알아보기
-action-view-log = 로그 보기
 
 ## Shared pieces
 

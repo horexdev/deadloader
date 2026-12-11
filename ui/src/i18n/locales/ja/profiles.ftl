@@ -32,7 +32,6 @@ profiles-delete-last = deadloader には少なくとも 1 つのプロファイ�
 profiles-name-label = プロファイル名
 profiles-save = 保存
 profiles-cancel = キャンセル
-profiles-close = 閉じる
 profiles-close-esc = 閉じる (Esc)
 profiles-rename-hint = Enter で保存 · Esc でキャンセル
 profiles-name-empty = プロファイル名を入力してください。

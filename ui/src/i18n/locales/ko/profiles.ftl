@@ -32,7 +32,6 @@ profiles-delete-last = deadloader에는 프로필이 하나 이상 있어야 합
 profiles-name-label = 프로필 이름
 profiles-save = 저장
 profiles-cancel = 취소
-profiles-close = 닫기
 profiles-close-esc = 닫기 (Esc)
 profiles-rename-hint = Enter로 저장 · Esc로 취소
 profiles-name-empty = 프로필 이름을 입력하세요.

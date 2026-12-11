@@ -225,22 +225,9 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e25: { args: { status: text } },
   internal: {},
 
-  // Buttons named in the spec texts.
-  'action-undo': {},
-  'action-review': {},
+  // Buttons the code names through these keys.
   'action-retry': {},
-  'action-retry-now': {},
-  'action-browse': {},
-  'action-verify-in-steam': {},
-  'action-show-differences': {},
-  'action-details': {},
-  'action-repair': {},
-  'action-copy-link': {},
-  'action-open-folder': {},
   'action-open-release-page': {},
-  'action-enable-catalog': {},
-  'action-learn-more': {},
-  'action-view-log': {},
 
   /** The log entry a message links to (decision 98). */
   'log-entry': { args: { id: text } },

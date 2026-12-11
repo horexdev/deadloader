@@ -264,21 +264,8 @@ internal = In deadloader ist etwas schiefgelaufen.
 
 ## Buttons named in the texts above
 
-action-undo = Rückgängig
-action-review = Ansehen
 action-retry = Erneut versuchen
-action-retry-now = Jetzt erneut versuchen
-action-browse = Durchsuchen…
-action-verify-in-steam = In Steam überprüfen
-action-show-differences = Unterschiede anzeigen
-action-details = Details
-action-repair = Reparieren
-action-copy-link = Link kopieren
-action-open-folder = Ordner öffnen
 action-open-release-page = Release-Seite öffnen
-action-enable-catalog = Katalog einschalten
-action-learn-more = Mehr erfahren
-action-view-log = Protokoll anzeigen
 
 ## Shared pieces
 

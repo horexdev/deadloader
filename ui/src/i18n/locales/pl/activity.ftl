@@ -160,7 +160,6 @@ activity-c-change = Część zmiany
 activity-c-level = Poziom
 activity-c-message = Komunikat
 activity-to = do
-activity-loading-more = Wczytywanie…
 activity-p-catalog = Katalog
 activity-p-thumbnail = Miniatura
 activity-p-description-image = Obraz w opisie

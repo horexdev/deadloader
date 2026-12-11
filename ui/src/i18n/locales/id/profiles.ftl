@@ -32,7 +32,6 @@ profiles-delete-last = deadloader membutuhkan setidaknya satu profil.
 profiles-name-label = Nama profil
 profiles-save = Simpan
 profiles-cancel = Batal
-profiles-close = Tutup
 profiles-close-esc = Tutup (Esc)
 profiles-rename-hint = Enter menyimpan · Esc membatalkan
 profiles-name-empty = Masukkan nama untuk profil.

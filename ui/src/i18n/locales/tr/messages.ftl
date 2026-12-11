@@ -264,21 +264,8 @@ internal = deadloader’ın içinde bir şeyler ters gitti.
 
 ## Buttons named in the texts above
 
-action-undo = Geri al
-action-review = İncele
 action-retry = Yeniden dene
-action-retry-now = Şimdi yeniden dene
-action-browse = Gözat…
-action-verify-in-steam = Steam’de doğrula
-action-show-differences = Farkları göster
-action-details = Ayrıntılar
-action-repair = Onar
-action-copy-link = Bağlantıyı kopyala
-action-open-folder = Klasörü aç
 action-open-release-page = Sürüm sayfasını aç
-action-enable-catalog = Kataloğu aç
-action-learn-more = Daha fazla bilgi
-action-view-log = Günlüğü görüntüle
 
 ## Shared pieces
 

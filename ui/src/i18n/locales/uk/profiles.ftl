@@ -35,7 +35,6 @@ profiles-delete-last = deadloader потрібен хоча б один проф
 profiles-name-label = Назва профілю
 profiles-save = Зберегти
 profiles-cancel = Скасувати
-profiles-close = Закрити
 profiles-close-esc = Закрити (Esc)
 profiles-rename-hint = Enter — зберегти · Esc — скасувати
 profiles-name-empty = Введіть назву профілю.

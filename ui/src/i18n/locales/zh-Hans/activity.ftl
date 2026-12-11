@@ -85,7 +85,6 @@ activity-c-change = 所属更改
 activity-c-level = 级别
 activity-c-message = 消息
 activity-to = 到
-activity-loading-more = 正在加载更多…
 activity-p-catalog = 目录
 activity-p-thumbnail = 缩略图
 activity-p-description-image = 描述图片
