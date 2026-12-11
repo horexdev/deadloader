@@ -137,7 +137,7 @@ settings-images-always = Sempre
 settings-prechecked = Deixar marcado "Sempre permitir imagens deste host"
 settings-prechecked-help = Na caixa de diálogo exibida na primeira vez que uma imagem de descrição vem de um host novo.
 settings-hosts = Hosts de imagens permitidos
-settings-hosts-help = Imagens desses hosts carregam sem perguntar. Na Atividade, as requisições deles aparecem como "host de imagens permitido".
+settings-hosts-help = Imagens desses hosts carregam sem perguntar. Na Atividade, as solicitações deles aparecem como "host de imagens permitido".
 settings-hosts-built-in = Embutido
 settings-hosts-none = Nenhum host adicionado. Cada host novo pergunta antes.
 settings-host-removed = { $host } removido
@@ -187,9 +187,9 @@ settings-number-error = { $field }: digite um número inteiro de { $min } a { $m
 # Network
 settings-network-local = O modo local está ligado
 settings-network-local-text = O deadloader não se conecta à internet. Estas configurações valem quando o catálogo estiver ligado.
-settings-requests-group = Requisições ao GameBanana
-settings-api-parallel = Requisições simultâneas ao catálogo
-settings-api-parallel-help = Requisições à API do GameBanana ao mesmo tempo. Imagens e downloads contam separadamente.
+settings-requests-group = Solicitações ao GameBanana
+settings-api-parallel = Solicitações simultâneas ao catálogo
+settings-api-parallel-help = Solicitações à API do GameBanana ao mesmo tempo. Imagens e downloads contam separadamente.
 settings-timeouts = Tempos limite
 settings-timeouts-help = Conexão: desistir se não conectar nesse tempo. Resposta: desistir quando o servidor parar de enviar.
 settings-timeouts-default = 10 s · 30 s
@@ -205,7 +205,7 @@ settings-proxy-system = Sistema
 settings-proxy-manual = Manual
 settings-proxy-host = Endereço
 settings-proxy-port = Porta
-settings-proxy-hint = Proxy HTTP. Só as requisições do deadloader passam por ele.
+settings-proxy-hint = Proxy HTTP. Só as solicitações do deadloader passam por ele.
 settings-proxy-invalid = Digite um nome de host ou endereço sem usuário nem senha, por exemplo proxy.example.com.
 
 # Cache

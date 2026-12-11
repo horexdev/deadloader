@@ -46,7 +46,7 @@ settings-startup-profile = Profil při spuštění
 settings-startup-profile-help = Profil vybraný po spuštění programu deadloader. Nepoužije se, dokud nestisknete Použít nebo Hrát.
 settings-startup-last = Naposledy vybraný ({ $name })
 settings-startup-last-plain = Naposledy vybraný
-settings-app-updates = Při spuštění hledat aktualizace deadloaderu
+settings-app-updates = Při spuštění hledat aktualizace programu deadloader
 settings-app-updates-help = Při každém spuštění se deadloader jednou zeptá GitHubu (api.github.com), zda existuje novější verze. Aktualizujete ručně.
 settings-app-updates-local = V místním režimu nedostupné, protože se deadloader nepřipojuje k internetu. Chcete-li to použít, zapněte katalog v Nastavení → Katalog.
 settings-zoom = Přiblížení
@@ -71,7 +71,7 @@ settings-install-selected = { $name } (vybraný)
 settings-install-applied = { $name } (použitý zde)
 settings-install-steam = Nalezeno ve Steamu
 settings-install-manual = Přidáno ručně
-settings-install-known = Jsou tu ještě soubory deadloaderu
+settings-install-known = Jsou tu ještě soubory programu deadloader
 settings-install-manual-meta = Přidáno ručně
 settings-gi-ours = gameinfo.gi: v pořádku, řádky programu deadloader jsou na místě
 settings-gi-wait = gameinfo.gi: připraví se, až ji bude používat profil
@@ -101,7 +101,7 @@ settings-rolled-text =
         [0] Na { $drive } byly odebrány soubory modů ({ $files }) a řádky programu deadloader v gameinfo.gi. Vaše knihovna a profily zůstaly. Použít nebo Hrát mody vrátí.
        *[other] Na { $drive } byly odebrány soubory modů ({ $files }), řádky programu deadloader v gameinfo.gi a jiné soubory ({ $foreign }). Vaše knihovna a profily zůstaly. Použít nebo Hrát mody vrátí.
     }
-settings-wipe = Smazat všechna data deadloaderu
+settings-wipe = Smazat všechna data programu deadloader
 settings-wipe-help = Smaže knihovnu, profily, protokoly, mezipaměť a nastavení ({ $size }) a pak deadloader zavře. deadloader.exe zůstane. Smažte ho potom sami.
 settings-wipe-button = Smazat všechna data…
 
@@ -205,7 +205,7 @@ settings-proxy-system = Systémový
 settings-proxy-manual = Ruční
 settings-proxy-host = Adresa
 settings-proxy-port = Port
-settings-proxy-hint = HTTP proxy. Prochází jím jen provoz deadloaderu.
+settings-proxy-hint = HTTP proxy. Prochází jím jen provoz programu deadloader.
 settings-proxy-invalid = Zadejte název hostitele nebo adresu bez uživatelského jména a hesla, například proxy.example.com.
 
 # Cache
@@ -225,7 +225,7 @@ settings-cache-cleared-partly = Soubory, které se používaly ({ $failed }), z�
 # Logs
 settings-keep-group = Jak dlouho se uchovávají protokoly
 settings-log-days = Uchovávat protokoly po dobu
-settings-log-days-help = Starší záznamy se mažou při spuštění deadloaderu.
+settings-log-days-help = Starší záznamy se mažou při spuštění programu deadloader.
 settings-days = { $count ->
         [one] { $count } den
         [few] { $count } dny
@@ -368,7 +368,7 @@ settings-d7-confirm-foreign =
     }
 
 # D8
-settings-d8-title = Smazat všechna data deadloaderu?
+settings-d8-title = Smazat všechna data programu deadloader?
 settings-d8-from = deadloader smaže vše ve složce
 settings-d8-from-2 = a pak se zavře.
 settings-d8-what = Co

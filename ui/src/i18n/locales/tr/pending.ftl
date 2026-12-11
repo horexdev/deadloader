@@ -55,11 +55,11 @@ library-taken = { $name } artık kütüphanenizde
 ## D11
 library-d11-title = { $name } kütüphanenize eklensin mi?
 library-d11-lead = deadloader şunları yapacak:
-library-d11-step-copy = dosyayı kitaplığınıza yerel mod olarak kopyalayacak ({ $size }),
+library-d11-step-copy = dosyayı kütüphanenize yerel mod olarak kopyalayacak ({ $size }),
 library-d11-step-replace = oyun klasöründeki dosyayı kendi bağlı kopyasıyla değiştirecek,
 library-d11-step-enable = { $profile } profilinde listenin sonunda etkinleştirecek.
-library-d11-name = Kitaplıktaki adı
-library-d11-hint = Kitaplık özgün dosyanın birebir kopyasını saklar.
+library-d11-name = Kütüphanedeki adı
+library-d11-hint = Kütüphane özgün dosyanın birebir kopyasını saklar.
 library-d11-suggested = { $file } ({ $hero } kaplaması)
 
 ## D10
@@ -90,7 +90,7 @@ library-d5-title = { $name } güncellensin mi?
 library-d5-installed = Yüklü
 library-d5-new = GameBanana’da yeni
 library-d5-downloaded = İndirildi
-library-d5-arrived = Kitaplıkta, henüz etkin değil
+library-d5-arrived = Kütüphanede, henüz etkin değil
 library-d5-new-meta = { $date } tarihinde güncellendi · { $size } indirilecek
 library-d5-download = { $size } indirilecek
 library-d5-changed = Yeni sürümün dosya seti farklı. deadloader bunları şöyle eşleştirdi:
@@ -105,7 +105,7 @@ library-d5-keep = Eski dosyayı koru
 library-d5-tag-replaces = Yerini alır
 library-d5-tag-same = Aynı ad
 library-d5-tag-new = Yeni · mod sayfasında
-library-d5-profiles = { $new }, { $old } kullanan her profilde etkin olur. { $old } kitaplıkta kalır; mod ayrıntılarından geri dönebilirsiniz.
+library-d5-profiles = { $new }, { $old } kullanan her profilde etkin olur. { $old } kütüphanede kalır; mod ayrıntılarından geri dönebilirsiniz.
 library-d5-install = Güncellemeyi yükle
 library-d5-confirm-map = Bu dosyaları kullan
 library-update-downloading = { $name } güncellemesi indiriliyor. Geldiğinde yüklenecek.

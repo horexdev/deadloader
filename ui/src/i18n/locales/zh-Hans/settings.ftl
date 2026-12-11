@@ -42,8 +42,8 @@ settings-general-group = 语言和启动
 settings-language = 语言
 settings-language-help = 系统语言：如果 deadloader 支持，则使用 Windows 显示语言，否则使用英语。
 settings-language-system = 系统语言（{ $language }）
-settings-startup-profile = 启动配置
-settings-startup-profile-help = deadloader 启动时选中的配置。在你点击“应用”或“开始游戏”之前，它不会被应用。
+settings-startup-profile = 启动配置方案
+settings-startup-profile-help = deadloader 启动时选中的配置方案。在你点击“应用”或“开始游戏”之前，它不会被应用。
 settings-startup-last = 上次选中的（{ $name }）
 settings-startup-last-plain = 上次选中的
 settings-app-updates = 启动时检查 deadloader 更新
@@ -58,13 +58,13 @@ settings-percent = { $value }%
 
 # Game
 settings-installs-group = 游戏文件夹
-settings-installs-lead = deadloader 会自动在 Steam 中找到 Deadlock 的文件夹。每个配置使用一个游戏文件夹。你可以在“配置方案”中更改。
+settings-installs-lead = deadloader 会自动在 Steam 中找到 Deadlock 的文件夹。每个配置方案使用一个游戏文件夹。你可以在“配置方案”中更改。
 settings-install-library = Steam 库 { $library }
 settings-install-build = 版本号 { $build }
 settings-install-used =
     { $count ->
-        [0] 没有配置使用
-       *[other] { $count } 个配置在使用：{ $names }
+        [0] 没有配置方案使用
+       *[other] { $count } 个配置方案在使用：{ $names }
     }
 settings-install-selected = { $name }（已选中）
 settings-install-applied = { $name }（已在此应用）
@@ -73,7 +73,7 @@ settings-install-manual = 手动添加
 settings-install-known = 这里还有 deadloader 的文件
 settings-install-manual-meta = 手动添加
 settings-gi-ours = gameinfo.gi：正常，deadloader 的那几行在
-settings-gi-wait = gameinfo.gi：有配置使用时再设置
+settings-gi-wait = gameinfo.gi：有配置方案使用时再设置
 settings-gi-rolled = gameinfo.gi：原始。“应用”会重新添加 deadloader 的那几行
 settings-gi-foreign = gameinfo.gi：已被其他程序修改
 settings-gi-missing = gameinfo.gi：未找到。文件夹可能已被移动
@@ -88,20 +88,20 @@ settings-gameinfo-group = 游戏更新后
 settings-autofix = 自动修复 gameinfo.gi
 settings-autofix-help = Deadlock 更新会移除 gameinfo.gi 中加载模组的那几行。开启时，deadloader 会备份该文件，重新添加这些行并通知你。关闭时，会先询问你。
 settings-danger-group = 撤销和移除
-settings-rollback = 回滚所选配置的游戏文件夹
-settings-rollback-help = 移除 deadloader 添加到 { $profile }（{ $drive }）游戏文件夹中的 { $files } 个模组文件，以及它在 gameinfo.gi 中的那几行。你的库和配置保留。“应用”会恢复一切。
-settings-rollback-help-others = 其他游戏文件夹不受影响。要回滚其中一个，请选择使用它的配置。
+settings-rollback = 回滚所选配置方案的游戏文件夹
+settings-rollback-help = 移除 deadloader 添加到 { $profile }（{ $drive }）游戏文件夹中的 { $files } 个模组文件，以及它在 gameinfo.gi 中的那几行。你的库和配置方案保留。“应用”会恢复一切。
+settings-rollback-help-others = 其他游戏文件夹不受影响。要回滚其中一个，请选择使用它的配置方案。
 settings-rollback-nothing = { $drive } 上没有可回滚的内容。deadloader 目前在那里没有文件。
 settings-rollback-no-game = 未找到 Deadlock，因此没有可回滚的游戏文件夹。
 settings-rollback-button = 回滚…
 settings-rolled-title = 已回滚 { $drive } 上的游戏文件夹
 settings-rolled-text =
     { $foreign ->
-        [0] 已在 { $drive } 上移除 { $files } 个模组文件和 gameinfo.gi 中 deadloader 的那几行。你的库和配置已保留。“应用”或“开始游戏”会恢复模组。
-       *[other] 已在 { $drive } 上移除 { $files } 个模组文件、gameinfo.gi 中 deadloader 的那几行和 { $foreign } 个其他文件。你的库和配置已保留。“应用”或“开始游戏”会恢复模组。
+        [0] 已在 { $drive } 上移除 { $files } 个模组文件和 gameinfo.gi 中 deadloader 的那几行。你的库和配置方案已保留。“应用”或“开始游戏”会恢复模组。
+       *[other] 已在 { $drive } 上移除 { $files } 个模组文件、gameinfo.gi 中 deadloader 的那几行和 { $foreign } 个其他文件。你的库和配置方案已保留。“应用”或“开始游戏”会恢复模组。
     }
 settings-wipe = 删除所有 deadloader 数据
-settings-wipe-help = 删除库、配置、日志、缓存和设置（{ $size }），然后关闭 deadloader。deadloader.exe 会保留。之后请自行删除。
+settings-wipe-help = 删除库、配置方案、日志、缓存和设置（{ $size }），然后关闭 deadloader。deadloader.exe 会保留。之后请自行删除。
 settings-wipe-button = 删除所有数据…
 
 # Catalog
@@ -324,8 +324,8 @@ settings-notice-again = 再读一遍
 settings-d7-title = 回滚 { $drive } 上的游戏文件夹？
 settings-d7-from =
     { $others ->
-        [0] 所选配置 { $profile } 的游戏文件夹。deadloader 将从以下位置移除：
-       *[other] 所选配置 { $profile } 的游戏文件夹（{ $others } 也在使用）。deadloader 将从以下位置移除：
+        [0] 所选配置方案 { $profile } 的游戏文件夹。deadloader 将从以下位置移除：
+       *[other] 所选配置方案 { $profile } 的游戏文件夹（{ $others } 也在使用）。deadloader 将从以下位置移除：
     }
 settings-d7-files =
     { $count ->
@@ -337,9 +337,9 @@ settings-d7-stays = 保持不变：
 settings-d7-library = 你的库：{ $mods } 个模组，{ $size }
 settings-d7-profiles =
     { $count ->
-       *[other] 你的 { $count } 个配置：{ $names }
+       *[other] 你的 { $count } 个配置方案：{ $names }
     }
-settings-d7-other = { $path } 上的游戏文件夹（{ $profile }）不受影响。要回滚它，请选择使用它的配置后再次回滚。
+settings-d7-other = { $path } 上的游戏文件夹（{ $profile }）不受影响。要回滚它，请选择使用它的配置方案后再次回滚。
 settings-d7-other-plain = { $path } 上的游戏文件夹不受影响。
 settings-d7-back = “应用”或“开始游戏”会恢复一切。
 settings-d7-foreign =
@@ -363,7 +363,7 @@ settings-d8-size = 大小
 settings-d8-total = 合计
 settings-d8-library = 库
 settings-d8-library-has = { $mods } 个模组，{ $files } 个文件
-settings-d8-profiles = 配置
+settings-d8-profiles = 配置方案
 settings-d8-logs = 日志
 settings-d8-logs-has = { $files } 个文件，自 { $date } 起
 settings-d8-logs-none = 没有日志文件
@@ -394,7 +394,7 @@ settings-d8-confirm-rollback = 回滚、删除并关闭
 # Reset
 settings-reset-title = 重置所有设置？
 settings-reset-body = 所有设置都会恢复默认值，包括允许的图片主机和额外的主机。
-settings-reset-keeps = 你的库、配置和日志不受影响，游戏文件夹也保持不变。
+settings-reset-keeps = 你的库、配置方案和日志不受影响，游戏文件夹也保持不变。
 settings-reset-backup = 当前设置的备份会保留为 settings.json.bak-…
 settings-reset-confirm = 重置设置
 settings-reset-done = 所有设置已恢复默认值

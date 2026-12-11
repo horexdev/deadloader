@@ -20,8 +20,8 @@ profiles-selected = Вибраний
 profiles-applied = Застосований
 profiles-not-applied = Ще не застосований
 profiles-selected-title = Профіль, який ви редагуєте в бібліотеці й з яким граєте
-profiles-pending-title = «Застосувати» або «Грати» переносить його в папку гри
-profiles-applied-title = Його файли зараз у папці гри на { $drive }
+profiles-pending-title = «Застосувати» або «Грати» переносить його в теку гри
+profiles-applied-title = Його файли зараз у теці гри на { $drive }
 profiles-select = Вибрати
 profiles-select-of = Вибрати «{ $name }»
 profiles-more-of = Інші дії для «{ $name }»
@@ -75,12 +75,12 @@ profiles-other-why-empty = «Застосувати» й «Грати» вико
 profiles-delete-title = Видалити профіль «{ $name }»?
 profiles-delete-applied =
     { $count ->
-        [one] «{ $name }» зараз у грі. deadloader прибере його { $count } мод із папки гри:
-        [few] «{ $name }» зараз у грі. deadloader прибере його { $count } моди з папки гри:
-        [many] «{ $name }» зараз у грі. deadloader прибере його { $count } модів із папки гри:
-       *[other] «{ $name }» зараз у грі. deadloader прибере його { $count } мода з папки гри:
+        [one] «{ $name }» зараз у грі. deadloader прибере його { $count } мод із теки гри:
+        [few] «{ $name }» зараз у грі. deadloader прибере його { $count } моди з теки гри:
+        [many] «{ $name }» зараз у грі. deadloader прибере його { $count } модів із теки гри:
+       *[other] «{ $name }» зараз у грі. deadloader прибере його { $count } мода з теки гри:
     }
-profiles-delete-applied-empty = «{ $name }» зараз у грі, але модів у ньому немає, тож папка гри не зміниться.
+profiles-delete-applied-empty = «{ $name }» зараз у грі, але модів у ньому немає, тож тека гри не зміниться.
 profiles-delete-stay = Моди лишаться в бібліотеці та в інших ваших профілях. Deadlock запускатиметься без модів, доки ви не застосуєте до цієї теки гри інший профіль.
 profiles-delete-next = Вибраним стане «{ $name }». Його не буде застосовано, доки ви не натиснете «Застосувати» або «Грати».
 profiles-delete-undoable = Це не можна скасувати. Щоб зберегти копію, спершу експортуйте профіль.
@@ -97,7 +97,7 @@ profiles-used-by =
     }
 profiles-used-by-none = не використовує жоден профіль
 profiles-installation-applied = «{ $name }» зараз у грі на { $drive }. Його файли лишаться там, доки ви не застосуєте інший профіль на { $drive }.
-profiles-installation-not-applied = Жодна папка гри не зміниться, доки ви не застосуєте «{ $name }».
+profiles-installation-not-applied = Жодна тека гри не зміниться, доки ви не застосуєте «{ $name }».
 profiles-manage-installations = Керувати теками гри в налаштуваннях
 profiles-use-installation = Використати цю теку гри
 profiles-d9-title =
@@ -138,13 +138,13 @@ profiles-turned-on =
 profiles-differ = Змінено лише файли, що відрізняються.
 profiles-same = Ті самі моди вже були в грі. Перевірено лише порядок і варіанти.
 profiles-deleted = Профіль «{ $name }» видалено
-profiles-deleted-not-applied = Його не було застосовано, тож папка гри не змінилася.
+profiles-deleted-not-applied = Його не було застосовано, тож тека гри не змінилася.
 profiles-deleted-applied =
     { $count ->
-        [one] { $count } мод прибрано з папки гри. Він лишився у вашій бібліотеці.
-        [few] { $count } моди прибрано з папки гри. Вони лишилися у вашій бібліотеці.
-        [many] { $count } модів прибрано з папки гри. Вони лишилися у вашій бібліотеці.
-       *[other] { $count } мода прибрано з папки гри. Вони лишилися у вашій бібліотеці.
+        [one] { $count } мод прибрано з теки гри. Він лишився у вашій бібліотеці.
+        [few] { $count } моди прибрано з теки гри. Вони лишилися у вашій бібліотеці.
+        [many] { $count } модів прибрано з теки гри. Вони лишилися у вашій бібліотеці.
+       *[other] { $count } мода прибрано з теки гри. Вони лишилися у вашій бібліотеці.
     }
 profiles-exported = Профіль «{ $name }» експортовано
 profiles-imported = Профіль «{ $name }» імпортовано

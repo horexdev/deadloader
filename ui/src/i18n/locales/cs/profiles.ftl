@@ -14,7 +14,7 @@ profiles-import = Importovat…
 profiles-import-title = Importovat profil ze souboru .json
 profiles-import-dialog = Importovat profil
 profiles-export-dialog = Exportovat profil
-profiles-file-filter = Profily deadloaderu
+profiles-file-filter = Profily programu deadloader
 profiles-new = Nový profil
 profiles-selected = Vybraný
 profiles-applied = Použitý
@@ -40,12 +40,12 @@ profiles-rename-hint = Enter uloží · Esc zruší
 profiles-name-empty = Zadejte název profilu.
 profiles-mods =
     { $count ->
-        [one] { $count } zapnutý mód
-        [few] { $count } zapnuté módy
-        [many] { $count } zapnutého módu
-       *[other] { $count } zapnutých módů
+        [one] { $count } zapnutý mod
+        [few] { $count } zapnuté mody
+        [many] { $count } zapnutého modu
+       *[other] { $count } zapnutých modů
     }
-profiles-mods-none = Žádný zapnutý mód
+profiles-mods-none = Žádný zapnutý mod
 profiles-applied-when = Použito { $when }
 profiles-last-applied = Naposledy použito { $when }
 profiles-never-applied = Nikdy nepoužito
@@ -75,12 +75,12 @@ profiles-other-why-empty = Použít a Hrát používají { $path }. Hra na { $dr
 profiles-delete-title = Smazat profil „{ $name }“?
 profiles-delete-applied =
     { $count ->
-        [one] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } mód ze složky hry:
-        [few] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } módy ze složky hry:
-        [many] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } módu ze složky hry:
-       *[other] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } módů ze složky hry:
+        [one] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } mod ze složky hry:
+        [few] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } mody ze složky hry:
+        [many] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } modu ze složky hry:
+       *[other] „{ $name }“ je teď ve hře. deadloader odebere jeho { $count } modů ze složky hry:
     }
-profiles-delete-applied-empty = „{ $name }“ je teď ve hře, ale nemá žádné módy, takže se složka hry nezmění.
+profiles-delete-applied-empty = „{ $name }“ je teď ve hře, ale nemá žádné mody, takže se složka hry nezmění.
 profiles-delete-stay = Mody zůstanou ve vaší knihovně a ve vašich ostatních profilech. Deadlock se spouští bez modů, dokud na tuto složku hry nepoužijete jiný profil.
 profiles-delete-next = „{ $name }“ se stane vybraným profilem. Použije se až po stisknutí Použít nebo Hrát.
 profiles-delete-undoable = Tuto akci nelze vrátit. Chcete-li si ponechat kopii, profil nejdřív exportujte.
@@ -102,19 +102,19 @@ profiles-manage-installations = Spravovat složky hry v Nastavení
 profiles-use-installation = Použít tuto složku hry
 profiles-d9-title =
     { $count ->
-        [one] { $count } mód z „{ $name }“ není ve vaší knihovně
-        [few] { $count } módy z „{ $name }“ nejsou ve vaší knihovně
-        [many] { $count } módu z „{ $name }“ není ve vaší knihovně
-       *[other] { $count } módů z „{ $name }“ není ve vaší knihovně
+        [one] { $count } mod z „{ $name }“ není ve vaší knihovně
+        [few] { $count } mody z „{ $name }“ nejsou ve vaší knihovně
+        [many] { $count } modu z „{ $name }“ není ve vaší knihovně
+       *[other] { $count } modů z „{ $name }“ není ve vaší knihovně
     }
 profiles-d9-file = Soubor
 profiles-d9-lead = obsahuje modů: { $listed }. Ve vaší knihovně jich už je { $present }. Těchto { $count } ne:
-profiles-d9-list = Chybějící módy
+profiles-d9-list = Chybějící mody
 profiles-d9-from-gamebanana = z GameBanany: { $count }
 profiles-d9-local-count = místní: { $count }
 profiles-gamebanana = GameBanana
 profiles-can-download = Lze stáhnout
-profiles-local-mod = Místní mód
+profiles-local-mod = Místní mod
 profiles-cant-download = Nelze stáhnout
 profiles-local-why = Byl přidán z jiného počítače, takže není na GameBanana. Požádejte o soubor toho, kdo profil sdílel.
 profiles-d9-local-mode = Katalog je vypnutý (místní režim), takže deadloader nemůže stahovat mody. Importujte bez nich a přidejte je ze svého počítače, nebo zapněte katalog v Nastavení.
@@ -141,10 +141,10 @@ profiles-deleted = Profil „{ $name }“ smazán
 profiles-deleted-not-applied = Nebyl použitý, takže se složka hry nezměnila.
 profiles-deleted-applied =
     { $count ->
-        [one] { $count } mód byl odebrán ze složky hry. Zůstává ve vaší knihovně.
-        [few] { $count } módy byly odebrány ze složky hry. Zůstávají ve vaší knihovně.
-        [many] { $count } módu bylo odebráno ze složky hry. Zůstávají ve vaší knihovně.
-       *[other] { $count } módů bylo odebráno ze složky hry. Zůstávají ve vaší knihovně.
+        [one] { $count } mod byl odebrán ze složky hry. Zůstává ve vaší knihovně.
+        [few] { $count } mody byly odebrány ze složky hry. Zůstávají ve vaší knihovně.
+        [many] { $count } modu bylo odebráno ze složky hry. Zůstávají ve vaší knihovně.
+       *[other] { $count } modů bylo odebráno ze složky hry. Zůstávají ve vaší knihovně.
     }
 profiles-exported = Profil „{ $name }“ exportován
 profiles-imported = Profil „{ $name }“ importován
@@ -156,7 +156,7 @@ profiles-imported-without =
         [many] Profil „{ $name }“ importován bez { $count } modu
        *[other] Profil „{ $name }“ importován bez { $count } modů
     }
-profiles-imported-without-text = Je vybraný, ale zatím nepoužitý. Chybějící módy můžete přidat později.
+profiles-imported-without-text = Je vybraný, ale zatím nepoužitý. Chybějící mody můžete přidat později.
 profiles-imported-downloading =
     { $count ->
         [one] Profil „{ $name }“ importován. Stahuje se { $count } mod
@@ -167,7 +167,7 @@ profiles-imported-downloading =
 profiles-imported-downloading-text = Je vybraný, ale zatím nepoužitý. Použijte ho, až se stahování dokončí.
 profiles-open-downloads = Otevřít stahování
 profiles-undo = Zpět
-profiles-check-update = Zkontrolovat aktualizaci deadloaderu
+profiles-check-update = Zkontrolovat aktualizaci programu deadloader
 profiles-choose-another = Vybrat jiný soubor
 profiles-switcher = Spravovat profily
 profiles-saved-as = Uloženo jako
