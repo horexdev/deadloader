@@ -150,6 +150,24 @@ export function damaged(mod: ModView): boolean {
   return mod.files.some((f) => f.damaged);
 }
 
+/** The file in use whose hero model has the old camera (ADR 0010), if there is one. */
+export function oldCamera(mod: ModView): FileView | null {
+  const used = inUse(mod);
+  return mod.files.find((f) => used.has(f.id) && f.camera === 'old') ?? null;
+}
+
+/** The file in use that is a copy deadloader made by repairing the camera, if there is one. */
+export function cameraRepair(mod: ModView): FileView | null {
+  const used = inUse(mod);
+  return mod.files.find((f) => used.has(f.id) && f.repaired_from !== null) ?? null;
+}
+
+/** The files the profile puts into the game: the main files and the add-ons that are on. */
+function inUse(mod: ModView): Set<string> {
+  const { main, addOns } = parts(mod);
+  return new Set([...main, ...addOns.filter(([, on]) => on).map(([id]) => id)]);
+}
+
 /** The order of `ids` with the item at `from` moved to `to`. */
 export function moved<T>(ids: readonly T[], from: number, to: number): T[] {
   const out = [...ids];
@@ -160,7 +178,16 @@ export function moved<T>(ids: readonly T[], from: number, to: number): T[] {
   return out;
 }
 
-export type BadgeKind = 'pending' | 'damaged' | 'update' | 'wins' | 'loses' | 'variants' | 'local' | 'copied';
+export type BadgeKind =
+  | 'pending'
+  | 'damaged'
+  | 'camera'
+  | 'update'
+  | 'wins'
+  | 'loses'
+  | 'variants'
+  | 'local'
+  | 'copied';
 
 /** The row's badges, most important first; the row shows two (LibraryRow.md). */
 export function badges(mod: ModView, ctx: Context): BadgeKind[] {
@@ -170,6 +197,9 @@ export function badges(mod: ModView, ctx: Context): BadgeKind[] {
   }
   if (damaged(mod)) {
     out.push('damaged');
+  }
+  if (oldCamera(mod)) {
+    out.push('camera');
   }
   if (hasUpdate(mod.id, ctx.updates)) {
     out.push('update');

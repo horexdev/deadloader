@@ -256,6 +256,7 @@ fn fill(
             successor: None,
             archive_md5: Some(archive_md5.clone()),
             camera: None,
+            repaired_from: None,
         });
     }
 

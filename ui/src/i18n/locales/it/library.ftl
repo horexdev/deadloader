@@ -216,3 +216,18 @@ library-d6-confirm = Elimina mod
 library-d6-confirm-files = Elimina file
 library-deleted = { $name } eliminata
 library-deleted-files = { $count } file di { $name } eliminati
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Vecchia telecamera
+library-camera = Telecamera
+library-camera-old-title = Vecchia telecamera
+library-camera-old-text = Questa skin è stata creata prima dell’aggiornamento del gioco del 16 ottobre 2026. Con essa la telecamera finisce dentro l’eroe e smette di seguirlo.
+library-camera-old-hint = deadloader può creare una copia corretta. Occupa altri { $size } su disco; il file originale viene conservato e puoi tornarci in qualsiasi momento.
+library-camera-repair = Ripara telecamera
+library-camera-repaired-title = Telecamera riparata
+library-camera-repaired-text = deadloader ha creato una copia corretta di questa skin e la usa. Il file originale è conservato come versione precedente.
+library-camera-use-original = Usa l’originale
+library-toast-camera-repaired = Telecamera di { $name } riparata.
+library-toast-camera-waits = Il file riparato entrerà nel gioco quando chiuderai Deadlock.
+library-toast-camera-original = { $name } usa di nuovo il file originale.

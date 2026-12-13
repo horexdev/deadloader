@@ -10,12 +10,14 @@ import type {
   Favourite,
   LibraryView,
   Listing,
+  LogQuery,
   ModPage,
+  ModView,
   Query,
   Settings,
-  LogQuery,
   TaskSnapshot,
   UiEvent,
+  UserMessage,
 } from '../lib/api';
 import {
   HERO_CATEGORIES,
@@ -602,6 +604,17 @@ function startDownload(modId: number, fileId: number, name: string): number {
 
 type Args = Record<string, unknown>;
 
+/** Every place the profile names `from` now names `to`. */
+function swapFile(m: ModView, from: string, to: string): void {
+  m.add_ons = m.add_ons.map(([f, on]) => [f === from ? to : f, on]);
+  for (const group of m.variant_groups) {
+    group.files = group.files.map((f) => (f === from ? to : f));
+    if (group.active === from) {
+      group.active = to;
+    }
+  }
+}
+
 const handlers: Record<string, (args: Args) => unknown> = {
   subscribe: (args) => {
     state.listener = args.events as Channel<UiEvent>;
@@ -622,6 +635,33 @@ const handlers: Record<string, (args: Args) => unknown> = {
     const m = mod(args.modId);
     state.library.mods = state.library.mods.filter((x) => x !== m);
     state.library.mods.splice(Number(args.index), 0, m);
+    return changed();
+  },
+  // ADR 0010: the repaired copy becomes the file in use and the original its older version.
+  camera_repair: (args) => {
+    const id = String(args.file);
+    const m = state.library.mods.find((x) => x.files.some((f) => f.id === id));
+    const original = m?.files.find((f) => f.id === id);
+    if (!m || original?.camera !== 'old') {
+      throw { id: 'Internal', args: {} } satisfies UserMessage;
+    }
+    const copy = { ...original, id: `${id}-repaired`, camera: 'current' as const, repaired_from: id, len: original.len + 90_000 };
+    original.newer_in_library = copy.id;
+    m.files.push(copy);
+    swapFile(m, id, copy.id);
+    return changed();
+  },
+  camera_repair_undo: (args) => {
+    const id = String(args.file);
+    const m = state.library.mods.find((x) => x.files.some((f) => f.id === id));
+    const copy = m?.files.find((f) => f.id === id);
+    const original = m?.files.find((f) => f.id === copy?.repaired_from);
+    if (!m || !copy || !original) {
+      throw { id: 'Internal', args: {} } satisfies UserMessage;
+    }
+    original.newer_in_library = null;
+    m.files = m.files.filter((f) => f !== copy);
+    swapFile(m, id, original.id);
     return changed();
   },
   switch_variant: (args) => {
@@ -814,6 +854,13 @@ export const devtools = {
   /** What the start found, pushed like the core does: `__mock.notice({ kind: 'swept', files: 3 })`. */
   notice(data: Extract<UiEvent, { event: 'notice' }>['data']): void {
     push({ event: 'notice', data });
+  },
+  /** Marks the first file of a library mod as built before the camera update: `__mock.oldCamera(0)`. */
+  oldCamera(index: number): void {
+    const file = state.library.mods[index]?.files[0];
+    if (file) {
+      file.camera = 'old';
+    }
   },
   setGameRunning(running: boolean): void {
     state.gameRunning = running;

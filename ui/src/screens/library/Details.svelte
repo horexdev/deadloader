@@ -13,11 +13,12 @@
   import GitCompareArrows from '@lucide/svelte/icons/git-compare-arrows';
   import Link from '@lucide/svelte/icons/link';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Undo2 from '@lucide/svelte/icons/undo-2';
   import X from '@lucide/svelte/icons/x';
   import type { LinkFailure, ModView } from '../../lib/api';
-  import { Badge, Button, RowVariant, TextInput, Toggle } from '../../lib/components';
+  import { Badge, Banner, Button, RowVariant, Text, TextInput, Toggle } from '../../lib/components';
   import { formatSize, t } from '../../i18n';
-  import { fileLabel, isLocal, parts, variantGroups, versionText, type Context } from './model';
+  import { cameraRepair, fileLabel, isLocal, oldCamera, parts, variantGroups, versionText, type Context } from './model';
 
   interface Props {
     mod: ModView;
@@ -43,6 +44,10 @@
     /** An update is available (D5). */
     update?: boolean;
     onupdate?: () => void;
+    /** ADR 0010: make a repaired copy of the file with the old camera; resolves when it is done or has failed. */
+    oncamerarepair: (file: string) => Promise<void>;
+    /** ADR 0010: go back from the repaired copy to the original file. */
+    oncameraundo: (file: string) => Promise<void>;
   }
 
   const {
@@ -65,6 +70,8 @@
     onlink,
     update = false,
     onupdate,
+    oncamerarepair,
+    oncameraundo,
   }: Props = $props();
 
   const local = $derived(isLocal(mod));
@@ -76,6 +83,17 @@
   const newer = $derived(
     mod.files.find((f) => active.has(f.id) && f.newer_in_library !== null)?.newer_in_library ?? null,
   );
+  /** The file in use with the old camera, and the one in use that is a repaired copy (ADR 0010). */
+  const camera = $derived(oldCamera(mod));
+  const repaired = $derived(cameraRepair(mod));
+  let cameraBusy = $state(false);
+
+  async function cameraAction(act: () => Promise<void>): Promise<void> {
+    cameraBusy = true;
+    await act();
+    cameraBusy = false;
+  }
+
   const mainFile = $derived(mod.files.find((f) => f.id === split.main[0]));
   const conflicts = $derived(
     ctx.conflicts
@@ -203,6 +221,37 @@
         </span>
       </div>
     </section>
+
+    {#if camera}
+      <section class="section" aria-label={t('library-camera')}>
+        <Banner kind="warning" title={t('library-camera-old-title')} text={t('library-camera-old-text')}>
+          {#snippet actions()}
+            <Button
+              size="sm"
+              variant="primary"
+              label={t('library-camera-repair')}
+              busy={cameraBusy}
+              onclick={() => void cameraAction(() => oncamerarepair(camera.id))}
+            />
+          {/snippet}
+        </Banner>
+        <span class="caption"><Text value={t('library-camera-old-hint', { size: formatSize(camera.len) })} /></span>
+      </section>
+    {:else if repaired}
+      <section class="section" aria-label={t('library-camera')}>
+        <Banner kind="success" title={t('library-camera-repaired-title')} text={t('library-camera-repaired-text')}>
+          {#snippet actions()}
+            <Button
+              size="sm"
+              icon={Undo2}
+              label={t('library-camera-use-original')}
+              busy={cameraBusy}
+              onclick={() => void cameraAction(() => oncameraundo(repaired.id))}
+            />
+          {/snippet}
+        </Banner>
+      </section>
+    {/if}
 
     {#each variantGroups(mod) as group, g (g)}
       <div class="variants" role="radiogroup" aria-label={t('library-variants')}>

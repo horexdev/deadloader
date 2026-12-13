@@ -395,6 +395,9 @@ pub struct Point {
     pub name: &'static str,
     pub bone: &'static str,
     pub rotation: [f32; 4],
+    pub offset: [f32; 3],
+    /// A second bone the point also hangs on: its name, rotation and offset there.
+    pub second: Option<(&'static str, [f32; 4], [f32; 3])>,
 }
 
 /// The rotation every `root_motion` point had before the game update of 2026-10-16.
@@ -407,6 +410,8 @@ pub fn point(name: &'static str, bone: &'static str, rotation: [f32; 4]) -> Poin
         name,
         bone,
         rotation,
+        offset: [0.0, 94.0, 0.0],
+        second: None,
     }
 }
 
@@ -416,6 +421,7 @@ pub fn mesh(points: &[Point]) -> Tv {
     let attachments = points
         .iter()
         .map(|p| {
+            let second = p.second.unwrap_or(("", CURRENT_ROTATION, [0.0; 3]));
             Tv::Object(vec![
                 ("key", Tv::Str(p.name)),
                 (
@@ -424,26 +430,29 @@ pub fn mesh(points: &[Point]) -> Tv {
                         ("m_name", Tv::Str(p.name)),
                         (
                             "m_influenceNames",
-                            Tv::Array(vec![Tv::Str(p.bone), Tv::Str(""), Tv::Str("")]),
+                            Tv::Array(vec![Tv::Str(p.bone), Tv::Str(second.0), Tv::Str("")]),
                         ),
                         (
                             "m_vInfluenceRotations",
-                            Tv::Array(vec![
+                            Tv::TypedShort(vec![
                                 vector(&p.rotation),
-                                vector(&CURRENT_ROTATION),
+                                vector(&second.1),
                                 vector(&CURRENT_ROTATION),
                             ]),
                         ),
                         (
                             "m_vInfluenceOffsets",
-                            Tv::Array(vec![
-                                vector(&[0.0, 94.0, 0.0]),
-                                vector(&[0.0; 3]),
+                            Tv::TypedShort(vec![
+                                vector(&p.offset),
+                                vector(&second.2),
                                 vector(&[0.0; 3]),
                             ]),
                         ),
                         ("m_influenceWeights", vector(&[1.0, 0.0, 0.0])),
-                        ("m_nInfluences", Tv::U8(1)),
+                        (
+                            "m_nInfluences",
+                            Tv::U8(if p.second.is_some() { 2 } else { 1 }),
+                        ),
                         ("m_bIgnoreRotation", Tv::Flag(false)),
                     ]),
                 ),

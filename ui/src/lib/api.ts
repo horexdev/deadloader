@@ -24,7 +24,14 @@ export interface FileView {
   damaged: boolean;
   /** A newer version of this file is in the library (170): hint "Switch to" when this old one is active. */
   newer_in_library: string | null;
+  /** What the camera check found in the file's hero models; null until the file has been looked at. */
+  camera: CameraState | null;
+  /** A copy deadloader made by repairing the camera of this other file of the mod. */
+  repaired_from: string | null;
 }
+
+/** `old`: a hero model built before the game update of 2026-10-16; with it the camera breaks. */
+export type CameraState = 'old' | 'current' | 'unknown' | 'no_hero_body';
 
 export interface VariantGroupView {
   files: string[];
@@ -869,6 +876,10 @@ export const api = {
   setEnabled: (modId: string, enabled: boolean) => call<Changed>('set_enabled', { modId, enabled }),
   moveMod: (modId: string, index: number) => call<Changed>('move_mod', { modId, index }),
   switchVariant: (modId: string, file: string) => call<Changed>('switch_variant', { modId, file }),
+  /** Makes a repaired copy of a file with the old camera and puts it to use; the original is kept. */
+  cameraRepair: (file: string) => call<Changed>('camera_repair', { file }),
+  /** Takes a camera repair back: the original file is in use again. */
+  cameraRepairUndo: (file: string) => call<Changed>('camera_repair_undo', { file }),
   choose: (modId: string, files: string[]) => call<Changed>('choose', { modId, files }),
   selectProfile: (name: string) => call<LibraryView>('select_profile', { name }),
   createProfile: (name: string) => call<string[]>('create_profile', { name }),

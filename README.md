@@ -13,6 +13,8 @@ A portable, transparent mod manager for [Deadlock](https://store.steampowered.co
 - Every network request and every file operation is shown in the app and written to a log.
 - No account, no telemetry, no backend of its own. With the catalog on it connects to GameBanana; the full list is
   under [Network](#network).
+- Tells you when a hero skin was made before the game's camera change of October 2026 (with such a skin the camera
+  sits inside the hero) and can repair it. The original file is kept.
 - Roll back removes what it put into the game.
 
 deadloader is not affiliated with Valve or GameBanana.

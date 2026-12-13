@@ -353,6 +353,42 @@
     });
   }
 
+  /** ADR 0010: a repaired copy of `file` becomes the version in use; the toast can take it back. */
+  async function repairCamera(mod: ModView, file: string): Promise<void> {
+    busy = [...busy, mod.id];
+    try {
+      const changed = await api.cameraRepair(file);
+      app.library = changed.library;
+      const copy = changed.library.mods.find((m) => m.id === mod.id)?.files.find((f) => f.repaired_from === file);
+      app.toast({
+        kind: 'success',
+        title: t('library-toast-camera-repaired', { name: mod.name }),
+        text: changed.waiting_for_game ? t('library-toast-camera-waits') : undefined,
+        action: copy
+          ? { label: t('library-undo'), icon: Undo2, onclick: () => void useOriginal(mod, copy.id) }
+          : undefined,
+      });
+    } catch (error) {
+      app.fail(error);
+    } finally {
+      busy = busy.filter((x) => x !== mod.id);
+    }
+  }
+
+  /** ADR 0010: back to the original file; the repaired copy is deleted. */
+  async function useOriginal(mod: ModView, repaired: string): Promise<void> {
+    busy = [...busy, mod.id];
+    try {
+      const changed = await api.cameraRepairUndo(repaired);
+      app.library = changed.library;
+      app.toast({ kind: 'info', title: t('library-toast-camera-original', { name: mod.name }) });
+    } catch (error) {
+      app.fail(error);
+    } finally {
+      busy = busy.filter((x) => x !== mod.id);
+    }
+  }
+
   async function addFromDisk(): Promise<void> {
     try {
       const outcomes = await api.addFromDisk({ title: t('library-add-title'), filter: t('library-add-filter') });
@@ -665,6 +701,8 @@
       }}
       onrename={(next) => rename(details, next)}
       onlink={(url) => link(details, url)}
+      oncamerarepair={(file) => repairCamera(details, file)}
+      oncameraundo={(file) => useOriginal(details, file)}
       update={updateOf(details.id, app.updates)?.kind === 'update_available'}
       onupdate={() => (updating = details)}
     />

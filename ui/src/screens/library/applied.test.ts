@@ -18,6 +18,8 @@ function mod(id: string, name: string, files: { id: string; archive: string; ver
       len: 1,
       damaged: false,
       newer_in_library: null,
+      camera: null,
+      repaired_from: null,
     })),
     variant_groups: [],
     add_ons: [],

@@ -209,3 +209,18 @@ library-d6-confirm = Удалить мод
 library-d6-confirm-files = Удалить файлы
 library-deleted = { $name } удалён
 library-deleted-files = Удалено файлов { $name }: { $count }
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Старая камера
+library-camera = Камера
+library-camera-old-title = Старая камера
+library-camera-old-text = Этот скин сделан до обновления игры от 16 октября 2026 года. С ним камера оказывается внутри героя и перестаёт следовать за ним.
+library-camera-old-hint = deadloader может сделать исправленную копию. Она займёт ещё { $size } на диске; исходный файл сохранится, к нему можно вернуться в любой момент.
+library-camera-repair = Починить камеру
+library-camera-repaired-title = Камера починена
+library-camera-repaired-text = deadloader сделал исправленную копию этого скина и использует её. Исходный файл сохранён как предыдущая версия.
+library-camera-use-original = Вернуть исходный файл
+library-toast-camera-repaired = Камера у { $name } починена.
+library-toast-camera-waits = Исправленный файл попадёт в игру, когда вы закроете Deadlock.
+library-toast-camera-original = { $name } снова использует исходный файл.

@@ -374,6 +374,7 @@ mod tests {
             successor: successor.map(|s| Successor::File(s.to_owned())),
             archive_md5: None,
             camera: None,
+            repaired_from: None,
         }
     }
 

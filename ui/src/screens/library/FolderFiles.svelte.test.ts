@@ -27,6 +27,8 @@ const HAZE: ModView = {
       len: 1,
       damaged: false,
       newer_in_library: null,
+      camera: null,
+      repaired_from: null,
     },
   ],
   variant_groups: [],

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ModView, UpdateReport } from '../../lib/api';
 import {
   badges,
+  cameraRepair,
+  oldCamera,
   byFolder,
   conflictRole,
   counts,
@@ -36,6 +38,8 @@ function mod(id: string, over: Partial<ModView> = {}): ModView {
         len: 10,
         damaged: false,
         newer_in_library: null,
+        camera: null,
+        repaired_from: null,
       },
     ],
     variant_groups: [],
@@ -57,6 +61,8 @@ const faun = mod('faun', {
     len: 5,
     damaged: false,
     newer_in_library: null,
+    camera: null,
+    repaired_from: null,
   })),
   variant_groups: [{ files: ['faun-pink', 'faun-red'], active: 'faun-red' }],
   add_ons: [],
@@ -101,6 +107,8 @@ describe('library model', () => {
         len: 1,
         damaged: false,
         newer_in_library: null,
+        camera: null,
+        repaired_from: null,
       })),
     });
     expect(fileLabel(shared, 'm-blue')).toBe('blue');
@@ -166,5 +174,59 @@ describe('foreign files', () => {
   it('write hero folders as names', () => {
     expect(heroName('haze')).toBe('Haze');
     expect(heroName('lady_geist')).toBe('Lady Geist');
+  });
+});
+
+describe('the camera of a skin (ADR 0010)', () => {
+  const ctx: Context = { conflicts: [], updates: null };
+
+  function skin(camera: 'old' | 'current'): ModView {
+    const m = mod('skin');
+    m.files = m.files.map((f) => ({ ...f, camera }));
+    return m;
+  }
+
+  /** The original with the old camera, kept as the older version, and the repaired copy in use. */
+  function repaired(): ModView {
+    const m = skin('old');
+    const [original] = m.files.map((f) => ({ ...f, newer_in_library: 'skin-2' }));
+    if (!original) {
+      throw new Error('the fixture has a file');
+    }
+    m.files = [
+      original,
+      { ...original, id: 'skin-2', camera: 'current', newer_in_library: null, repaired_from: original.id },
+    ];
+    m.add_ons = [['skin-2', true]];
+    m.variant_groups = [];
+    return m;
+  }
+
+  it('finds the file in use that has the old camera, and marks the row', () => {
+    const m = skin('old');
+    expect(oldCamera(m)?.id).toBe('skin-1');
+    expect(cameraRepair(m)).toBeNull();
+    expect(badges(m, ctx)).toContain('camera');
+  });
+
+  it('says nothing about a skin built for the current game', () => {
+    const m = skin('current');
+    expect(oldCamera(m)).toBeNull();
+    expect(badges(m, ctx)).not.toContain('camera');
+  });
+
+  it('after a repair the copy is in use: no warning, and the copy is known as a repair', () => {
+    const m = repaired();
+    expect(oldCamera(m)).toBeNull();
+    expect(cameraRepair(m)?.id).toBe('skin-2');
+    expect(badges(m, ctx)).not.toContain('camera');
+  });
+
+  it('puts the camera badge right after the ones about damage and waiting changes', () => {
+    const m = skin('old');
+    m.pending = true;
+    m.files = m.files.map((f) => ({ ...f, damaged: true }));
+    m.source = { kind: 'local', imported_from: null };
+    expect(badges(m, ctx).slice(0, 3)).toEqual(['pending', 'damaged', 'camera']);
   });
 });

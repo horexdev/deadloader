@@ -258,6 +258,15 @@ e24 = Dosya artık GameBanana’da yok.
 e25 = GameBanana isteği reddetti.
     .why = Sunucu { $status } koduyla yanıt verdi. Bu genellikle geçicidir.
     .todo = Daha sonra yeniden deneyin. Sorun devam ederse deadloader’ın GitHub sayfasında bildirin.
+e26 = Bu kostümün kamerası onarılamadı.
+    .why =
+        { $reason ->
+            [unsupported] Kahraman modeli, deadloader’ın yeniden yazamadığı bir biçimde kaydedilmiş; hiçbir şey değiştirilmedi.
+            [nothing] deadloader dosyada eski kameralı bir kahraman modeli bulamadı.
+            [unreadable] Kitaplıktaki dosya okunamadı.
+           *[not_repaired] Düzeltilmiş kopyada kamera hâlâ eskiydi, bu yüzden deadloader onu sildi.
+        }
+    .todo = Yazarının daha yeni bir sürümü varsa modu güncelleyin ya da kapalı bırakın. Özgün dosya değiştirilmedi.
 internal = deadloader’ın içinde bir şeyler ters gitti.
     .why = Bu, deadloader’daki bir hata. Siz yanlış bir şey yapmadınız.
     .todo = Yeniden deneyin. Sorun sürerse bildirin ve Ayrıntılar’daki günlük kaydını ekleyin.

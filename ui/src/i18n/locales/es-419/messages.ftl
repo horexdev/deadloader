@@ -258,6 +258,15 @@ e24 = El archivo ya no está en GameBanana.
 e25 = GameBanana rechazó la solicitud.
     .why = El servidor respondió con el código { $status }. Suele ser algo temporal.
     .todo = Vuelve a intentarlo más tarde. Si sigue pasando, repórtalo en la página de GitHub de deadloader.
+e26 = No se pudo reparar la cámara de este aspecto.
+    .why =
+        { $reason ->
+            [unsupported] Su modelo de héroe está guardado de una forma que deadloader no sabe reescribir, así que no se cambió nada.
+            [nothing] deadloader no encontró en el archivo ningún modelo de héroe con la cámara antigua.
+            [unreadable] No se pudo leer el archivo de la biblioteca.
+           *[not_repaired] La copia corregida seguía teniendo la cámara antigua, así que deadloader la descartó.
+        }
+    .todo = Actualiza el mod si su autor tiene una versión más reciente, o déjalo desactivado. El archivo original no se modificó.
 internal = Algo falló dentro de deadloader.
     .why = Es un error de deadloader. No hiciste nada mal.
     .todo = Vuelve a intentarlo. Si sigue ocurriendo, repórtalo e incluye la entrada del registro de Detalles.

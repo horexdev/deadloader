@@ -173,3 +173,18 @@ library-d6-confirm = 删除模组
 library-d6-confirm-files = 删除文件
 library-deleted = 已删除 { $name }
 library-deleted-files = 已删除 { $name } 的 { $count } 个文件
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = 旧镜头
+library-camera = 镜头
+library-camera-old-title = 旧镜头
+library-camera-old-text = 此皮肤制作于 2026 年 10 月 16 日的游戏更新之前。使用它时，镜头会位于英雄内部并停止跟随。
+library-camera-old-hint = deadloader 可以制作修正后的副本。它会多占用 { $size } 磁盘空间；原始文件会保留，你可以随时改回。
+library-camera-repair = 修复镜头
+library-camera-repaired-title = 镜头已修复
+library-camera-repaired-text = deadloader 已制作此皮肤的修正副本并正在使用。原始文件作为旧版本保留。
+library-camera-use-original = 使用原始文件
+library-toast-camera-repaired = { $name } 的镜头已修复。
+library-toast-camera-waits = 关闭 Deadlock 后，修复的文件才会放入游戏。
+library-toast-camera-original = { $name } 已重新使用原始文件。

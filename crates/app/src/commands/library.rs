@@ -87,6 +87,18 @@ pub async fn mod_rename(backend: Shared<'_>, mod_id: String, name: String) -> Re
     blocking(backend, move |b| b.rename_mod(&mod_id, &name)).await
 }
 
+/// ADR 0010: repair the camera of a skin built before the game update of 2026-10-16.
+#[tauri::command]
+pub async fn camera_repair(backend: Shared<'_>, file: String) -> Reply<Changed> {
+    blocking(backend, move |b| b.repair_camera(&file)).await
+}
+
+/// ADR 0010: take a camera repair back; the original file is in use again.
+#[tauri::command]
+pub async fn camera_repair_undo(backend: Shared<'_>, file: String) -> Reply<Changed> {
+    blocking(backend, move |b| b.undo_camera_repair(&file)).await
+}
+
 /// Add from disk (134): the system dialog for `.vpk` / archives, then the import of each chosen file.
 #[tauri::command]
 pub async fn add_from_disk(

@@ -274,6 +274,15 @@ e24 = Soubor už na GameBanana není.
 e25 = GameBanana žádost odmítl.
     .why = Server odpověděl kódem { $status }. Obvykle jde o dočasný problém.
     .todo = Zkuste to později. Pokud se to opakuje, nahlaste to na stránce programu deadloader na GitHubu.
+e26 = Kameru tohoto skinu se nepodařilo opravit.
+    .why =
+        { $reason ->
+            [unsupported] Jeho model hrdiny je uložen způsobem, který deadloader neumí přepsat, takže se nic nezměnilo.
+            [nothing] deadloader v souboru nenašel žádný model hrdiny se starou kamerou.
+            [unreadable] Soubor v knihovně se nepodařilo přečíst.
+           *[not_repaired] Opravená kopie měla stále starou kameru, proto ji deadloader zahodil.
+        }
+    .todo = Aktualizujte mod, pokud má autor novější verzi, nebo ho nechte vypnutý. Původní soubor nebyl změněn.
 internal = V programu deadloader se něco pokazilo.
     .why = Je to chyba v programu deadloader. Nic jste neudělali špatně.
     .todo = Zkuste to znovu. Pokud se to bude opakovat, nahlaste to a přiložte záznam protokolu z Podrobností.

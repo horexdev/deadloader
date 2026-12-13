@@ -173,3 +173,18 @@ library-d6-confirm = Smazat mod
 library-d6-confirm-files = Smazat soubory
 library-deleted = { $name } smazán
 library-deleted-files = Smazáno souborů z { $name }: { $count }
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Stará kamera
+library-camera = Kamera
+library-camera-old-title = Stará kamera
+library-camera-old-text = Tento skin vznikl před aktualizací hry z 16. října 2026. S ním je kamera uvnitř hrdiny a přestane ho sledovat.
+library-camera-old-hint = deadloader může vytvořit opravenou kopii. Zabere dalších { $size } na disku; původní soubor zůstane a kdykoli se k němu můžete vrátit.
+library-camera-repair = Opravit kameru
+library-camera-repaired-title = Kamera opravena
+library-camera-repaired-text = deadloader vytvořil opravenou kopii tohoto skinu a používá ji. Původní soubor zůstává jako starší verze.
+library-camera-use-original = Použít původní
+library-toast-camera-repaired = Kamera u { $name } opravena.
+library-toast-camera-waits = Opravený soubor se do hry dostane, až zavřete Deadlock.
+library-toast-camera-original = { $name } znovu používá původní soubor.

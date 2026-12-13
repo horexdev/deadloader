@@ -35,6 +35,37 @@ pub fn vpk_with(files: &[(&str, &[u8])]) -> Vec<u8> {
     out
 }
 
+/// A package split the way the game's own are: the directory file and its first numbered part, which holds the
+/// data of all `files`.
+pub fn vpk_in_parts(files: &[(&str, &[u8])]) -> (Vec<u8>, Vec<u8>) {
+    let mut tree = Vec::new();
+    let mut part = Vec::new();
+    for (path, bytes) in files {
+        let (dir, rest) = path.rsplit_once('/').unwrap_or((" ", path));
+        let (name, ext) = rest.rsplit_once('.').unwrap_or((rest, " "));
+        for piece in [ext, dir, name] {
+            tree.extend_from_slice(piece.as_bytes());
+            tree.push(0);
+        }
+        tree.extend_from_slice(&crate::vpk::crc32(bytes).to_le_bytes());
+        tree.extend_from_slice(&0u16.to_le_bytes());
+        tree.extend_from_slice(&0u16.to_le_bytes()); // part 000
+        tree.extend_from_slice(&(part.len() as u32).to_le_bytes());
+        tree.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        tree.extend_from_slice(&0xFFFFu16.to_le_bytes());
+        tree.extend_from_slice(&[0, 0]);
+        part.extend_from_slice(bytes);
+    }
+    tree.push(0);
+    let mut dir = Vec::new();
+    dir.extend_from_slice(&crate::vpk::SIGNATURE.to_le_bytes());
+    dir.extend_from_slice(&2u32.to_le_bytes());
+    dir.extend_from_slice(&(tree.len() as u32).to_le_bytes());
+    dir.extend_from_slice(&[0u8; 16]);
+    dir.extend_from_slice(&tree);
+    (dir, part)
+}
+
 pub fn vpk(files: &[(&str, u32)]) -> Vec<u8> {
     let mut tree = Vec::new();
     for (path, crc) in files {

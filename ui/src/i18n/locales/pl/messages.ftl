@@ -274,6 +274,15 @@ e24 = Tego pliku nie ma już na GameBanana.
 e25 = GameBanana odrzuciło żądanie.
     .why = Serwer odpowiedział kodem { $status }. Zwykle jest to chwilowe.
     .todo = Spróbuj ponownie później. Jeśli to się powtarza, zgłoś to na stronie programu deadloader w serwisie GitHub.
+e26 = Nie udało się naprawić kamery tej skórki.
+    .why =
+        { $reason ->
+            [unsupported] Jej model bohatera jest zapisany w sposób, którego deadloader nie potrafi przepisać, więc nic nie zmieniono.
+            [nothing] deadloader nie znalazł w pliku modelu bohatera ze starą kamerą.
+            [unreadable] Nie udało się odczytać pliku w bibliotece.
+           *[not_repaired] Poprawiona kopia nadal miała starą kamerę, więc deadloader ją odrzucił.
+        }
+    .todo = Zaktualizuj moda, jeśli autor ma nowszą wersję, albo zostaw go wyłączonego. Oryginalny plik nie został zmieniony.
 internal = W programie deadloader coś poszło nie tak.
     .why = To błąd w deadloader. To nie twoja wina.
     .todo = Spróbuj ponownie. Jeśli to się powtarza, zgłoś problem i dołącz wpis dziennika ze Szczegółów.
