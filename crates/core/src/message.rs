@@ -53,6 +53,8 @@ pub enum MessageId {
     E24,
     /// GameBanana refused a request with a final 4xx that is not an API answer (181).
     E25,
+    /// The camera of a skin could not be repaired (ADR 0010).
+    E26,
     Internal,
 }
 
@@ -237,6 +239,28 @@ impl ToUserMessage for RemoveError {
     }
 }
 
+impl ToUserMessage for crate::camera::RepairError {
+    fn user_message(&self) -> UserMessage {
+        use crate::camera::RepairError;
+        let because = |reason: &str| {
+            UserMessage::new(MessageId::E26)
+                .arg("reason", reason)
+                .detail(self)
+        };
+        match self {
+            // Space is the one failure the user can do something about: it gets the usual message.
+            Self::Io(std::io::ErrorKind::StorageFull) => from_io(
+                &std::io::Error::from(std::io::ErrorKind::StorageFull),
+                Area::Data,
+            ),
+            RepairError::Model { path, .. } => because("unsupported").arg("model", path),
+            RepairError::NothingToRepair => because("nothing"),
+            RepairError::NotRepaired => because("not_repaired"),
+            RepairError::Vpk(_) | RepairError::Io(_) => because("unreadable"),
+        }
+    }
+}
+
 impl ToUserMessage for UpdateError {
     fn user_message(&self) -> UserMessage {
         // D5 builds the mapping from the mod's own files; an invalid one is a mistake of deadloader.
@@ -320,6 +344,51 @@ impl ToUserMessage for SettingsError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_camera_repair_says_which_kind_of_failure_it_was() {
+        use crate::camera::RepairError;
+        use crate::vpk::VpkError;
+        let message = |e: RepairError| e.user_message();
+        let reason = |m: &UserMessage| m.args.get("reason").cloned();
+
+        let model = message(RepairError::Model {
+            path: "models/heroes_wip/unicorn/unicorn.vmdl_c".into(),
+            reason: "not supported: rewriting the older KeyValues3 layout".into(),
+        });
+        assert_eq!(model.id, MessageId::E26);
+        assert_eq!(reason(&model).as_deref(), Some("unsupported"));
+        assert_eq!(
+            model.args.get("model").map(String::as_str),
+            Some("models/heroes_wip/unicorn/unicorn.vmdl_c")
+        );
+        assert!(
+            model
+                .args
+                .get("detail")
+                .is_some_and(|d| d.contains("older KeyValues3"))
+        );
+
+        for (error, why) in [
+            (RepairError::NothingToRepair, "nothing"),
+            (RepairError::NotRepaired, "not_repaired"),
+            (RepairError::Vpk(VpkError::ChecksumMismatch), "unreadable"),
+            (RepairError::Io(std::io::ErrorKind::NotFound), "unreadable"),
+        ] {
+            let m = message(error);
+            assert_eq!(m.id, MessageId::E26);
+            assert_eq!(reason(&m).as_deref(), Some(why));
+        }
+        // A full disk is the usual message about space, not a riddle about cameras.
+        let full = message(RepairError::Io(std::io::ErrorKind::StorageFull));
+        assert_eq!(
+            full,
+            from_io(
+                &std::io::Error::from(std::io::ErrorKind::StorageFull),
+                Area::Data
+            )
+        );
+    }
     use crate::apply::PlanError;
     use crate::engine::EngineError;
     use crate::import::ImportError;

@@ -284,6 +284,7 @@ impl ToUserMessage for SessionError {
                 .arg("path", root.display())
                 .arg("detail", self),
             Self::Update(e) => e.user_message(),
+            Self::Camera(e) => e.user_message(),
             Self::UnknownMod(_)
             | Self::UnknownFile(_)
             | Self::NotLinked(_)
@@ -291,7 +292,6 @@ impl ToUserMessage for SessionError {
             | Self::NotTakeable(_)
             | Self::NotRepairable(_)
             | Self::NotARepair(_)
-            | Self::Camera(_)
             | Self::NotForeign(_) => UserMessage::new(MessageId::Internal).arg("detail", self),
         }
     }
@@ -452,6 +452,10 @@ pub struct FileView {
     /// The newest library file that replaced this one through confirmed updates; the UI hints at it when this old
     /// version is the active one (170).
     pub newer_in_library: Option<String>,
+    /// What the camera check found (ADR 0010); `None` until the file has been looked at.
+    pub camera: Option<crate::library::CameraState>,
+    /// A copy deadloader made by repairing the camera of this other file of the mod.
+    pub repaired_from: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -1207,6 +1211,34 @@ impl Session {
         if !old_camera || matches!(original.successor, Some(Successor::File(_))) {
             return Err(SessionError::NotRepairable(file_id.to_owned()));
         }
+        // A copy left from a repair that was taken back is the same file: it is put to use again.
+        let left = m.files.iter().find(|f| {
+            f.repaired_from.as_deref() == Some(file_id)
+                && !matches!(f.successor, Some(Successor::File(_)))
+                && !self.damaged.contains(&f.id)
+        });
+        if let Some(copy) = left {
+            let repair = CameraRepair {
+                mod_id: m.id.clone(),
+                original: file_id.to_owned(),
+                repaired: copy.id.clone(),
+                models: Vec::new(),
+                points: 0,
+                with_game: false,
+                aligned: 0,
+                bytes: copy.len,
+            };
+            self.apply_update(&crate::updates::ConfirmedUpdate {
+                mod_id: repair.mod_id.clone(),
+                added: Vec::new(),
+                mappings: vec![crate::updates::Mapping {
+                    old: repair.original.clone(),
+                    new: Some(repair.repaired.clone()),
+                }],
+                version: None,
+            })?;
+            return Ok(repair);
+        }
         let (mod_id, original) = (m.id.clone(), original.clone());
         let req_base = (m.name.clone(), m.source.clone());
 
@@ -1303,8 +1335,9 @@ impl Session {
         }
     }
 
-    /// Takes a camera repair back: the profiles use the original again and the repaired copy is deleted (it can be
-    /// made again at any time). Returns the original file's id.
+    /// Takes a camera repair back: the profiles use the original again. The repaired copy stays in the library,
+    /// unused, because it may still be in a game folder; [`Session::drop_unused_camera_repairs`] deletes it once
+    /// it is not. Returns the original file's id.
     pub fn undo_camera_repair(&mut self, repaired_id: &str) -> Result<String, SessionError> {
         use crate::library::Successor;
         let not_a_repair = || SessionError::NotARepair(repaired_id.to_owned());
@@ -1338,8 +1371,45 @@ impl Session {
         }
         self.manifest = manifest;
         self.profiles = profiles;
-        self.remove(&Target::Files(vec![repaired_id.to_owned()]), &Permanently)?;
         Ok(original_id)
+    }
+
+    /// Deletes the camera repairs that nothing uses any more (taken back, see [`Session::undo_camera_repair`]) and
+    /// that are not in a game folder. Returns how many went.
+    pub fn drop_unused_camera_repairs(&mut self) -> Result<usize, SessionError> {
+        use crate::library::Successor;
+        let in_a_profile = |id: &str| {
+            self.profiles.iter().any(|p| {
+                p.entries
+                    .iter()
+                    .any(|e| e.variants.iter().chain(&e.add_ons).any(|f| f == id))
+            })
+        };
+        let unused: Vec<String> = self
+            .manifest
+            .mods
+            .iter()
+            .flat_map(|m| m.files.iter().map(move |f| (m, f)))
+            .filter(|(m, f)| {
+                f.repaired_from.is_some()
+                    && !m
+                        .files
+                        .iter()
+                        .any(|other| other.successor == Some(Successor::File(f.id.clone())))
+                    && !in_a_profile(&f.id)
+            })
+            .map(|(_, f)| f.id.clone())
+            .collect();
+        let mut dropped = 0;
+        for id in unused {
+            match self.remove(&Target::Files(vec![id]), &Permanently) {
+                Ok(_) => dropped += 1,
+                // Still in a game folder: it goes at a later call.
+                Err(SessionError::Remove(RemoveError::StillInGame(_))) => {}
+                Err(other) => return Err(other),
+            }
+        }
+        Ok(dropped)
     }
 
     /// D13: which mods applying the selected profile takes out of the game folder and which it brings in (by name,
@@ -2389,6 +2459,8 @@ impl Session {
                     len: f.len,
                     damaged: self.damaged.contains(&f.id),
                     newer_in_library: newest_successor(m, f),
+                    camera: f.camera.map(|note| note.state),
+                    repaired_from: f.repaired_from.clone(),
                 })
                 .collect(),
             variant_groups: grouping
@@ -2842,6 +2914,15 @@ mod tests {
             .collect();
         assert_eq!(on_work, [FileOp::Write, FileOp::Delete]);
 
+        // The library view tells the UI what it needs: which file has the old camera, and which is the repair.
+        let view = s.library();
+        let files = &view.mods[0].files;
+        assert_eq!(files[0].camera, Some(CameraState::Old));
+        assert_eq!(files[0].newer_in_library.as_deref(), Some("local-1-2-0"));
+        assert_eq!(files[0].repaired_from, None);
+        assert_eq!(files[1].camera, Some(CameraState::Current));
+        assert_eq!(files[1].repaired_from.as_deref(), Some("local-1-1-0"));
+
         // And it is all in the files: a restart sees the same.
         let reopened = open(&f);
         assert_eq!(chosen(&reopened), ["local-1-2-0"]);
@@ -2882,6 +2963,7 @@ mod tests {
         assert_eq!((repair.points, repair.aligned), (2, 1));
 
         s.undo_camera_repair(&repair.repaired).expect("undone");
+        s.drop_unused_camera_repairs().expect("dropped");
         let alone = s.repair_camera("local-1-1-0", None).expect("repaired");
         assert!(!alone.with_game);
         assert_eq!(alone.aligned, 0);
@@ -2944,11 +3026,16 @@ mod tests {
     }
 
     #[test]
-    fn taking_a_repair_back_restores_the_original_and_deletes_the_copy() {
+    fn taking_a_repair_back_puts_the_original_in_use_and_the_unused_copy_can_be_dropped() {
         use deadloader_source2::testing::OLD_ROTATION;
         let f = Fixture::new("repair-undo");
         let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
         s.repair_camera("local-1-1-0", None).expect("repaired");
+        assert_eq!(
+            s.drop_unused_camera_repairs().expect("nothing to drop"),
+            0,
+            "the copy is in use"
+        );
 
         assert!(matches!(
             s.undo_camera_repair("local-1-1-0"),
@@ -2961,16 +3048,50 @@ mod tests {
         let (_, original) = s.manifest.file("local-1-1-0").expect("original");
         assert_eq!(original.successor, None);
         assert_eq!(original.camera, Some(note(CameraState::Old)));
-        assert!(s.manifest.file("local-1-2-0").is_none());
         assert_eq!(chosen(&s), ["local-1-1-0"]);
+        // The copy may still be in a game folder, so taking back does not delete it.
+        assert!(s.manifest.file("local-1-2-0").is_some());
+        assert!(
+            matches!(
+                s.undo_camera_repair("local-1-2-0"),
+                Err(SessionError::NotARepair(_))
+            ),
+            "it is not in use any more"
+        );
+
+        assert_eq!(s.drop_unused_camera_repairs().expect("dropped"), 1);
+        assert!(s.manifest.file("local-1-2-0").is_none());
         assert!(!f.data().join("library/local-1/2/0.vpk").exists());
         assert!(f.data().join("library/local-1/1/0.vpk").is_file());
+        assert_eq!(s.drop_unused_camera_repairs().expect("nothing left"), 0);
 
         // It can be repaired again.
         let again = s
             .repair_camera("local-1-1-0", None)
             .expect("repaired again");
         assert_eq!(chosen(&s), [again.repaired]);
+    }
+
+    #[test]
+    fn a_copy_left_from_a_repair_that_was_taken_back_is_used_again_instead_of_a_second_one() {
+        use deadloader_source2::testing::OLD_ROTATION;
+        let f = Fixture::new("repair-again");
+        let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
+        let first = s.repair_camera("local-1-1-0", None).expect("repaired");
+        s.undo_camera_repair(&first.repaired).expect("undone");
+
+        let second = s
+            .repair_camera("local-1-1-0", None)
+            .expect("repaired again");
+        assert_eq!(second.repaired, first.repaired, "the same file");
+        assert_eq!(second.bytes, first.bytes);
+        assert_eq!(s.manifest.mods[0].files.len(), 2);
+        assert_eq!(chosen(&s), std::slice::from_ref(&first.repaired));
+        let (_, original) = s.manifest.file("local-1-1-0").expect("original");
+        assert_eq!(
+            original.successor,
+            Some(crate::library::Successor::File(first.repaired))
+        );
     }
 
     #[test]

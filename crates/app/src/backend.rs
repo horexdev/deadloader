@@ -222,6 +222,8 @@ pub struct Backend {
     /// The camera check could not store its answers: it stops until the next start instead of reading the same
     /// files again every two seconds.
     camera_stopped: std::sync::atomic::AtomicBool,
+    /// Unused camera repairs were looked for (once per start).
+    camera_swept: std::sync::atomic::AtomicBool,
     /// Told how far a running apply is (the applying banner), thinned out by [`crate::progress::Throttle`].
     apply_listener: Mutex<Option<ApplyListener>>,
     /// The throttle's quiet start and spacing.
@@ -321,6 +323,7 @@ impl Backend {
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
                 gameinfo_told: std::sync::atomic::AtomicBool::new(false),
                 camera_stopped: std::sync::atomic::AtomicBool::new(false),
+                camera_swept: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
@@ -340,6 +343,7 @@ impl Backend {
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
                 gameinfo_told: std::sync::atomic::AtomicBool::new(false),
                 camera_stopped: std::sync::atomic::AtomicBool::new(false),
+                camera_swept: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
@@ -613,6 +617,27 @@ impl Backend {
         outcome
     }
 
+    /// Repairs the camera of a library file with an old hero body (ADR 0010): a repaired copy becomes the file's
+    /// newer version and goes where the original was, like an update. The game's own models are the reference when
+    /// the game is installed.
+    pub fn repair_camera(&self, file_id: &str) -> Result<Changed, UserMessage> {
+        let known_game = self.game.installations().into_iter().next();
+        self.change(|s| s.repair_camera(file_id, known_game.as_deref()).map(|_| ()))
+    }
+
+    /// Takes a camera repair back: the original is in use again and the repaired copy is deleted.
+    pub fn undo_camera_repair(&self, repaired_id: &str) -> Result<Changed, UserMessage> {
+        let mut changed = self.change(|s| s.undo_camera_repair(repaired_id).map(|_| ()))?;
+        // The original is in the game folder now, unless the game runs; then the copy stays until the next start.
+        if self
+            .with(|s| Ok(s.drop_unused_camera_repairs()?))
+            .is_ok_and(|n| n > 0)
+        {
+            changed.library = self.library()?;
+        }
+        Ok(changed)
+    }
+
     /// Looks at the library files the camera check has not seen yet (new ones, and all of them once after the
     /// check itself changed) and stores the answers. Returns what it looked at, for the log; nothing when there
     /// was nothing to do. The files are read without holding the session, so the UI is not kept waiting.
@@ -620,6 +645,10 @@ impl Backend {
         use deadloader_core::camera::{ModelResult, check_file};
         if self.camera_stopped.load(Ordering::Relaxed) {
             return Vec::new();
+        }
+        // Once per start: repaired copies that were taken back while the game ran and could not be deleted then.
+        if !self.camera_swept.swap(true, Ordering::Relaxed) {
+            let _ = self.with(|s| Ok(s.drop_unused_camera_repairs()?));
         }
         let due = self.with(|s| Ok(s.camera_unchecked())).unwrap_or_default();
         if due.is_empty() {
@@ -1737,6 +1766,137 @@ pub(crate) mod tests {
         file
     }
 
+    /// What the camera check says about the mod file that is in the game folder.
+    fn camera_in_game(f: &Fixture) -> CameraState {
+        let placed = std::fs::read_dir(f.addons())
+            .expect("addons")
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.to_string_lossy().ends_with("_dir.vpk"))
+            .expect("a mod file in the game");
+        deadloader_core::camera::check_file(&placed).note.state
+    }
+
+    #[test]
+    fn repairing_a_skin_puts_the_repaired_file_into_the_game_and_taking_it_back_restores_the_original()
+     {
+        use deadloader_source2::testing::OLD_ROTATION;
+        let f = Fixture::new("camera-repair");
+        let game = with_game(&f);
+        let backend = f.backend(&game);
+        backend
+            .import_paths(&[skin(&f, "old.vpk", OLD_ROTATION)])
+            .expect("imported");
+        backend.apply().expect("applied");
+        backend.check_cameras();
+        assert_eq!(camera_in_game(&f), CameraState::Old);
+
+        let changed = backend.repair_camera("local-1-1-0").expect("repaired");
+        assert!(
+            changed.applied,
+            "the profile is in the game: the repaired file goes there at once"
+        );
+        let files = &changed.library.mods[0].files;
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[0].camera, Some(CameraState::Old));
+        assert_eq!(files[0].newer_in_library.as_deref(), Some("local-1-2-0"));
+        assert_eq!(files[1].camera, Some(CameraState::Current));
+        assert_eq!(files[1].repaired_from.as_deref(), Some("local-1-1-0"));
+        assert_eq!(camera_in_game(&f), CameraState::Current);
+        assert_eq!(
+            backend.check_cameras(),
+            [],
+            "the repaired file came with its answer"
+        );
+
+        let changed = backend
+            .undo_camera_repair("local-1-2-0")
+            .expect("taken back");
+        assert!(changed.applied);
+        assert_eq!(changed.library.mods[0].files.len(), 1);
+        assert_eq!(camera_in_game(&f), CameraState::Old);
+    }
+
+    #[test]
+    fn a_repair_made_while_the_game_runs_waits_for_the_game_to_close() {
+        use deadloader_source2::testing::OLD_ROTATION;
+        let f = Fixture::new("camera-repair-running");
+        let game = with_game(&f);
+        let backend = f.backend(&game);
+        backend
+            .import_paths(&[skin(&f, "old.vpk", OLD_ROTATION)])
+            .expect("imported");
+        backend.apply().expect("applied");
+        backend.check_cameras();
+        game.running.store(true, Ordering::Relaxed);
+
+        let changed = backend.repair_camera("local-1-1-0").expect("repaired");
+        assert!(changed.waiting_for_game && !changed.applied);
+        assert_eq!(changed.library.pending_count, 1);
+        assert_eq!(
+            camera_in_game(&f),
+            CameraState::Old,
+            "nothing changes under a running game"
+        );
+    }
+
+    #[test]
+    fn a_skin_that_cannot_be_repaired_says_why() {
+        use deadloader_source2::testing::{
+            CURRENT_ROTATION, OLD_ROTATION, Packing, Version, kv3, mesh, point, resource,
+        };
+        let f = Fixture::new("camera-repair-refused");
+        let backend = f.backend(&FakeGame::default());
+        // An old body whose mesh data is in the layout that is read but not rewritten.
+        let block = kv3(
+            &mesh(&[point("standing_pivot", "root_motion", OLD_ROTATION)]),
+            Version::V4,
+            Packing::Raw,
+        );
+        let body = resource(&[(*b"MDAT", &block)]);
+        let odd = f.dir.join("odd.vpk");
+        std::fs::write(
+            &odd,
+            vpk_holding("models/heroes_wip/unicorn/unicorn.vmdl_c", &body),
+        )
+        .expect("skin");
+        backend
+            .import_paths(&[odd, skin(&f, "new.vpk", CURRENT_ROTATION)])
+            .expect("imported");
+        backend.check_cameras();
+
+        let refused = backend.repair_camera("local-1-1-0").expect_err("refused");
+        assert_eq!(refused.id, MessageId::E26);
+        assert_eq!(
+            refused.args.get("reason").map(String::as_str),
+            Some("unsupported")
+        );
+        assert_eq!(
+            refused.args.get("model").map(String::as_str),
+            Some("models/heroes_wip/unicorn/unicorn.vmdl_c")
+        );
+        // Asking for a repair of a file that has nothing to repair is a mistake of the UI, not of the user.
+        assert_eq!(
+            backend
+                .repair_camera("local-2-1-0")
+                .expect_err("refused")
+                .id,
+            MessageId::Internal
+        );
+        assert_eq!(
+            backend
+                .undo_camera_repair("local-2-1-0")
+                .expect_err("refused")
+                .id,
+            MessageId::Internal
+        );
+        assert_eq!(
+            backend.library().expect("library").mods.len(),
+            2,
+            "nothing changed"
+        );
+    }
+
     #[test]
     fn the_camera_check_looks_at_each_library_file_once_and_keeps_the_answer() {
         use deadloader_source2::testing::{CURRENT_ROTATION, OLD_ROTATION};
@@ -1925,12 +2085,14 @@ pub(crate) mod tests {
             keys(&json["library"]["mods"][0]["files"][0]),
             [
                 "archive_name",
+                "camera",
                 "damaged",
                 "id",
                 "inner_path",
                 "len",
                 "newer_in_library",
                 "remote_file_id",
+                "repaired_from",
                 "version"
             ]
         );
