@@ -784,6 +784,7 @@ mod tests {
             version: Some("1.2".into()),
             successor: None,
             archive_md5: None,
+            camera: None,
         }
     }
 

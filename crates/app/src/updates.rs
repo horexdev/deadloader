@@ -292,6 +292,7 @@ mod tests {
             version: None,
             successor: None,
             archive_md5: None,
+            camera: None,
         }
     }
 

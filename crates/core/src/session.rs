@@ -13,8 +13,8 @@ use crate::gamedir::{GuardOutcome, addons_path, ensure_mods_load};
 use crate::import::{Hooks, ImportError, ImportRequest, NoHooks, import, limits_from};
 use crate::journal::{self, FileJournal, Recovery, Step};
 use crate::library::{
-    InstallationState, Manifest, ModelError, Profile, ProfileEntry, Section, Source, load_manifest,
-    save_manifest,
+    CameraNote, InstallationState, Manifest, ModelError, Profile, ProfileEntry, Section, Source,
+    load_manifest, save_manifest,
 };
 use crate::log::{FileEvent, FileLog, FileOp, Outcome};
 use crate::message::{Area, MessageId, ToUserMessage, UserMessage, data_file, from_io};
@@ -545,6 +545,11 @@ impl Delete for LoggedDelete<'_> {
         self.log.record("library file deleted", &event);
         result
     }
+}
+
+/// No answer yet, or an answer of an earlier revision of the check.
+fn camera_is_due(note: Option<CameraNote>) -> bool {
+    note.is_none_or(|n| n.rev < crate::camera::REVISION)
 }
 
 impl Session {
@@ -1117,6 +1122,39 @@ impl Session {
         save_manifest(&self.manifest_path(), &updated)?;
         self.manifest = updated;
         Ok(())
+    }
+
+    /// Library files the camera check ([`crate::camera`]) has not looked at, or looked at in an earlier revision:
+    /// their ids and where they are on disk.
+    pub fn camera_unchecked(&self) -> Vec<(String, PathBuf)> {
+        self.manifest
+            .mods
+            .iter()
+            .flat_map(|m| &m.files)
+            .filter(|f| camera_is_due(f.camera))
+            .map(|f| (f.id.clone(), library_path(&self.data_dir, &f.library_path)))
+            .collect()
+    }
+
+    /// Stores what the camera check found. Ids that are no longer in the library are skipped; the manifest is
+    /// written once, and only if something changed. Returns how many files got a note.
+    pub fn record_camera(&mut self, notes: &[(String, CameraNote)]) -> Result<usize, SessionError> {
+        let mut updated = self.manifest.clone();
+        let mut recorded = 0;
+        for file in updated.mods.iter_mut().flat_map(|m| &mut m.files) {
+            let found = notes.iter().find(|(id, _)| *id == file.id);
+            if let Some((_, note)) = found
+                && file.camera != Some(*note)
+            {
+                file.camera = Some(*note);
+                recorded += 1;
+            }
+        }
+        if recorded > 0 {
+            save_manifest(&self.manifest_path(), &updated)?;
+            self.manifest = updated;
+        }
+        Ok(recorded)
     }
 
     /// D13: which mods applying the selected profile takes out of the game folder and which it brings in (by name,
@@ -2500,6 +2538,108 @@ mod tests {
             author: Some("Nyx".to_owned()),
             version: Some("2.0".to_owned()),
         }
+    }
+
+    use crate::library::CameraState;
+
+    fn note(state: CameraState) -> CameraNote {
+        CameraNote {
+            rev: crate::camera::REVISION,
+            state,
+        }
+    }
+
+    #[test]
+    fn a_new_library_file_waits_for_its_camera_check_until_a_note_is_recorded() {
+        let f = Fixture::new("camera-due");
+        let mut s = open(&f);
+        assert_eq!(s.camera_unchecked(), []);
+        s.import_file(&f.source("a.vpk", &[("models/a.vmdl_c", 1)]), "A")
+            .expect("a");
+        s.import_file(&f.source("b.vpk", &[("models/b.vmdl_c", 2)]), "B")
+            .expect("b");
+
+        let due = s.camera_unchecked();
+        let ids: Vec<&str> = due.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["local-1-1-0", "local-2-1-0"]);
+        assert_eq!(
+            due[0].1,
+            f.data()
+                .join("library")
+                .join("local-1")
+                .join("1")
+                .join("0.vpk")
+        );
+        assert!(due[0].1.is_file());
+
+        let recorded = s
+            .record_camera(&[("local-1-1-0".to_owned(), note(CameraState::Old))])
+            .expect("recorded");
+        assert_eq!(recorded, 1);
+        let due = s.camera_unchecked();
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].0, "local-2-1-0");
+        let (_, file) = s.manifest.file("local-1-1-0").expect("file");
+        assert_eq!(file.camera, Some(note(CameraState::Old)));
+
+        // It is in the manifest on disk: the next start does not look at the file again.
+        let reopened = open(&f);
+        let ids: Vec<String> = reopened
+            .camera_unchecked()
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        assert_eq!(ids, ["local-2-1-0"]);
+    }
+
+    #[test]
+    fn a_note_from_an_earlier_revision_of_the_check_is_due_again_and_gets_replaced() {
+        let f = Fixture::new("camera-rev");
+        let mut s = open(&f);
+        s.import_file(&f.source("a.vpk", &[("models/a.vmdl_c", 1)]), "A")
+            .expect("a");
+        let earlier = CameraNote {
+            rev: crate::camera::REVISION - 1,
+            state: CameraState::Current,
+        };
+        assert_eq!(
+            s.record_camera(&[("local-1-1-0".to_owned(), earlier)])
+                .expect("recorded"),
+            1
+        );
+        assert_eq!(
+            s.camera_unchecked().len(),
+            1,
+            "an answer of the earlier check does not count"
+        );
+
+        assert_eq!(
+            s.record_camera(&[("local-1-1-0".to_owned(), note(CameraState::Old))])
+                .expect("recorded"),
+            1
+        );
+        assert_eq!(s.camera_unchecked(), []);
+        let (_, file) = s.manifest.file("local-1-1-0").expect("file");
+        assert_eq!(file.camera, Some(note(CameraState::Old)));
+    }
+
+    #[test]
+    fn recording_nothing_new_leaves_the_manifest_file_alone() {
+        let f = Fixture::new("camera-idle");
+        let mut s = open(&f);
+        s.import_file(&f.source("a.vpk", &[("models/a.vmdl_c", 1)]), "A")
+            .expect("a");
+        let same = [("local-1-1-0".to_owned(), note(CameraState::Current))];
+        assert_eq!(s.record_camera(&same).expect("recorded"), 1);
+
+        let manifest = f.data().join("manifest.json");
+        std::fs::remove_file(&manifest).expect("removed");
+        // The same answer again, a file that left the library, and nothing at all: no reason to write.
+        assert_eq!(s.record_camera(&same).expect("nothing to do"), 0);
+        let gone = [("local-9-1-0".to_owned(), note(CameraState::Old))];
+        assert_eq!(s.record_camera(&gone).expect("nothing to do"), 0);
+        assert_eq!(s.record_camera(&[]).expect("nothing to do"), 0);
+        assert!(!manifest.exists(), "the manifest was not written");
     }
 
     #[test]
