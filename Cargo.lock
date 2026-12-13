@@ -593,6 +593,7 @@ name = "deadloader-core"
 version = "0.2.1"
 dependencies = [
  "deadloader-archive",
+ "deadloader-source2",
  "md-5",
  "serde",
  "serde_json",
@@ -645,6 +646,10 @@ dependencies = [
  "windows-registry",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "deadloader-source2"
+version = "0.2.1"
 
 [[package]]
 name = "defmt"

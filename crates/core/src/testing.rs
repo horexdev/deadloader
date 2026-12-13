@@ -3,6 +3,38 @@
 use std::path::{Path, PathBuf};
 
 /// A minimal VPK v2 directory with the given files (path, CRC32) and no data.
+/// A single-file VPK that really holds `files`, with correct checksums.
+pub fn vpk_with(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut tree = Vec::new();
+    let mut data = Vec::new();
+    for (path, bytes) in files {
+        let (dir, rest) = path.rsplit_once('/').unwrap_or((" ", path));
+        let (name, ext) = rest.rsplit_once('.').unwrap_or((rest, " "));
+        for part in [ext, dir, name] {
+            tree.extend_from_slice(part.as_bytes());
+            tree.push(0);
+        }
+        tree.extend_from_slice(&crate::vpk::crc32(bytes).to_le_bytes());
+        tree.extend_from_slice(&0u16.to_le_bytes());
+        tree.extend_from_slice(&0x7FFFu16.to_le_bytes());
+        tree.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        tree.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+        tree.extend_from_slice(&0xFFFFu16.to_le_bytes());
+        tree.extend_from_slice(&[0, 0]); // end of this extension's names and directories
+        data.extend_from_slice(bytes);
+    }
+    tree.push(0); // end of extensions
+    let mut out = Vec::new();
+    out.extend_from_slice(&crate::vpk::SIGNATURE.to_le_bytes());
+    out.extend_from_slice(&2u32.to_le_bytes());
+    out.extend_from_slice(&(tree.len() as u32).to_le_bytes());
+    out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    out.extend_from_slice(&[0u8; 12]);
+    out.extend_from_slice(&tree);
+    out.extend_from_slice(&data);
+    out
+}
+
 pub fn vpk(files: &[(&str, u32)]) -> Vec<u8> {
     let mut tree = Vec::new();
     for (path, crc) in files {
