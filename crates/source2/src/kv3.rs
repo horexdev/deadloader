@@ -51,6 +51,8 @@ enum Value {
     Int(i64),
     Uint(u64),
     Float(f64),
+    /// A 32-bit float, with where it is stored.
+    F32(f32, Slot),
     /// An index into the string table; anything outside it reads as the empty string.
     Str(i32),
     /// Binary data, which this reader skips.
@@ -149,10 +151,19 @@ impl<'a> Node<'a> {
         }
     }
 
+    /// Where this value is stored, when it is a 32-bit float.
+    pub fn f32_slot(self) -> Option<Slot> {
+        match self.value {
+            Value::F32(_, slot) => Some(*slot),
+            _ => None,
+        }
+    }
+
     /// Any number as a float.
     pub fn as_f64(self) -> Option<f64> {
         match self.value {
             Value::Float(v) => Some(*v),
+            Value::F32(v, _) => Some(f64::from(*v)),
             Value::Int(v) => Some(*v as f64),
             Value::Uint(v) => Some(*v as f64),
             _ => None,
@@ -160,12 +171,87 @@ impl<'a> Node<'a> {
     }
 }
 
+/// Where a 32-bit float is stored in a block's decoded buffers, so it can be rewritten in place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Slot {
+    buffer: u8,
+    offset: u32,
+}
+
+/// A decoded block together with its buffers, for changing numbers without re-encoding anything else.
+#[derive(Debug, Clone)]
+pub struct Unpacked {
+    document: Document,
+    v5: bool,
+    blobs: usize,
+    /// The block's header as read.
+    head: Vec<u8>,
+    buffers: [Vec<u8>; 2],
+    /// Whatever follows the buffers in the block.
+    tail: Vec<u8>,
+}
+
+impl Unpacked {
+    pub fn document(&self) -> &Document {
+        &self.document
+    }
+
+    /// Overwrites the float at `slot` (taken from this block's [`Node::f32_slot`]).
+    pub fn set_f32(&mut self, slot: Slot, value: f32) -> Result<(), Error> {
+        let outside = Error::Corrupt("a value outside the block");
+        let start = slot.offset as usize;
+        let target = self
+            .buffers
+            .get_mut(usize::from(slot.buffer))
+            .and_then(|buffer| buffer.get_mut(start..start.checked_add(4)?))
+            .ok_or(outside)?;
+        target.copy_from_slice(&value.to_le_bytes());
+        Ok(())
+    }
+
+    /// The block again, with the changed numbers, stored uncompressed. Everything but the numbers and the
+    /// compression is byte for byte what was read. Only the current layout without binary blobs can be written.
+    pub fn into_block(self) -> Result<Vec<u8>, Error> {
+        if !self.v5 {
+            return Err(Error::Unsupported("rewriting the older KeyValues3 layout"));
+        }
+        if self.blobs != 0 {
+            return Err(Error::Unsupported("rewriting a block with binary blobs"));
+        }
+        let [first, second] = &self.buffers;
+        let size = |len: usize| u32::try_from(len).map_err(|_| Error::TooLarge("decoded size"));
+        let mut out = self.head;
+        let mut put = |pos: usize, bytes: &[u8]| {
+            out.get_mut(pos..pos + bytes.len())
+                .map(|field| field.copy_from_slice(bytes))
+                .ok_or(Error::Corrupt("header"))
+        };
+        // Uncompressed: the method, no compression frame, and stored sizes equal to the decoded ones.
+        put(20, &METHOD_RAW.to_le_bytes())?;
+        put(26, &0u16.to_le_bytes())?;
+        put(52, &size(first.len() + second.len())?.to_le_bytes())?;
+        put(76, &size(first.len())?.to_le_bytes())?;
+        put(84, &size(second.len())?.to_le_bytes())?;
+        out.extend_from_slice(first);
+        out.extend_from_slice(second);
+        out.extend_from_slice(&self.tail);
+        Ok(out)
+    }
+}
+
+/// Decodes one block and keeps its buffers.
+
 /// Decodes one block with the default [`Limits`].
 pub fn decode(block: &[u8]) -> Result<Document, Error> {
     decode_with(block, Limits::default())
 }
 
 pub fn decode_with(block: &[u8], limits: Limits) -> Result<Document, Error> {
+    unpack(block, limits).map(|unpacked| unpacked.document)
+}
+
+/// Decodes one block and keeps its buffers.
+pub fn unpack(block: &[u8], limits: Limits) -> Result<Unpacked, Error> {
     let magic = u32_at(block, 0).ok_or(Error::NotKv3)?;
     let v5 = match magic {
         MAGIC_V5 => true,
@@ -184,59 +270,74 @@ pub fn decode_with(block: &[u8], limits: Limits) -> Result<Document, Error> {
     }
     let body = block.get(header.len..).ok_or(Error::Corrupt("header"))?;
     let (buffer1, buffer2) = header.unpack(body)?;
+    let tail = header
+        .stored_len()
+        .and_then(|len| body.get(len..))
+        .unwrap_or_default()
+        .to_vec();
 
-    let mut reader = if v5 {
-        let mut aux = Lanes::split(&buffer1, 0, header.aux_counts, false)?.0;
-        let count = aux.b4.i32()?;
-        let strings = read_strings(aux.b1.data, count)?;
-        aux.b1.pos = strings.1;
+    let document = {
+        let mut reader = if v5 {
+            let mut aux = Lanes::split(&buffer1, 0, header.aux_counts, false)?.0;
+            let count = aux.b4.i32()?;
+            let strings = read_strings(aux.b1.data, count)?;
+            aux.b1.pos = strings.1;
 
-        let lengths = header
-            .objects
-            .checked_mul(4)
-            .and_then(|len| buffer2.get(..len))
-            .ok_or(Error::Corrupt("object table"))?;
-        let (main, end) = Lanes::split(&buffer2, lengths.len(), header.main_counts, false)?;
-        let types = end
-            .checked_add(header.types)
-            .and_then(|stop| buffer2.get(end..stop))
-            .ok_or(Error::Corrupt("type stream"))?;
-        Reader {
-            main,
-            aux: Some(aux),
-            object_lengths: Some(Lane::new(lengths)),
-            types: Lane::new(types),
-            strings: strings.0,
-            budget: limits.values,
-            max_depth: limits.depth,
-        }
-    } else {
-        let (mut main, end) = Lanes::split(&buffer1, 0, header.main_counts, true)?;
-        let count = main.b4.i32()?;
-        let rest = buffer1.get(end..).ok_or(Error::Corrupt("string table"))?;
-        let strings = read_strings(rest, count)?;
-        // Before version 5 the header counts the string table and the type stream together.
-        let types = header
-            .types
-            .checked_sub(strings.1)
-            .and_then(|len| rest.get(strings.1..strings.1.checked_add(len)?))
-            .ok_or(Error::Corrupt("type stream"))?;
-        Reader {
-            main,
-            aux: None,
-            object_lengths: None,
-            types: Lane::new(types),
-            strings: strings.0,
-            budget: limits.values,
-            max_depth: limits.depth,
+            let lengths = header
+                .objects
+                .checked_mul(4)
+                .and_then(|len| buffer2.get(..len))
+                .ok_or(Error::Corrupt("object table"))?;
+            let (main, end) = Lanes::split(&buffer2, lengths.len(), header.main_counts, false)?;
+            let types = end
+                .checked_add(header.types)
+                .and_then(|stop| buffer2.get(end..stop))
+                .ok_or(Error::Corrupt("type stream"))?;
+            Reader {
+                main,
+                aux: Some(aux),
+                object_lengths: Some(Lane::new(lengths)),
+                types: Lane::new(types),
+                strings: strings.0,
+                budget: limits.values,
+                max_depth: limits.depth,
+            }
+        } else {
+            let (mut main, end) = Lanes::split(&buffer1, 0, header.main_counts, true)?;
+            let count = main.b4.i32()?;
+            let rest = buffer1.get(end..).ok_or(Error::Corrupt("string table"))?;
+            let strings = read_strings(rest, count)?;
+            // Before version 5 the header counts the string table and the type stream together.
+            let types = header
+                .types
+                .checked_sub(strings.1)
+                .and_then(|len| rest.get(strings.1..strings.1.checked_add(len)?))
+                .ok_or(Error::Corrupt("type stream"))?;
+            Reader {
+                main,
+                aux: None,
+                object_lengths: None,
+                types: Lane::new(types),
+                strings: strings.0,
+                budget: limits.values,
+                max_depth: limits.depth,
+            }
+        };
+
+        let kind = reader.kind()?;
+        let root = reader.value(kind, false, 0)?;
+        Document {
+            strings: reader.strings,
+            root,
         }
     };
-
-    let kind = reader.kind()?;
-    let root = reader.value(kind, false, 0)?;
-    Ok(Document {
-        strings: reader.strings,
-        root,
+    Ok(Unpacked {
+        document,
+        v5,
+        blobs: header.blobs,
+        head: block[..header.len].to_vec(),
+        buffers: [buffer1, buffer2],
+        tail,
     })
 }
 
@@ -263,6 +364,8 @@ struct Header {
     aux_counts: Counts,
     types: usize,
     objects: usize,
+    /// Binary blobs whose data follows the buffers.
+    blobs: usize,
 }
 
 impl Header {
@@ -298,6 +401,7 @@ impl Header {
                 aux_counts: Counts::default(),
                 types,
                 objects: 0,
+                blobs: field(56)?,
             });
         }
         Ok(Self {
@@ -316,7 +420,17 @@ impl Header {
             aux_counts: first,
             types,
             objects: field(108)?,
+            blobs: field(56)?,
         })
+    }
+
+    /// How many bytes of the block the buffers take, when the header says so (it does not before version 5).
+    fn stored_len(&self) -> Option<usize> {
+        match (self.method, self.stored1) {
+            (METHOD_RAW, _) => self.size1.checked_add(self.size2),
+            (_, Some(stored1)) => stored1.checked_add(self.stored2),
+            (_, None) => None,
+        }
     }
 
     /// The decoded buffers. The second is empty before version 5.
@@ -350,11 +464,17 @@ impl Header {
 struct Lane<'a> {
     data: &'a [u8],
     pos: usize,
+    /// Where `data` starts in its buffer.
+    base: usize,
 }
 
 impl<'a> Lane<'a> {
     fn new(data: &'a [u8]) -> Self {
-        Self { data, pos: 0 }
+        Self {
+            data,
+            pos: 0,
+            base: 0,
+        }
     }
 
     fn take<const N: usize>(&mut self) -> Result<[u8; N], Error> {
@@ -399,9 +519,13 @@ impl<'a> Lanes<'a> {
                 pos = pos.checked_next_multiple_of(width)?;
             }
             let end = pos.checked_add(count.checked_mul(width)?)?;
-            let data = buffer.get(pos..end)?;
+            let lane = Lane {
+                data: buffer.get(pos..end)?,
+                pos: 0,
+                base: pos,
+            };
             pos = end;
-            Some(Lane::new(data))
+            Some(lane)
         };
         let lanes = (|| {
             Some(Self {
@@ -477,6 +601,8 @@ impl Reader<'_> {
     /// sizes of arrays and objects always come from the main ones.
     fn value(&mut self, kind: u8, in_aux: bool, depth: usize) -> Result<Value, Error> {
         self.spend(1)?;
+        // Version 5 keeps the auxiliary lanes in its first buffer and the main ones in its second.
+        let buffer = u8::from(self.aux.is_some() && !in_aux);
         let lanes = match (&mut self.aux, in_aux) {
             (Some(aux), true) => aux,
             _ => &mut self.main,
@@ -536,7 +662,12 @@ impl Reader<'_> {
             16 => Value::Int(1),
             17 => Value::Float(0.0),
             18 => Value::Float(1.0),
-            19 => Value::Float(f64::from(f32::from_le_bytes(lanes.b4.take()?))),
+            19 => {
+                let offset = u32::try_from(lanes.b4.base + lanes.b4.pos)
+                    .map_err(|_| Error::TooLarge("decoded size"))?;
+                let value = f32::from_le_bytes(lanes.b4.take()?);
+                Value::F32(value, Slot { buffer, offset })
+            }
             20 => Value::Int(i64::from(i16::from_le_bytes(lanes.b2.take()?))),
             21 => Value::Uint(u64::from(u16::from_le_bytes(lanes.b2.take()?))),
             22 => Value::Int(i64::from(i8::from_le_bytes(lanes.b1.take()?))),
@@ -802,6 +933,104 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_32_bit_float_is_rewritten_in_place_and_nothing_else_changes() {
+        for packing in [Packing::Raw, Packing::Lz4] {
+            let block = testing::kv3(&sample(), Version::V5, packing);
+            let mut unpacked = unpack(&block, Limits::default()).expect("a valid block");
+            let root = unpacked.document().root();
+            let plain = root
+                .get("f32")
+                .and_then(Node::f32_slot)
+                .expect("a stored float");
+            let second = root
+                .get("aux")
+                .and_then(|a| a.items().nth(1))
+                .and_then(Node::f32_slot);
+            unpacked.set_f32(plain, 3.5).expect("set");
+            unpacked
+                .set_f32(second.expect("a stored float"), -7.25)
+                .expect("set");
+            let out = unpacked.into_block().expect("written");
+
+            let before = decode(&block).expect("a valid block");
+            let after = decode(&out).expect("still a valid block");
+            assert_eq!(after.root().get("f32").and_then(Node::as_f64), Some(3.5));
+            assert_eq!(
+                floats(after.root().get("aux").expect("the member")),
+                [0.25, -7.25, 0.75]
+            );
+            for name in ["text", "u64", "i8", "after", "flagged", "f64"] {
+                let (was, is) = (before.root().get(name), after.root().get(name));
+                assert_eq!(was.map(|n| n.value), is.map(|n| n.value), "{name}");
+            }
+            assert_eq!(
+                floats(after.root().get("short").expect("the member")),
+                [1.5, 2.5]
+            );
+            assert_eq!(out[20], 0, "stored uncompressed");
+
+            // Writing an unchanged block that is already uncompressed gives the same bytes.
+            let again = unpack(&out, Limits::default())
+                .expect("a valid block")
+                .into_block();
+            assert_eq!(again.as_deref(), Ok(out.as_slice()));
+        }
+    }
+
+    #[test]
+    fn only_32_bit_floats_have_a_slot() {
+        let unpacked = unpack(
+            &testing::kv3(&sample(), Version::V5, Packing::Raw),
+            Limits::default(),
+        );
+        let unpacked = unpacked.expect("a valid block");
+        let root = unpacked.document().root();
+        for name in ["f64", "double_one", "i32", "text", "inner"] {
+            assert_eq!(root.get(name).and_then(Node::f32_slot), None, "{name}");
+        }
+        let doubles = root.get("short").and_then(Node::first);
+        assert_eq!(doubles.and_then(Node::f32_slot), None);
+    }
+
+    #[test]
+    fn a_slot_that_is_not_in_the_block_is_refused() {
+        let small = testing::kv3(&Tv::F32(1.0), Version::V5, Packing::Raw);
+        let big = testing::kv3(&sample(), Version::V5, Packing::Raw);
+        let far = unpack(&big, Limits::default()).expect("a valid block");
+        let far = far
+            .document()
+            .root()
+            .get("aux")
+            .and_then(|a| a.items().nth(2));
+        let far = far.and_then(Node::f32_slot).expect("a stored float");
+        let mut unpacked = unpack(&small, Limits::default()).expect("a valid block");
+        assert_eq!(
+            unpacked.set_f32(far, 2.0),
+            Err(Error::Corrupt("a value outside the block"))
+        );
+    }
+
+    #[test]
+    fn what_cannot_be_written_back_is_refused_by_name() {
+        let older = testing::kv3(&sample(), Version::V4, Packing::Raw);
+        let older = unpack(&older, Limits::default()).expect("a valid block");
+        assert_eq!(
+            older.into_block(),
+            Err(Error::Unsupported("rewriting the older KeyValues3 layout"))
+        );
+
+        // A block that says it carries binary blobs: their data follows the buffers in a form this code does not
+        // rewrite.
+        let mut with_blobs = testing::kv3(&sample(), Version::V5, Packing::Raw);
+        with_blobs[56] = 1;
+        let with_blobs = unpack(&with_blobs, Limits::default()).expect("a valid block");
+        assert_eq!(
+            with_blobs.into_block(),
+            Err(Error::Unsupported("rewriting a block with binary blobs"))
+        );
     }
 
     fn nested(levels: usize) -> Tv {

@@ -5,7 +5,7 @@
 //! third-person camera ends up inside the hero. The two pivots are enough to tell: every hero body has them, and
 //! nothing else does.
 
-use crate::kv3::{self, Limits, Node};
+use crate::kv3::{self, Limits, Node, Slot};
 use crate::{Error, resource};
 
 const MESH_BLOCK: [u8; 4] = *b"MDAT";
@@ -63,6 +63,224 @@ pub fn camera_frame_with(model: &[u8], limits: Limits) -> Result<CameraFrame, Er
         (0, _, 0) => CameraFrame::Current,
         _ => CameraFrame::Unclear,
     })
+}
+
+/// One attachment of a mesh: a named point with up to three bones it hangs on.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Attachment {
+    pub name: String,
+    /// The influences in use, in the model's order.
+    pub influences: Vec<Influence>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Influence {
+    pub bone: String,
+    /// x, y, z, w.
+    pub rotation: [f64; 4],
+    pub offset: [f64; 3],
+}
+
+/// The attachments of every mesh of a model, mesh by mesh. Attachments whose data does not have the usual shape
+/// are left out.
+pub fn attachments(model: &[u8]) -> Result<Vec<Vec<Attachment>>, Error> {
+    let mut meshes = Vec::new();
+    for block in resource::blocks(model)? {
+        if block.kind != MESH_BLOCK {
+            continue;
+        }
+        let mesh = kv3::decode(block.data)?;
+        let list = mesh.root().get("m_attachments");
+        meshes.push(
+            list.into_iter()
+                .flat_map(Node::items)
+                .filter_map(|attachment| {
+                    let influences = influences(attachment)?
+                        .into_iter()
+                        .map(|i| {
+                            Some(Influence {
+                                bone: i.bone.to_owned(),
+                                rotation: numbers(i.rotation)?,
+                                offset: numbers(i.offset)?,
+                            })
+                        })
+                        .collect::<Option<Vec<_>>>()?;
+                    Some(Attachment {
+                        name: attachment.get("key")?.as_str()?.to_owned(),
+                        influences,
+                    })
+                })
+                .collect(),
+        );
+    }
+    Ok(meshes)
+}
+
+/// One influence of an attachment as it sits in the mesh data.
+struct RawInfluence<'a> {
+    bone: &'a str,
+    rotation: Node<'a>,
+    offset: Node<'a>,
+}
+
+/// The influences an attachment uses (`m_nInfluences` of them; all that are there when the count is missing).
+fn influences(attachment: Node<'_>) -> Option<Vec<RawInfluence<'_>>> {
+    let value = attachment.get("value")?;
+    let names = value.get("m_influenceNames")?;
+    let rotations = value.get("m_vInfluenceRotations")?;
+    let offsets = value.get("m_vInfluenceOffsets")?;
+    let used = value
+        .get("m_nInfluences")
+        .and_then(Node::as_u64)
+        .map_or(usize::MAX, |n| usize::try_from(n).unwrap_or(usize::MAX));
+    names
+        .items()
+        .zip(rotations.items())
+        .zip(offsets.items())
+        .take(used)
+        .map(|((name, rotation), offset)| {
+            Some(RawInfluence {
+                bone: name.as_str()?,
+                rotation,
+                offset,
+            })
+        })
+        .collect()
+}
+
+fn numbers<const N: usize>(vector: Node<'_>) -> Option<[f64; N]> {
+    let mut out = [0.0; N];
+    let mut parts = vector.items();
+    for slot in &mut out {
+        *slot = parts.next()?.as_f64()?;
+    }
+    parts.next().is_none().then_some(out)
+}
+
+/// Why a model was not converted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConvertError {
+    /// Only a model whose pivots are all in the old frame is converted; this is what its pivots say instead.
+    NotOld(CameraFrame),
+    /// The model could not be read.
+    Read(Error),
+    /// The model was read, but its attachments are stored in a way this code does not rewrite.
+    Layout(&'static str),
+}
+
+impl std::fmt::Display for ConvertError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotOld(frame) => {
+                write!(f, "the camera points are not in the old frame ({frame:?})")
+            }
+            Self::Read(error) => write!(f, "{error}"),
+            Self::Layout(what) => write!(f, "not supported: {what}"),
+        }
+    }
+}
+
+impl std::error::Error for ConvertError {}
+
+/// A model after [`convert_to_current`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Converted {
+    pub model: Vec<u8>,
+    /// Meshes that were rewritten.
+    pub meshes: usize,
+    /// Names of the attachments that were converted, each once, in the model's order.
+    pub attachments: Vec<String>,
+}
+
+/// Re-expresses every attachment on `root_motion` of an old-camera model in the frame the game uses since
+/// 2026-10-16. The author's own values are converted, not replaced: a camera the author moved stays moved.
+/// Nothing else in the model changes, except that the rewritten mesh data is stored uncompressed.
+pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
+    match camera_frame(model).map_err(ConvertError::Read)? {
+        CameraFrame::Old => {}
+        other => return Err(ConvertError::NotOld(other)),
+    }
+    let not_floats = ConvertError::Layout("attachment values are not stored as 32-bit floats");
+    let blocks = resource::blocks(model).map_err(ConvertError::Read)?;
+    let mut rewritten: Vec<(usize, Vec<u8>)> = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for (index, block) in blocks.iter().enumerate() {
+        if block.kind != MESH_BLOCK {
+            continue;
+        }
+        let mut mesh = kv3::unpack(block.data, Limits::default()).map_err(ConvertError::Read)?;
+        let mut edits: Vec<(Slot, f32)> = Vec::new();
+        let list = mesh.document().root().get("m_attachments");
+        for attachment in list.into_iter().flat_map(Node::items) {
+            let Some(found) = influences(attachment) else {
+                continue;
+            };
+            let mut converted = false;
+            for influence in found.iter().filter(|i| i.bone == ROOT_BONE) {
+                let rotation = stored::<4>(influence.rotation).ok_or(not_floats)?;
+                let offset = stored::<3>(influence.offset).ok_or(not_floats)?;
+                let [x, y, z, w] = rotation.map(|(_, value)| f64::from(value));
+                // The old frame is the current one turned by (0.5, 0.5, 0.5, 0.5), a third of a turn about the
+                // diagonal: the rotation is multiplied by it from the left …
+                let turned = [
+                    0.5 * (x + w + z - y),
+                    0.5 * (y - z + w + x),
+                    0.5 * (z + y - x + w),
+                    0.5 * (w - x - y - z),
+                ];
+                for ((slot, _), value) in rotation.iter().zip(turned) {
+                    edits.push((*slot, value as f32));
+                }
+                // … and the offset is turned by it, which only renames the axes: (x, y, z) becomes (z, x, y).
+                let [(sx, vx), (sy, vy), (sz, vz)] = offset;
+                edits.extend([(sx, vz), (sy, vx), (sz, vy)]);
+                converted = true;
+            }
+            if converted
+                && let Some(name) = attachment.get("key").and_then(Node::as_str)
+                && !names.iter().any(|known| known == name)
+            {
+                names.push(name.to_owned());
+            }
+        }
+        if edits.is_empty() {
+            continue;
+        }
+        for (slot, value) in edits {
+            mesh.set_f32(slot, value).map_err(ConvertError::Read)?;
+        }
+        rewritten.push((index, mesh.into_block().map_err(ConvertError::Read)?));
+    }
+    let replacements: Vec<(usize, &[u8])> = rewritten
+        .iter()
+        .map(|(index, data)| (*index, data.as_slice()))
+        .collect();
+    let converted = resource::replace_blocks(model, &replacements).map_err(ConvertError::Read)?;
+    // The proof that the conversion did what it is for: the same check that called the model old.
+    if camera_frame(&converted) != Ok(CameraFrame::Current) {
+        return Err(ConvertError::Layout(
+            "the converted pivots are not in the current frame",
+        ));
+    }
+    Ok(Converted {
+        model: converted,
+        meshes: rewritten.len(),
+        attachments: names,
+    })
+}
+
+/// The values of a vector with where each is stored, when all `N` of them are 32-bit floats.
+fn stored<const N: usize>(vector: Node<'_>) -> Option<[(Slot, f32); N]> {
+    let mut parts = vector.items();
+    let mut out = Vec::with_capacity(N);
+    for _ in 0..N {
+        let part = parts.next()?;
+        out.push((part.f32_slot()?, part.as_f64()? as f32));
+    }
+    if parts.next().is_some() {
+        return None;
+    }
+    out.try_into().ok()
 }
 
 /// The rotation of an attachment's first influence, when the attachment is a camera pivot on `root_motion`.
@@ -136,6 +354,209 @@ mod tests {
             aw * bz + ax * by - ay * bx + az * bw,
             aw * bw - ax * bx - ay * by - az * bz,
         ]
+    }
+
+    fn close(a: &[f64], b: &[f64]) -> bool {
+        a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-5)
+    }
+
+    fn named<'a>(mesh: &'a [Attachment], name: &str) -> &'a Attachment {
+        mesh.iter()
+            .find(|a| a.name == name)
+            .expect("the attachment")
+    }
+
+    fn convert(model: &[u8]) -> Converted {
+        convert_to_current(model).expect("converted")
+    }
+
+    #[test]
+    fn an_old_model_is_converted_to_the_current_frame_in_every_mesh() {
+        let model = testing::model(&[&pivots(OLD_ROTATION), &pivots(OLD_ROTATION)]);
+        let converted = convert(&model);
+        assert_eq!(converted.meshes, 2);
+        assert_eq!(converted.attachments, ["standing_pivot", "crouching_pivot"]);
+        assert_eq!(camera_frame(&converted.model), Ok(CameraFrame::Current));
+
+        let meshes = attachments(&converted.model).expect("readable");
+        assert_eq!(meshes.len(), 2);
+        for mesh in &meshes {
+            for name in PIVOTS {
+                let pivot = &named(mesh, name).influences[0];
+                assert_eq!(
+                    pivot.rotation,
+                    [0.0, 0.0, 0.0, 1.0],
+                    "exactly the game's value"
+                );
+                assert_eq!(
+                    pivot.offset,
+                    [0.0, 0.0, 94.0],
+                    "the height moves to the third axis"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_authors_own_camera_is_converted_not_replaced() {
+        let mut tilted = pivots(old_with_yaw(10.0));
+        tilted[0].offset = [3.0, 101.5, -2.0];
+        let converted = convert(&testing::model(&[&tilted]));
+        let meshes = attachments(&converted.model).expect("readable");
+        let standing = &named(&meshes[0], "standing_pivot").influences[0];
+        let want: Vec<f64> = yaw(10.0).iter().map(|x| f64::from(*x)).collect();
+        assert!(close(&standing.rotation, &want), "{:?}", standing.rotation);
+        assert_eq!(standing.offset, [-2.0, 3.0, 101.5]);
+    }
+
+    #[test]
+    fn every_point_on_root_motion_is_converted_and_points_on_other_bones_are_left_alone() {
+        let mut aim = point("aim", "root_motion", [0.0, -0.7071068, 0.0, 0.7071068]);
+        aim.offset = [0.5, 58.0, -0.25];
+        let hand = point("weapon_hand", "hand_R", OLD_ROTATION);
+        let mut points = pivots(OLD_ROTATION).to_vec();
+        points.extend([aim, hand]);
+        let model = testing::model(&[&points]);
+        let before = attachments(&model).expect("readable");
+        let converted = convert(&model);
+        let after = attachments(&converted.model).expect("readable");
+
+        assert_eq!(
+            converted.attachments,
+            ["standing_pivot", "crouching_pivot", "aim"]
+        );
+        assert_eq!(
+            named(&after[0], "weapon_hand"),
+            named(&before[0], "weapon_hand")
+        );
+        let aim = &named(&after[0], "aim").influences[0];
+        assert_eq!(aim.offset, [-0.25, 0.5, 58.0]);
+        // (0.5, 0.5, 0.5, 0.5) times the old value.
+        assert!(
+            close(&aim.rotation, &[0.7071068, 0.0, 0.0, 0.7071068]),
+            "{:?}",
+            aim.rotation
+        );
+    }
+
+    #[test]
+    fn each_influence_on_root_motion_is_converted_and_only_those() {
+        let mut both = point("zipline", "root_motion", OLD_ROTATION);
+        both.second = Some(("root_motion", OLD_ROTATION, [1.0, 2.0, 3.0]));
+        let mut mixed = point("lean", "root_motion", OLD_ROTATION);
+        mixed.second = Some(("spine_2", OLD_ROTATION, [1.0, 2.0, 3.0]));
+        let mut points = pivots(OLD_ROTATION).to_vec();
+        points.extend([both, mixed]);
+        let converted = convert(&testing::model(&[&points]));
+        let after = attachments(&converted.model).expect("readable");
+
+        let both = named(&after[0], "zipline");
+        assert_eq!(both.influences.len(), 2);
+        assert_eq!(both.influences[1].rotation, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(both.influences[1].offset, [3.0, 1.0, 2.0]);
+        let mixed = named(&after[0], "lean");
+        assert_eq!(mixed.influences[0].rotation, [0.0, 0.0, 0.0, 1.0]);
+        assert_eq!(mixed.influences[1].bone, "spine_2");
+        assert_eq!(mixed.influences[1].rotation, [-0.5, -0.5, -0.5, 0.5]);
+        assert_eq!(mixed.influences[1].offset, [1.0, 2.0, 3.0]);
+    }
+
+    #[test]
+    fn nothing_but_the_mesh_blocks_changes() {
+        let model = testing::model(&[&pivots(OLD_ROTATION)]);
+        let converted = convert(&model);
+        let before = resource::blocks(&model).expect("a valid resource");
+        let after = resource::blocks(&converted.model).expect("a valid resource");
+        assert_eq!(before.len(), after.len());
+        for (was, is) in before.iter().zip(&after) {
+            assert_eq!(was.kind, is.kind);
+            if was.kind != MESH_BLOCK {
+                assert_eq!(was.data, is.data);
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_model_with_the_old_camera_is_converted() {
+        for (points, frame) in [
+            (pivots(CURRENT_ROTATION).to_vec(), CameraFrame::Current),
+            (pivots(yaw(60.0)).to_vec(), CameraFrame::Unclear),
+            (
+                vec![point("aim", "root_motion", OLD_ROTATION)],
+                CameraFrame::NoPivots,
+            ),
+            (
+                vec![
+                    point("standing_pivot", "root_motion", OLD_ROTATION),
+                    point("crouching_pivot", "root_motion", CURRENT_ROTATION),
+                ],
+                CameraFrame::Unclear,
+            ),
+        ] {
+            let model = testing::model(&[&points]);
+            assert_eq!(convert_to_current(&model), Err(ConvertError::NotOld(frame)));
+        }
+        // A converted model is current: converting it again is refused, so nothing is ever converted twice.
+        let once = convert(&testing::model(&[&pivots(OLD_ROTATION)]));
+        assert_eq!(
+            convert_to_current(&once.model),
+            Err(ConvertError::NotOld(CameraFrame::Current))
+        );
+    }
+
+    #[test]
+    fn a_model_that_cannot_be_read_or_rewritten_is_refused_with_the_reason() {
+        assert_eq!(
+            convert_to_current(b"not a model"),
+            Err(ConvertError::Read(Error::NotAResource))
+        );
+
+        // The older layout of the mesh data is read but not rewritten.
+        let old_layout = testing::kv3(
+            &testing::mesh(&pivots(OLD_ROTATION)),
+            Version::V4,
+            Packing::Raw,
+        );
+        let file = testing::resource(&[(*b"MDAT", &old_layout)]);
+        assert_eq!(
+            convert_to_current(&file),
+            Err(ConvertError::Read(Error::Unsupported(
+                "rewriting the older KeyValues3 layout"
+            )))
+        );
+
+        // Values stored as 64-bit numbers: the game's tools never write them so, and this code does not guess.
+        let wide = |v: &[f64]| Tv::TypedShort(v.iter().map(|x| Tv::F64(*x)).collect());
+        let mesh = Tv::Object(vec![(
+            "m_attachments",
+            Tv::Array(vec![Tv::Object(vec![
+                ("key", Tv::Str("standing_pivot")),
+                (
+                    "value",
+                    Tv::Object(vec![
+                        ("m_influenceNames", Tv::Array(vec![Tv::Str("root_motion")])),
+                        (
+                            "m_vInfluenceRotations",
+                            Tv::Array(vec![wide(&[-0.5, -0.5, -0.5, 0.5])]),
+                        ),
+                        (
+                            "m_vInfluenceOffsets",
+                            Tv::Array(vec![wide(&[0.0, 94.0, 0.0])]),
+                        ),
+                        ("m_nInfluences", Tv::U8(1)),
+                    ]),
+                ),
+            ])]),
+        )]);
+        let block = testing::kv3(&mesh, Version::V5, Packing::Lz4);
+        let file = testing::resource(&[(*b"MDAT", &block)]);
+        assert_eq!(camera_frame(&file), Ok(CameraFrame::Old));
+        assert_eq!(
+            convert_to_current(&file),
+            Err(ConvertError::Layout(
+                "attachment values are not stored as 32-bit floats"
+            ))
+        );
     }
 
     #[test]
