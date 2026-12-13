@@ -258,6 +258,15 @@ e24 = The file is no longer on GameBanana.
 e25 = GameBanana refused the request.
     .why = The server answered with code { $status }. This is usually temporary.
     .todo = Try again later. If it keeps happening, report it on deadloader’s GitHub page.
+e26 = The camera of this skin could not be repaired.
+    .why =
+        { $reason ->
+            [unsupported] Its hero model is stored in a way deadloader does not rewrite, so nothing was changed.
+            [nothing] deadloader found no hero model with the old camera in the file.
+            [unreadable] The file in the library could not be read.
+           *[not_repaired] The corrected copy still had the old camera, so deadloader discarded it.
+        }
+    .todo = Update the mod if its author has a newer version, or leave it off. The original file was not changed.
 internal = Something went wrong inside deadloader.
     .why = This is a bug in deadloader. You did nothing wrong.
     .todo = Try again. If it keeps happening, report it and include the log entry from Details.

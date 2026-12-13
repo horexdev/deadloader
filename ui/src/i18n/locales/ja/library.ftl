@@ -173,3 +173,18 @@ library-d6-confirm = MODを削除
 library-d6-confirm-files = ファイルを削除
 library-deleted = { $name }を削除しました
 library-deleted-files = { $name }のファイルを{ $count }個削除しました
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = 旧カメラ
+library-camera = カメラ
+library-camera-old-title = 旧カメラ
+library-camera-old-text = このスキンは 2026 年 10 月 16 日のゲームアップデートより前に作られました。使用するとカメラがヒーローの内側に入り、追従しなくなります。
+library-camera-old-hint = deadloader は修正済みのコピーを作成できます。ディスクをさらに { $size } 使用します。元のファイルは残り、いつでも戻せます。
+library-camera-repair = カメラを修復
+library-camera-repaired-title = カメラを修復しました
+library-camera-repaired-text = deadloader はこのスキンの修正済みコピーを作成し、それを使用しています。元のファイルは以前のバージョンとして残っています。
+library-camera-use-original = 元のファイルを使う
+library-toast-camera-repaired = { $name } のカメラを修復しました。
+library-toast-camera-waits = 修復したファイルは Deadlock を終了するとゲームに反映されます。
+library-toast-camera-original = { $name } は再び元のファイルを使用します。

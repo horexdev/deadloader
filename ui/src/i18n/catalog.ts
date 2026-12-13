@@ -32,6 +32,7 @@ export const ERROR_IDS = [
   'E23',
   'E24',
   'E25',
+  'E26',
   'Internal',
 ] as const;
 
@@ -223,6 +224,7 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   },
   e24: {},
   e25: { args: { status: text } },
+  e26: { args: { model: text }, selectors: { reason: reason('unsupported', 'nothing', 'unreadable', 'not_repaired') } },
   internal: {},
 
   // Buttons the code names through these keys.

@@ -226,6 +226,15 @@ e24 = 该文件已不在 GameBanana 上。
 e25 = GameBanana 拒绝了请求。
     .why = 服务器返回了代码 { $status }。这通常是暂时的。
     .todo = 请稍后重试。如果问题持续出现，请在 deadloader 的 GitHub 页面上报告。
+e26 = 无法修复此皮肤的镜头。
+    .why =
+        { $reason ->
+            [unsupported] 其英雄模型的存储方式 deadloader 无法改写，因此未作任何更改。
+            [nothing] deadloader 在文件中没有找到带旧镜头的英雄模型。
+            [unreadable] 无法读取库中的文件。
+           *[not_repaired] 修正后的副本仍是旧镜头，因此 deadloader 已将其丢弃。
+        }
+    .todo = 如果作者提供了更新的版本，请更新模组，或保持关闭。原始文件未被更改。
 internal = deadloader 内部出现了问题。
     .why = 这是 deadloader 的错误。你没有做错任何事。
     .todo = 请重试。如果问题持续出现，请报告并附上“详细信息”中的日志条目。

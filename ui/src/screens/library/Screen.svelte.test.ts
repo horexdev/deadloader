@@ -130,6 +130,50 @@ describe('the Library screen', () => {
     expect(app.library?.mods[0]?.enabled).toBe(true);
   });
 
+  it('offers to repair a skin with the old camera, then uses the copy and can go back to the original (ADR 0010)', async () => {
+    const target = await start();
+    devtools.oldCamera(0);
+    app.library = await invoke('library');
+    await settle();
+    const first = app.library?.mods[0];
+    if (!first) {
+      throw new Error('the mock library needs a mod');
+    }
+    const row = one(target, '.dl-row');
+    expect(row.textContent).toContain('Old camera');
+
+    router.open('library', first.id);
+    await settle();
+    expect(one(target, '.dl-banner--warning').textContent).toContain('made before the game update of 16 October 2026');
+    click(button(target, 'Repair camera'));
+    await settle();
+
+    const files = app.library?.mods[0]?.files ?? [];
+    expect(files.map((f) => f.camera)).toEqual(['old', 'current']);
+    expect(files[1]?.repaired_from).toBe(files[0]?.id);
+    expect(all(target, '.dl-banner--warning')).toHaveLength(0);
+    expect(one(target, '.dl-banner--success').textContent).toContain('Camera repaired');
+    expect(one(target, '.dl-row').textContent).not.toContain('Old camera');
+    expect(app.toasts.at(-1)?.title).toBe(`Camera of ${first.name} repaired.`);
+
+    click(button(target, 'Use the original'));
+    await settle();
+    expect(app.library?.mods[0]?.files.map((f) => f.camera)).toEqual(['old']);
+    expect(one(target, '.dl-banner--warning')).toBeDefined();
+    expect(app.toasts.at(-1)?.title).toBe(`${first.name} uses the original file again.`);
+  });
+
+  it('says why a camera could not be repaired, with the model, in the error dialog (E26)', async () => {
+    const { describe: describeMessage } = await import('../../i18n');
+    const text = describeMessage({
+      id: 'E26',
+      args: { reason: 'unsupported', model: 'models/heroes_wip/unicorn/unicorn.vmdl_c' },
+    });
+    expect(text.what).toBe('The camera of this skin could not be repaired.');
+    expect(text.why).toContain('does not rewrite');
+    expect(text.todo).toContain('The original file was not changed.');
+  });
+
   it('filters by tab and search', async () => {
     const target = await start();
     click(button(target, 'Local'));

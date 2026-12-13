@@ -236,3 +236,18 @@ library-deleted-files =
         [one] { $count } fichier de { $name } supprimé
        *[other] { $count } fichiers de { $name } supprimés
     }
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Ancienne caméra
+library-camera = Caméra
+library-camera-old-title = Ancienne caméra
+library-camera-old-text = Ce skin a été créé avant la mise à jour du jeu du 16 octobre 2026. Avec lui, la caméra se place à l’intérieur du héros et ne le suit plus.
+library-camera-old-hint = deadloader peut créer une copie corrigée. Elle occupe { $size } de plus sur le disque ; le fichier d’origine est conservé et vous pouvez y revenir à tout moment.
+library-camera-repair = Réparer la caméra
+library-camera-repaired-title = Caméra réparée
+library-camera-repaired-text = deadloader a créé une copie corrigée de ce skin et l’utilise. Le fichier d’origine est conservé comme version précédente.
+library-camera-use-original = Utiliser l’original
+library-toast-camera-repaired = Caméra de { $name } réparée.
+library-toast-camera-waits = Le fichier réparé sera placé dans le jeu à la fermeture de Deadlock.
+library-toast-camera-original = { $name } utilise de nouveau le fichier d’origine.

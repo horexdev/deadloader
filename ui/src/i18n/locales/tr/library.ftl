@@ -173,3 +173,18 @@ library-d6-confirm = Modu sil
 library-d6-confirm-files = Dosyaları sil
 library-deleted = { $name } silindi
 library-deleted-files = { $name } modunun { $count } dosyası silindi
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Eski kamera
+library-camera = Kamera
+library-camera-old-title = Eski kamera
+library-camera-old-text = Bu kostüm, oyunun 16 Ekim 2026 güncellemesinden önce yapılmış. Onunla kamera kahramanın içinde kalır ve onu izlemeyi bırakır.
+library-camera-old-hint = deadloader düzeltilmiş bir kopya oluşturabilir. Diskte { $size } daha yer kaplar; özgün dosya saklanır ve istediğiniz zaman ona dönebilirsiniz.
+library-camera-repair = Kamerayı onar
+library-camera-repaired-title = Kamera onarıldı
+library-camera-repaired-text = deadloader bu kostümün düzeltilmiş bir kopyasını oluşturdu ve onu kullanıyor. Özgün dosya eski sürüm olarak saklanıyor.
+library-camera-use-original = Özgün dosyayı kullan
+library-toast-camera-repaired = { $name } kamerası onarıldı.
+library-toast-camera-waits = Onarılan dosya, Deadlock’u kapattığınızda oyuna eklenecek.
+library-toast-camera-original = { $name } yeniden özgün dosyayı kullanıyor.

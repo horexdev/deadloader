@@ -14,6 +14,7 @@
   import ListTodo from '@lucide/svelte/icons/list-todo';
   import Plus from '@lucide/svelte/icons/plus';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+  import VideoOff from '@lucide/svelte/icons/video-off';
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
   import { flushSync, tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
@@ -218,6 +219,7 @@
   const ICONS: Record<BadgeKind, RowBadge['icon']> = {
     pending: ListTodo,
     damaged: TriangleAlert,
+    camera: VideoOff,
     update: CircleArrowUp,
     wins: GitCompareArrows,
     loses: GitCompareArrows,
@@ -231,7 +233,7 @@
       const variant: RowBadge['variant'] =
         kind === 'update'
           ? 'info'
-          : kind === 'wins' || kind === 'loses'
+          : kind === 'wins' || kind === 'loses' || kind === 'camera'
             ? 'warning'
             : kind === 'damaged'
               ? 'danger'

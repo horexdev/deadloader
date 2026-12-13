@@ -173,3 +173,18 @@ library-d6-confirm = Hapus mod
 library-d6-confirm-files = Hapus file
 library-deleted = { $name } dihapus
 library-deleted-files = { $count } file dari { $name } dihapus
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Kamera lama
+library-camera = Kamera
+library-camera-old-title = Kamera lama
+library-camera-old-text = Skin ini dibuat sebelum pembaruan game 16 Oktober 2026. Dengan skin ini kamera berada di dalam hero dan berhenti mengikutinya.
+library-camera-old-hint = deadloader dapat membuat salinan yang diperbaiki. Salinan itu memakai { $size } lagi di disk; file asli tetap disimpan dan Anda dapat kembali ke file itu kapan saja.
+library-camera-repair = Perbaiki kamera
+library-camera-repaired-title = Kamera diperbaiki
+library-camera-repaired-text = deadloader membuat salinan skin ini yang sudah diperbaiki dan memakainya. File asli disimpan sebagai versi lama.
+library-camera-use-original = Pakai yang asli
+library-toast-camera-repaired = Kamera { $name } diperbaiki.
+library-toast-camera-waits = File yang diperbaiki masuk ke game saat Anda menutup Deadlock.
+library-toast-camera-original = { $name } kembali memakai file asli.

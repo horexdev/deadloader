@@ -201,6 +201,8 @@ export function libraryMod(i: number, enabled: boolean, local = false): ModView 
     len: 4_000_000 + n * 1_000_000,
     damaged: false,
     newer_in_library: null,
+    camera: null,
+    repaired_from: null,
   }));
   return {
     id,

@@ -173,3 +173,18 @@ library-d6-confirm = Usuń moda
 library-d6-confirm-files = Usuń pliki
 library-deleted = Usunięto { $name }
 library-deleted-files = Usunięto pliki { $name }: { $count }
+
+## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
+
+library-badge-camera = Stara kamera
+library-camera = Kamera
+library-camera-old-title = Stara kamera
+library-camera-old-text = Ta skórka powstała przed aktualizacją gry z 16 października 2026 r. Z nią kamera trafia do wnętrza bohatera i przestaje za nim podążać.
+library-camera-old-hint = deadloader może utworzyć poprawioną kopię. Zajmie ona dodatkowo { $size } na dysku; oryginalny plik zostaje i w każdej chwili można do niego wrócić.
+library-camera-repair = Napraw kamerę
+library-camera-repaired-title = Kamera naprawiona
+library-camera-repaired-text = deadloader utworzył poprawioną kopię tej skórki i jej używa. Oryginalny plik zostaje jako starsza wersja.
+library-camera-use-original = Użyj oryginału
+library-toast-camera-repaired = Naprawiono kamerę w { $name }.
+library-toast-camera-waits = Naprawiony plik trafi do gry po zamknięciu Deadlock.
+library-toast-camera-original = { $name } znów używa oryginalnego pliku.

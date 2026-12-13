@@ -118,6 +118,8 @@ export function variantMod(): ModView {
     len: [12.4, 10.9, 13.1, 9.6][n] ?? 10 * MB,
     damaged: false,
     newer_in_library: null,
+    camera: null,
+    repaired_from: null,
   }));
   for (const file of files) {
     file.len = Math.round(file.len * MB);

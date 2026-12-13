@@ -46,6 +46,8 @@ function vpkFile(id: string, archive: string, inner: string, version: string, le
     len,
     damaged: false,
     newer_in_library: null,
+    camera: null,
+    repaired_from: null,
   };
 }
 

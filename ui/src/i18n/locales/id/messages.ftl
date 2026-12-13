@@ -226,6 +226,15 @@ e24 = File ini sudah tidak ada di GameBanana.
 e25 = GameBanana menolak permintaan.
     .why = Server menjawab dengan kode { $status }. Biasanya ini hanya sementara.
     .todo = Coba lagi nanti. Jika terus terjadi, laporkan di halaman GitHub deadloader.
+e26 = Kamera skin ini tidak dapat diperbaiki.
+    .why =
+        { $reason ->
+            [unsupported] Model hero di dalamnya disimpan dengan cara yang tidak dapat ditulis ulang oleh deadloader, jadi tidak ada yang diubah.
+            [nothing] deadloader tidak menemukan model hero dengan kamera lama di file ini.
+            [unreadable] File di pustaka tidak dapat dibaca.
+           *[not_repaired] Salinan yang diperbaiki masih memiliki kamera lama, jadi deadloader membuangnya.
+        }
+    .todo = Perbarui mod jika pembuatnya punya versi yang lebih baru, atau biarkan nonaktif. File asli tidak diubah.
 internal = Terjadi kesalahan di dalam deadloader.
     .why = Ini bug di deadloader. Anda tidak melakukan kesalahan apa pun.
     .todo = Coba lagi. Jika terus terjadi, laporkan dan sertakan entri log dari Detail.
