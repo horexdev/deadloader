@@ -558,6 +558,7 @@ dependencies = [
  "deadloader-gamebanana",
  "deadloader-net",
  "deadloader-platform-windows",
+ "deadloader-source2",
  "rfd",
  "serde",
  "serde_json",

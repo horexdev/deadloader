@@ -505,6 +505,27 @@ fn check_app_update_at_start(
     }
 }
 
+/// One line per library file the camera check looked at (ADR 0010): which file, the answer, the hero models that
+/// decided it, and how long it took.
+fn log_camera_check(log: &Log, checked: &crate::backend::CameraChecked) {
+    let state = serde_json::to_value(checked.state).unwrap_or(Value::Null);
+    let mut fields = vec![
+        ("file", Value::from(checked.file.clone())),
+        ("camera", state),
+        ("models", Value::from(checked.models.clone())),
+        ("ms", Value::from(checked.millis)),
+    ];
+    if let Some(error) = &checked.error {
+        fields.push(("error", Value::from(error.clone())));
+    }
+    let fields: Map<String, Value> = fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect();
+    let _ = log.app(
+        Level::Info,
+        "camera points of a library file checked",
+        fields,
+    );
+}
+
 /// Decision 143's watcher: looks for the game every [`push::GAME_POLL`] on its own thread, for the life of the process.
 fn watch_game(backend: Arc<Backend>, outbox: Arc<Outbox>, log: Log) {
     let thread_log = Arc::clone(&log);
@@ -520,6 +541,11 @@ fn watch_game(backend: Arc<Backend>, outbox: Arc<Outbox>, log: Log) {
                         "deadlock is not running"
                     };
                     write(&thread_log, Level::Info, msg, []);
+                }
+                // New library files get their camera check here, a look after they arrive: the files are read
+                // on this thread, so neither the start nor an import waits for it.
+                for checked in backend.check_cameras() {
+                    log_camera_check(&thread_log, &checked);
                 }
                 std::thread::sleep(push::GAME_POLL);
             }

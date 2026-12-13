@@ -6,13 +6,18 @@
 //! the file and changes nothing.
 
 use std::io::{Read, Seek};
+use std::path::Path;
 
 use deadloader_source2::camera::{CameraFrame, camera_frame};
 
+use crate::library::{CameraNote, CameraState};
 use crate::vpk::{self, VpkError};
 
 /// The largest model that is read. The game's own hero bodies are 4–7 MB; skins seen so far stay under 60 MB.
 pub const MAX_MODEL_BYTES: u32 = 256 * 1024 * 1024;
+
+/// Raised whenever the check could answer differently for the same file, so stored answers are computed again.
+pub const REVISION: u32 = 1;
 
 /// What one VPK means for the camera.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,6 +88,44 @@ pub fn check<R: Read + Seek>(r: &mut R) -> Result<CameraCheck, VpkError> {
         Camera::Current
     };
     Ok(CameraCheck { camera, models })
+}
+
+/// The answer for one library file, ready to store, with the detail for the log.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileCheck {
+    pub note: CameraNote,
+    pub models: Vec<ModelCheck>,
+    /// Why the VPK itself could not be read, when it could not.
+    pub error: Option<String>,
+}
+
+/// Checks the library file at `path`. A file that cannot be opened or is not a VPK is an answer too ("unknown"),
+/// so it is not looked at again on every pass.
+pub fn check_file(path: &Path) -> FileCheck {
+    let checked = match std::fs::File::open(path) {
+        Ok(file) => check(&mut std::io::BufReader::new(file)).map_err(|e| e.to_string()),
+        Err(e) => Err(format!("opening the file failed: {e}")),
+    };
+    let (state, models, error) = match checked {
+        Ok(found) => {
+            let state = match found.camera {
+                Camera::Old => CameraState::Old,
+                Camera::Current => CameraState::Current,
+                Camera::Unknown => CameraState::Unknown,
+                Camera::NoHeroBody => CameraState::NoHeroBody,
+            };
+            (state, found.models, None)
+        }
+        Err(error) => (CameraState::Unknown, Vec::new(), Some(error)),
+    };
+    FileCheck {
+        note: CameraNote {
+            rev: REVISION,
+            state,
+        },
+        models,
+        error,
+    }
 }
 
 /// Hero models live under `models/heroes…/` (`heroes_wip`, `heroes_staging`, and whatever comes next).
@@ -216,6 +259,73 @@ mod tests {
             check(&mut Cursor::new(b"PK\x03\x04".to_vec())),
             Err(VpkError::NotAVpk)
         );
+    }
+
+    #[test]
+    fn a_library_file_gets_a_note_of_this_revision_with_its_detail() {
+        let dir = crate::testing::temp_dir("camera", "file");
+        let cases = [
+            ("old.vpk", UNICORN, body(OLD_ROTATION), CameraState::Old, 1),
+            (
+                "current.vpk",
+                UNICORN,
+                body(CURRENT_ROTATION),
+                CameraState::Current,
+                1,
+            ),
+            (
+                "unknown.vpk",
+                UNICORN,
+                b"damaged".to_vec(),
+                CameraState::Unknown,
+                1,
+            ),
+            (
+                "sounds.vpk",
+                "sounds/hit.vsnd_c",
+                b"sound".to_vec(),
+                CameraState::NoHeroBody,
+                0,
+            ),
+        ];
+        for (name, inner, data, state, models) in cases {
+            let path = dir.join(name);
+            std::fs::write(&path, vpk_with(&[(inner, &data)])).expect("written");
+            let checked = check_file(&path);
+            assert_eq!(
+                checked.note,
+                CameraNote {
+                    rev: REVISION,
+                    state
+                },
+                "{name}"
+            );
+            assert_eq!(checked.models.len(), models, "{name}");
+            assert_eq!(checked.error, None, "{name}");
+        }
+        crate::testing::remove_all(&dir);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_unknown_and_says_why() {
+        let dir = crate::testing::temp_dir("camera", "unreadable");
+        let unknown = CameraNote {
+            rev: REVISION,
+            state: CameraState::Unknown,
+        };
+        let missing = check_file(&dir.join("gone.vpk"));
+        assert_eq!(missing.note, unknown);
+        assert!(
+            missing.error.is_some_and(|e| e.contains("opening")),
+            "the reason names the step"
+        );
+
+        let path = dir.join("zip.vpk");
+        std::fs::write(&path, b"PK\x03\x04").expect("written");
+        let not_a_vpk = check_file(&path);
+        assert_eq!(not_a_vpk.note, unknown);
+        assert_eq!(not_a_vpk.error.as_deref(), Some("not a VPK file"));
+        crate::testing::remove_all(&dir);
     }
 
     #[test]

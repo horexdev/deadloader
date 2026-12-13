@@ -2,6 +2,7 @@
 //! decision 138 (edits to the applied profile take effect at once while the game is closed).
 
 use crate::events::Notice;
+use deadloader_core::library::CameraState;
 use deadloader_core::log::{Clock, FileEvent, FileOp, Outcome};
 use deadloader_core::message::{Area, MessageId, ToUserMessage, UserMessage, from_io};
 use deadloader_core::profiles::ProfileError;
@@ -182,6 +183,18 @@ impl Delete for RecycleBin<'_> {
     }
 }
 
+/// One library file the camera check looked at.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CameraChecked {
+    pub file: String,
+    pub state: CameraState,
+    /// The hero models that decided it, as `path: result`.
+    pub models: Vec<String>,
+    /// Why the file itself could not be read, when it could not.
+    pub error: Option<String>,
+    pub millis: u64,
+}
+
 pub struct Backend {
     session: Mutex<Option<Session>>,
     /// Why the session could not be opened (the UI shows it instead of the library).
@@ -206,6 +219,9 @@ pub struct Backend {
     foreign_told: std::sync::atomic::AtomicBool,
     /// F5 with automatic fixing off: the user was told that `gameinfo.gi` is the original again.
     gameinfo_told: std::sync::atomic::AtomicBool,
+    /// The camera check could not store its answers: it stops until the next start instead of reading the same
+    /// files again every two seconds.
+    camera_stopped: std::sync::atomic::AtomicBool,
     /// Told how far a running apply is (the applying banner), thinned out by [`crate::progress::Throttle`].
     apply_listener: Mutex<Option<ApplyListener>>,
     /// The throttle's quiet start and spacing.
@@ -304,6 +320,7 @@ impl Backend {
                 discarded: Mutex::new(None),
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
                 gameinfo_told: std::sync::atomic::AtomicBool::new(false),
+                camera_stopped: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
@@ -322,6 +339,7 @@ impl Backend {
                 discarded: Mutex::new(None),
                 foreign_told: std::sync::atomic::AtomicBool::new(false),
                 gameinfo_told: std::sync::atomic::AtomicBool::new(false),
+                camera_stopped: std::sync::atomic::AtomicBool::new(false),
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
@@ -593,6 +611,49 @@ impl Backend {
             self.gameinfo_told.store(false, Ordering::Relaxed);
         }
         outcome
+    }
+
+    /// Looks at the library files the camera check has not seen yet (new ones, and all of them once after the
+    /// check itself changed) and stores the answers. Returns what it looked at, for the log; nothing when there
+    /// was nothing to do. The files are read without holding the session, so the UI is not kept waiting.
+    pub fn check_cameras(&self) -> Vec<CameraChecked> {
+        use deadloader_core::camera::{ModelResult, check_file};
+        if self.camera_stopped.load(Ordering::Relaxed) {
+            return Vec::new();
+        }
+        let due = self.with(|s| Ok(s.camera_unchecked())).unwrap_or_default();
+        if due.is_empty() {
+            return Vec::new();
+        }
+        let mut notes = Vec::with_capacity(due.len());
+        let mut checked = Vec::with_capacity(due.len());
+        for (file, path) in due {
+            let started = std::time::Instant::now();
+            let found = check_file(&path);
+            let millis = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let models = found
+                .models
+                .iter()
+                .map(|m| match &m.result {
+                    ModelResult::Old => format!("{}: old", m.path),
+                    ModelResult::Current => format!("{}: current", m.path),
+                    ModelResult::Unclear => format!("{}: unclear", m.path),
+                    ModelResult::Unreadable(why) => format!("{}: unreadable ({why})", m.path),
+                })
+                .collect();
+            notes.push((file.clone(), found.note));
+            checked.push(CameraChecked {
+                file,
+                state: found.note.state,
+                models,
+                error: found.error,
+                millis,
+            });
+        }
+        if self.with(|s| Ok(s.record_camera(&notes)?)).is_err() {
+            self.camera_stopped.store(true, Ordering::Relaxed);
+        }
+        checked
     }
 
     /// D10: the state of `gameinfo.gi`; with `fix` ("Check again") our line goes into an original file.
@@ -1634,6 +1695,135 @@ pub(crate) mod tests {
         out.extend_from_slice(&[0u8; 16]);
         out.extend_from_slice(&tree);
         out
+    }
+
+    /// A single-file VPK that really holds `data` at `path`.
+    fn vpk_holding(path: &str, data: &[u8]) -> Vec<u8> {
+        let (dir, rest) = path.rsplit_once('/').expect("dir");
+        let (name, ext) = rest.rsplit_once('.').expect("ext");
+        let mut tree = Vec::new();
+        for part in [ext, dir, name] {
+            tree.extend_from_slice(part.as_bytes());
+            tree.push(0);
+        }
+        tree.extend_from_slice(&deadloader_core::vpk::crc32(data).to_le_bytes());
+        tree.extend_from_slice(&0u16.to_le_bytes());
+        tree.extend_from_slice(&0x7FFFu16.to_le_bytes());
+        tree.extend_from_slice(&0u32.to_le_bytes());
+        tree.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        tree.extend_from_slice(&0xFFFFu16.to_le_bytes());
+        tree.extend_from_slice(&[0, 0, 0]);
+        let mut out = Vec::new();
+        out.extend_from_slice(&deadloader_core::vpk::SIGNATURE.to_le_bytes());
+        out.extend_from_slice(&2u32.to_le_bytes());
+        out.extend_from_slice(&(tree.len() as u32).to_le_bytes());
+        out.extend_from_slice(&[0u8; 16]);
+        out.extend_from_slice(&tree);
+        out.extend_from_slice(data);
+        out
+    }
+
+    /// A hero skin whose camera pivots have this rotation.
+    fn skin(f: &Fixture, name: &str, rotation: [f32; 4]) -> PathBuf {
+        use deadloader_source2::testing::{model, point};
+        let pivots = [
+            point("standing_pivot", "root_motion", rotation),
+            point("crouching_pivot", "root_motion", rotation),
+        ];
+        let file = f.dir.join(name);
+        let body = model(&[&pivots]);
+        let packed = vpk_holding("models/heroes_wip/unicorn/unicorn.vmdl_c", &body);
+        std::fs::write(&file, packed).expect("skin");
+        file
+    }
+
+    #[test]
+    fn the_camera_check_looks_at_each_library_file_once_and_keeps_the_answer() {
+        use deadloader_source2::testing::{CURRENT_ROTATION, OLD_ROTATION};
+        let f = Fixture::new("camera");
+        let backend = f.backend(&FakeGame::default());
+        assert_eq!(backend.check_cameras(), [], "an empty library");
+        let paths = [
+            skin(&f, "old.vpk", OLD_ROTATION),
+            skin(&f, "new.vpk", CURRENT_ROTATION),
+            f.mod_file("sound.vpk", "sounds/hit.vsnd_c"),
+        ];
+        for outcome in backend.import_paths(&paths).expect("imported") {
+            outcome.expect("each file");
+        }
+
+        let checked = backend.check_cameras();
+        let seen: Vec<(&str, CameraState, &[String])> = checked
+            .iter()
+            .map(|c| (c.file.as_str(), c.state, c.models.as_slice()))
+            .collect();
+        let model = |result: &str| {
+            vec![format!(
+                "models/heroes_wip/unicorn/unicorn.vmdl_c: {result}"
+            )]
+        };
+        assert_eq!(
+            seen,
+            [
+                ("local-1-1-0", CameraState::Old, model("old").as_slice()),
+                (
+                    "local-2-1-0",
+                    CameraState::Current,
+                    model("current").as_slice()
+                ),
+                ("local-3-1-0", CameraState::NoHeroBody, &[][..]),
+            ]
+        );
+        assert!(checked.iter().all(|c| c.error.is_none()));
+
+        assert_eq!(backend.check_cameras(), [], "nothing new to look at");
+        drop(backend);
+        let restarted = f.backend(&FakeGame::default());
+        assert_eq!(restarted.check_cameras(), [], "the answers were stored");
+
+        // A file added later is the only one looked at.
+        let later = [skin(&f, "later.vpk", OLD_ROTATION)];
+        for outcome in restarted.import_paths(&later).expect("imported") {
+            outcome.expect("the file");
+        }
+        let files: Vec<String> = restarted
+            .check_cameras()
+            .into_iter()
+            .map(|c| c.file)
+            .collect();
+        assert_eq!(files, ["local-4-1-0"]);
+    }
+
+    #[test]
+    fn a_library_file_that_cannot_be_read_gets_its_answer_too_and_is_not_tried_again() {
+        let f = Fixture::new("camera-gone");
+        let backend = f.backend(&FakeGame::default());
+        let paths = [f.mod_file("sound.vpk", "sounds/hit.vsnd_c")];
+        for outcome in backend.import_paths(&paths).expect("imported") {
+            outcome.expect("the file");
+        }
+        let stored = f.dir.join("deadloader-data/library/local-1/1/0.vpk");
+        clear(stored.parent().expect("folder"));
+
+        let checked = backend.check_cameras();
+        assert_eq!(checked.len(), 1);
+        assert_eq!(checked[0].state, CameraState::Unknown);
+        assert!(
+            checked[0]
+                .error
+                .as_deref()
+                .is_some_and(|e| e.contains("opening"))
+        );
+        assert_eq!(backend.check_cameras(), []);
+    }
+
+    #[test]
+    fn the_camera_check_does_nothing_when_the_start_failed() {
+        let f = Fixture::new("camera-failed");
+        let data = f.dir.join("deadloader-data");
+        std::fs::create_dir_all(&data).expect("data");
+        std::fs::write(data.join("manifest.json"), "{ broken").expect("manifest");
+        assert_eq!(f.backend(&FakeGame::default()).check_cameras(), []);
     }
 
     #[test]

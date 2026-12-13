@@ -255,6 +255,7 @@ fn fill(
             version: req.version.clone(),
             successor: None,
             archive_md5: Some(archive_md5.clone()),
+            camera: None,
         });
     }
 

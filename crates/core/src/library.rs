@@ -84,6 +84,30 @@ pub struct ModFile {
     /// when a mod imported from disk is linked to its page (171). `None` for files imported before it was recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archive_md5: Option<String>,
+    /// What the camera check found in this file ([`crate::camera`]). `None` until it has been looked at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera: Option<CameraNote>,
+}
+
+/// The stored answer of the camera check for one library file. Library files never change, so the answer holds
+/// until the check itself changes: `rev` is the check's revision that produced it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CameraNote {
+    pub rev: u32,
+    pub state: CameraState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CameraState {
+    /// A hero body built before the game update of 2026-10-16: the camera breaks with it.
+    Old,
+    /// Hero bodies built for the current game.
+    Current,
+    /// A hero model could not be read, or its camera points fit neither case.
+    Unknown,
+    /// No hero body in the file.
+    NoHeroBody,
 }
 
 /// What replaced a library file after an update.
@@ -387,6 +411,7 @@ mod tests {
             version: Some("1".to_owned()),
             successor: None,
             archive_md5: None,
+            camera: None,
         }
     }
 
@@ -413,6 +438,35 @@ mod tests {
                 ..InstallationState::default()
             }],
             ..Manifest::default()
+        }
+    }
+
+    #[test]
+    fn a_manifest_from_before_the_camera_check_loads_with_no_note_and_stays_as_it_was() {
+        let text = to_json(&sample()).expect("json");
+        assert!(!text.contains("camera"), "no note, no key: {text}");
+        let loaded = manifest_from_json(&text).expect("loads");
+        assert_eq!(loaded.mods[0].files[0].camera, None);
+    }
+
+    #[test]
+    fn a_camera_note_round_trips_in_words_a_reader_understands() {
+        let mut manifest = sample();
+        let states = [
+            (CameraState::Old, "old"),
+            (CameraState::Current, "current"),
+            (CameraState::Unknown, "unknown"),
+            (CameraState::NoHeroBody, "no_hero_body"),
+        ];
+        for (state, word) in states {
+            manifest.mods[0].files[0].camera = Some(CameraNote { rev: 3, state });
+            let text = to_json(&manifest).expect("json");
+            let value: serde_json::Value = serde_json::from_str(&text).expect("valid json");
+            assert_eq!(
+                value["mods"][0]["files"][0]["camera"],
+                serde_json::json!({ "rev": 3, "state": word })
+            );
+            assert_eq!(manifest_from_json(&text).expect("loads"), manifest);
         }
     }
 

@@ -373,6 +373,7 @@ mod tests {
             version: None,
             successor: successor.map(|s| Successor::File(s.to_owned())),
             archive_md5: None,
+            camera: None,
         }
     }
 
