@@ -263,7 +263,7 @@ mod tests {
         // The game's tools start blocks on multiples of 16 (some on 8), with padding between them.
         let mut file = testing::resource(&[(*b"DATA", b""), (*b"MDAT", b""), (*b"CTRL", b"")]);
         let table = 16;
-        let mut place = |file: &mut Vec<u8>, index: usize, data: &[u8], align: usize| {
+        let place = |file: &mut Vec<u8>, index: usize, data: &[u8], align: usize| {
             while !file.len().is_multiple_of(align) {
                 file.push(0xEE);
             }

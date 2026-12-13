@@ -87,6 +87,10 @@ pub struct ModFile {
     /// What the camera check found in this file ([`crate::camera`]). `None` until it has been looked at.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub camera: Option<CameraNote>,
+    /// Set on a file deadloader made itself by repairing the camera of another file of the mod: that file's id.
+    /// The original stays in the library as the older version and points here as its successor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repaired_from: Option<String>,
 }
 
 /// The stored answer of the camera check for one library file. Library files never change, so the answer holds
@@ -412,6 +416,7 @@ mod tests {
             successor: None,
             archive_md5: None,
             camera: None,
+            repaired_from: None,
         }
     }
 

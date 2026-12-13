@@ -356,6 +356,9 @@ mod tests {
         ]
     }
 
+    /// Sine and cosine of 45°: the parts of a quarter turn as a quaternion.
+    const QUARTER_TURN_PART: f32 = std::f32::consts::FRAC_1_SQRT_2;
+
     fn close(a: &[f64], b: &[f64]) -> bool {
         a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-5)
     }
@@ -411,7 +414,11 @@ mod tests {
 
     #[test]
     fn every_point_on_root_motion_is_converted_and_points_on_other_bones_are_left_alone() {
-        let mut aim = point("aim", "root_motion", [0.0, -0.7071068, 0.0, 0.7071068]);
+        let mut aim = point(
+            "aim",
+            "root_motion",
+            [0.0, -QUARTER_TURN_PART, 0.0, QUARTER_TURN_PART],
+        );
         aim.offset = [0.5, 58.0, -0.25];
         let hand = point("weapon_hand", "hand_R", OLD_ROTATION);
         let mut points = pivots(OLD_ROTATION).to_vec();
@@ -433,7 +440,15 @@ mod tests {
         assert_eq!(aim.offset, [-0.25, 0.5, 58.0]);
         // (0.5, 0.5, 0.5, 0.5) times the old value.
         assert!(
-            close(&aim.rotation, &[0.7071068, 0.0, 0.0, 0.7071068]),
+            close(
+                &aim.rotation,
+                &[
+                    f64::from(QUARTER_TURN_PART),
+                    0.0,
+                    0.0,
+                    f64::from(QUARTER_TURN_PART)
+                ]
+            ),
             "{:?}",
             aim.rotation
         );

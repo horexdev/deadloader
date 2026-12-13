@@ -224,6 +224,12 @@ pub enum SessionError {
     Io(io::Error),
     /// `favourites.json` can't be read or written; it is left as it is (E23).
     Favourites(ModelError),
+    /// The camera of a library file could not be repaired (E26).
+    Camera(crate::camera::RepairError),
+    /// The file is not one whose camera can be repaired: it has no old camera, or a newer version replaced it.
+    NotRepairable(String),
+    /// The file is not a camera repair that can be taken back.
+    NotARepair(String),
 }
 
 impl std::fmt::Display for SessionError {
@@ -240,6 +246,9 @@ impl std::fmt::Display for SessionError {
             Self::Update(e) => write!(f, "{e}"),
             Self::NotLinked(id) => write!(f, "the mod \"{id}\" is not linked to a GameBanana page"),
             Self::EmptyName => f.write_str("a mod name can't be empty"),
+            Self::Camera(e) => write!(f, "{e}"),
+            Self::NotRepairable(id) => write!(f, "the file \"{id}\" has no old camera to repair"),
+            Self::NotARepair(id) => write!(f, "the file \"{id}\" is not a camera repair in use"),
             Self::GameNotFound(root) => {
                 write!(f, "no Deadlock installation in {}", root.display())
             }
@@ -280,6 +289,9 @@ impl ToUserMessage for SessionError {
             | Self::NotLinked(_)
             | Self::EmptyName
             | Self::NotTakeable(_)
+            | Self::NotRepairable(_)
+            | Self::NotARepair(_)
+            | Self::Camera(_)
             | Self::NotForeign(_) => UserMessage::new(MessageId::Internal).arg("detail", self),
         }
     }
@@ -545,6 +557,20 @@ impl Delete for LoggedDelete<'_> {
         self.log.record("library file deleted", &event);
         result
     }
+}
+
+/// What [`Session::repair_camera`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CameraRepair {
+    pub mod_id: String,
+    pub original: String,
+    /// The new library file.
+    pub repaired: String,
+    /// The hero models that were converted, by their path in the VPK.
+    pub models: Vec<String>,
+    pub points: usize,
+    /// The size of the new file: what the repair costs on disk.
+    pub bytes: u64,
 }
 
 /// No answer yet, or an answer of an earlier revision of the check.
@@ -1155,6 +1181,148 @@ impl Session {
             self.manifest = updated;
         }
         Ok(recorded)
+    }
+
+    /// Repairs the camera of a library file whose hero body was built before the game update of 2026-10-16
+    /// (ADR 0010). The file itself is never changed: a repaired copy joins the mod as its newer version, exactly
+    /// like an update, so every profile that used the original uses the copy and the original stays in the library.
+    pub fn repair_camera(&mut self, file_id: &str) -> Result<CameraRepair, SessionError> {
+        use crate::library::{CameraState, Successor};
+        let (m, original) = self
+            .manifest
+            .file(file_id)
+            .ok_or_else(|| SessionError::UnknownFile(file_id.to_owned()))?;
+        let old_camera = original.camera.is_some_and(|n| n.state == CameraState::Old);
+        if !old_camera || matches!(original.successor, Some(Successor::File(_))) {
+            return Err(SessionError::NotRepairable(file_id.to_owned()));
+        }
+        let (mod_id, original) = (m.id.clone(), original.clone());
+        let req_base = (m.name.clone(), m.source.clone());
+
+        // The repaired package is put together outside the library and enters it the way every file does.
+        let work = self.data_dir.join("repair");
+        std::fs::create_dir_all(&work).map_err(SessionError::Io)?;
+        let temp = work.join(format!("{file_id}.vpk"));
+        let source = library_path(&self.data_dir, &original.library_path);
+        let built = crate::camera::repair_vpk(&source, &temp);
+        let work_file = |op: FileOp| FileEvent {
+            src: matches!(op, FileOp::Write).then(|| source.display().to_string()),
+            dst: Some(temp.display().to_string()),
+            bytes: std::fs::metadata(&temp).ok().map(|m| m.len()),
+            ..FileEvent::new(op)
+        };
+        if built.is_ok() {
+            let event = work_file(FileOp::Write);
+            self.log.record("camera repair written", &event);
+        }
+        let outcome = built.map_err(SessionError::Camera).and_then(|repaired| {
+            let req = ImportRequest {
+                source: temp.clone(),
+                mod_id: mod_id.clone(),
+                name: req_base.0,
+                mod_source: req_base.1,
+                version: original.version.clone(),
+                remote_file_id: original.remote_file_id,
+                archive_name: None,
+            };
+            let imported = self.import_request(&req, None, false, &NoHooks)?;
+            Ok((repaired, imported.new_files))
+        });
+        if temp.exists() {
+            let event = work_file(FileOp::Delete);
+            if std::fs::remove_file(&temp).is_ok() {
+                self.log
+                    .record("camera repair working file deleted", &event);
+            }
+        }
+        let _ = std::fs::remove_dir(&work);
+        let (repaired, new_files) = outcome?;
+        let [new_id] = new_files.as_slice() else {
+            return Err(SessionError::NotRepairable(file_id.to_owned()));
+        };
+
+        // The new file is the same mod file as the original in everything but its content.
+        let finished = (|| {
+            let mut updated = self.manifest.clone();
+            let file = updated
+                .mods
+                .iter_mut()
+                .flat_map(|m| &mut m.files)
+                .find(|f| &f.id == new_id)
+                .ok_or_else(|| SessionError::UnknownFile(new_id.clone()))?;
+            file.archive_name.clone_from(&original.archive_name);
+            file.inner_path.clone_from(&original.inner_path);
+            file.archive_md5.clone_from(&original.archive_md5);
+            file.camera = Some(repaired.note);
+            file.repaired_from = Some(original.id.clone());
+            let bytes = file.len;
+            save_manifest(&self.manifest_path(), &updated)?;
+            self.manifest = updated;
+            self.apply_update(&crate::updates::ConfirmedUpdate {
+                mod_id: mod_id.clone(),
+                added: Vec::new(),
+                mappings: vec![crate::updates::Mapping {
+                    old: original.id.clone(),
+                    new: Some(new_id.clone()),
+                }],
+                version: None,
+            })?;
+            Ok(bytes)
+        })();
+        match finished {
+            Ok(bytes) => Ok(CameraRepair {
+                mod_id,
+                original: original.id,
+                repaired: new_id.clone(),
+                models: repaired.models,
+                points: repaired.points,
+                bytes,
+            }),
+            Err(error) => {
+                // The copy is in the library but not in use: take it out again rather than leave a stray variant.
+                let _ = self.remove(&Target::Files(vec![new_id.clone()]), &Permanently);
+                Err(error)
+            }
+        }
+    }
+
+    /// Takes a camera repair back: the profiles use the original again and the repaired copy is deleted (it can be
+    /// made again at any time). Returns the original file's id.
+    pub fn undo_camera_repair(&mut self, repaired_id: &str) -> Result<String, SessionError> {
+        use crate::library::Successor;
+        let not_a_repair = || SessionError::NotARepair(repaired_id.to_owned());
+        let (m, repaired) = self
+            .manifest
+            .file(repaired_id)
+            .ok_or_else(|| SessionError::UnknownFile(repaired_id.to_owned()))?;
+        let original_id = repaired.repaired_from.clone().ok_or_else(not_a_repair)?;
+        // A repair that an update has replaced since is history, not something to take back.
+        if matches!(repaired.successor, Some(Successor::File(_))) {
+            return Err(not_a_repair());
+        }
+        let mod_id = m.id.clone();
+
+        let mut manifest = self.manifest.clone();
+        let original = manifest
+            .mods
+            .iter_mut()
+            .flat_map(|m| &mut m.files)
+            .find(|f| f.id == original_id)
+            .ok_or_else(not_a_repair)?;
+        if original.successor != Some(Successor::File(repaired_id.to_owned())) {
+            return Err(not_a_repair());
+        }
+        original.successor = None;
+        let mut profiles = self.profiles.clone();
+        let changed = selection::replace_file(&mut profiles, &mod_id, repaired_id, &original_id);
+        save_manifest(&self.manifest_path(), &manifest)?;
+        for &i in &changed {
+            profiles::save(&self.profiles_dir(), &profiles[i])?;
+        }
+        self.manifest = manifest;
+        self.profiles = profiles;
+        self.remove(&Target::Files(vec![repaired_id.to_owned()]), &Permanently)?;
+        Ok(original_id)
     }
 
     /// D13: which mods applying the selected profile takes out of the game folder and which it brings in (by name,
@@ -2502,6 +2670,11 @@ mod tests {
             }
             root
         }
+        fn source_with(&self, name: &str, files: &[(&str, &[u8])]) -> PathBuf {
+            let path = self.dir.join(name);
+            std::fs::write(&path, crate::testing::vpk_with(files)).expect("source vpk");
+            path
+        }
         fn source(&self, name: &str, files: &[(&str, u32)]) -> PathBuf {
             let path = self.dir.join(name);
             std::fs::write(&path, vpk(files)).expect("source vpk");
@@ -2547,6 +2720,200 @@ mod tests {
             rev: crate::camera::REVISION,
             state,
         }
+    }
+
+    const UNICORN: &str = "models/heroes_wip/unicorn/unicorn.vmdl_c";
+
+    fn hero_body(rotation: [f32; 4]) -> Vec<u8> {
+        use deadloader_source2::testing::{model, point};
+        let pivots = [
+            point("standing_pivot", "root_motion", rotation),
+            point("crouching_pivot", "root_motion", rotation),
+        ];
+        model(&[&pivots])
+    }
+
+    /// A session with one imported skin, its camera checked the way the app does it.
+    fn with_skin(f: &Fixture, body: &[u8]) -> Session {
+        let mut s = open(f);
+        let source = f.source_with(
+            "skin.vpk",
+            &[(UNICORN, body), ("materials/skin.vmat_c", b"material")],
+        );
+        s.import_file(&source, "Skin").expect("imported");
+        let notes: Vec<(String, CameraNote)> = s
+            .camera_unchecked()
+            .into_iter()
+            .map(|(id, path)| (id, crate::camera::check_file(&path).note))
+            .collect();
+        s.record_camera(&notes).expect("recorded");
+        s
+    }
+
+    fn chosen(s: &Session) -> Vec<String> {
+        let profile = s.profile().expect("profile");
+        profile
+            .entries
+            .iter()
+            .flat_map(|e| e.variants.iter().chain(&e.add_ons).cloned())
+            .collect()
+    }
+
+    #[test]
+    fn repairing_a_skin_adds_a_repaired_version_and_the_profile_uses_it() {
+        use deadloader_source2::testing::OLD_ROTATION;
+        let f = Fixture::new("repair");
+        let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
+        assert_eq!(chosen(&s), ["local-1-1-0"]);
+        let original_path = f.data().join("library/local-1/1/0.vpk");
+        let original_bytes = std::fs::read(&original_path).expect("original");
+
+        let repair = s.repair_camera("local-1-1-0").expect("repaired");
+        assert_eq!(repair.mod_id, "local-1");
+        assert_eq!(repair.original, "local-1-1-0");
+        assert_eq!(repair.repaired, "local-1-2-0");
+        assert_eq!(repair.models, [UNICORN]);
+        assert_eq!(repair.points, 2);
+
+        let (_, original) = s.manifest.file("local-1-1-0").expect("original");
+        assert_eq!(
+            original.successor,
+            Some(crate::library::Successor::File("local-1-2-0".to_owned()))
+        );
+        assert_eq!(original.repaired_from, None);
+        let (_, repaired) = s.manifest.file("local-1-2-0").expect("repaired");
+        assert_eq!(repaired.repaired_from.as_deref(), Some("local-1-1-0"));
+        assert_eq!(repaired.camera, Some(note(CameraState::Current)));
+        assert_eq!(repaired.archive_name, original.archive_name);
+        assert_eq!(repaired.inner_path, original.inner_path);
+        assert_eq!(repaired.archive_md5, original.archive_md5);
+        assert_eq!(repaired.len, repair.bytes);
+        assert_eq!(
+            chosen(&s),
+            ["local-1-2-0"],
+            "the profile follows, as after an update"
+        );
+
+        // On disk: the original untouched, the repaired file a library file like any other, nothing temporary left.
+        assert_eq!(
+            std::fs::read(&original_path).expect("original"),
+            original_bytes
+        );
+        let repaired_path = f.data().join("library/local-1/2/0.vpk");
+        assert_eq!(
+            crate::camera::check_file(&repaired_path).note.state,
+            CameraState::Current
+        );
+        assert!(!f.data().join("repair").exists());
+        assert_eq!(
+            s.camera_unchecked(),
+            [],
+            "the repaired file needs no second look"
+        );
+        // The working file is in the file log like every other file operation.
+        let work = f
+            .data()
+            .join("repair")
+            .join("local-1-1-0.vpk")
+            .display()
+            .to_string();
+        let on_work: Vec<FileOp> = f
+            .ops()
+            .into_iter()
+            .filter(|(_, path)| *path == work)
+            .map(|(op, _)| op)
+            .collect();
+        assert_eq!(on_work, [FileOp::Write, FileOp::Delete]);
+
+        // And it is all in the files: a restart sees the same.
+        let reopened = open(&f);
+        assert_eq!(chosen(&reopened), ["local-1-2-0"]);
+        let (_, repaired) = reopened.manifest.file("local-1-2-0").expect("repaired");
+        assert_eq!(repaired.repaired_from.as_deref(), Some("local-1-1-0"));
+    }
+
+    #[test]
+    fn only_a_file_with_the_old_camera_that_nothing_replaced_is_repaired() {
+        use deadloader_source2::testing::{CURRENT_ROTATION, OLD_ROTATION};
+        let f = Fixture::new("repair-refused");
+        let mut s = with_skin(&f, &hero_body(CURRENT_ROTATION));
+        let refused = |r: Result<CameraRepair, SessionError>| match r {
+            Err(SessionError::NotRepairable(id)) => id,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(refused(s.repair_camera("local-1-1-0")), "local-1-1-0");
+        assert!(matches!(
+            s.repair_camera("nope"),
+            Err(SessionError::UnknownFile(_))
+        ));
+        drop(s);
+
+        let f = Fixture::new("repair-twice");
+        let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
+        s.repair_camera("local-1-1-0").expect("repaired");
+        assert_eq!(
+            refused(s.repair_camera("local-1-1-0")),
+            "local-1-1-0",
+            "already replaced"
+        );
+        assert_eq!(
+            refused(s.repair_camera("local-1-2-0")),
+            "local-1-2-0",
+            "the repaired file is current"
+        );
+        assert_eq!(s.manifest.mods[0].files.len(), 2);
+    }
+
+    #[test]
+    fn a_repair_that_fails_leaves_the_library_as_it_was() {
+        use deadloader_source2::testing::{
+            OLD_ROTATION, Packing, Version, kv3, mesh, point, resource,
+        };
+        // An old body in a layout that is read but not rewritten.
+        let pivots = [point("standing_pivot", "root_motion", OLD_ROTATION)];
+        let block = kv3(&mesh(&pivots), Version::V4, Packing::Raw);
+        let body = resource(&[(*b"MDAT", &block)]);
+        let f = Fixture::new("repair-fails");
+        let mut s = with_skin(&f, &body);
+        let before = s.manifest.clone();
+        assert!(matches!(
+            s.repair_camera("local-1-1-0"),
+            Err(SessionError::Camera(
+                crate::camera::RepairError::Model { .. }
+            ))
+        ));
+        assert_eq!(s.manifest, before);
+        assert_eq!(chosen(&s), ["local-1-1-0"]);
+        assert!(!f.data().join("repair").exists());
+        assert!(!f.data().join("library/local-1/2").exists());
+    }
+
+    #[test]
+    fn taking_a_repair_back_restores_the_original_and_deletes_the_copy() {
+        use deadloader_source2::testing::OLD_ROTATION;
+        let f = Fixture::new("repair-undo");
+        let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
+        s.repair_camera("local-1-1-0").expect("repaired");
+
+        assert!(matches!(
+            s.undo_camera_repair("local-1-1-0"),
+            Err(SessionError::NotARepair(_))
+        ));
+        assert_eq!(
+            s.undo_camera_repair("local-1-2-0").expect("undone"),
+            "local-1-1-0"
+        );
+        let (_, original) = s.manifest.file("local-1-1-0").expect("original");
+        assert_eq!(original.successor, None);
+        assert_eq!(original.camera, Some(note(CameraState::Old)));
+        assert!(s.manifest.file("local-1-2-0").is_none());
+        assert_eq!(chosen(&s), ["local-1-1-0"]);
+        assert!(!f.data().join("library/local-1/2/0.vpk").exists());
+        assert!(f.data().join("library/local-1/1/0.vpk").is_file());
+
+        // It can be repaired again.
+        let again = s.repair_camera("local-1-1-0").expect("repaired again");
+        assert_eq!(chosen(&s), [again.repaired]);
     }
 
     #[test]

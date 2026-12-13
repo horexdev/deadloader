@@ -239,8 +239,6 @@ impl Unpacked {
     }
 }
 
-/// Decodes one block and keeps its buffers.
-
 /// Decodes one block with the default [`Limits`].
 pub fn decode(block: &[u8]) -> Result<Document, Error> {
     decode_with(block, Limits::default())

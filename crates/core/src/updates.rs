@@ -725,6 +725,7 @@ mod tests {
             successor: None,
             archive_md5: None,
             camera: None,
+            repaired_from: None,
         }
     }
 

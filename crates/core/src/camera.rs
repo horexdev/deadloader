@@ -128,6 +128,103 @@ pub fn check_file(path: &Path) -> FileCheck {
     }
 }
 
+/// Why a library file was not repaired.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RepairError {
+    /// No hero body in the file has the old camera.
+    NothingToRepair,
+    /// A hero body with the old camera is stored in a way this code does not rewrite.
+    Model { path: String, reason: String },
+    /// The source VPK could not be read, or the new one could not be put together.
+    Vpk(VpkError),
+    /// Reading the source or writing the new file failed.
+    Io(std::io::ErrorKind),
+    /// The file was written, checked again, and still has the old camera.
+    NotRepaired,
+}
+
+impl std::fmt::Display for RepairError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NothingToRepair => f.write_str("no hero model in the file has the old camera"),
+            Self::Model { path, reason } => write!(f, "{path}: {reason}"),
+            Self::Vpk(e) => write!(f, "{e}"),
+            Self::Io(kind) => write!(f, "{kind}"),
+            Self::NotRepaired => f.write_str("the repaired file still has the old camera"),
+        }
+    }
+}
+
+impl std::error::Error for RepairError {}
+
+/// What [`repair_vpk`] did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Repaired {
+    /// The hero models that were converted, by their path in the VPK.
+    pub models: Vec<String>,
+    /// How many camera points were converted in all of them.
+    pub points: usize,
+    /// What the camera check says about the new file.
+    pub note: CameraNote,
+}
+
+/// Writes to `dst` a copy of the VPK at `src` in which every hero body with the old camera is converted to the
+/// current one. `src` is only read. On any error `dst` is not left behind.
+pub fn repair_vpk(src: &Path, dst: &Path) -> Result<Repaired, RepairError> {
+    use deadloader_source2::camera::convert_to_current;
+    let io = |e: std::io::Error| RepairError::Io(e.kind());
+    let mut source = std::io::BufReader::new(std::fs::File::open(src).map_err(io)?);
+    let index = vpk::read_index(&mut source).map_err(RepairError::Vpk)?;
+
+    let mut converted: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut points = 0;
+    for entry in index.entries.iter().filter(|e| is_hero_model(&e.path)) {
+        // A model that cannot be read is not known to be old: it is copied as it is, like every other file.
+        let Ok(data) = vpk::read_entry(&mut source, &index, entry, MAX_MODEL_BYTES) else {
+            continue;
+        };
+        if camera_frame(&data) != Ok(CameraFrame::Old) {
+            continue;
+        }
+        let model = convert_to_current(&data).map_err(|e| RepairError::Model {
+            path: entry.path.clone(),
+            reason: e.to_string(),
+        })?;
+        points += model.attachments.len();
+        converted.push((entry.path.clone(), model.model));
+    }
+    if converted.is_empty() {
+        return Err(RepairError::NothingToRepair);
+    }
+
+    let replacements: Vec<(&str, &[u8])> = converted
+        .iter()
+        .map(|(path, data)| (path.as_str(), data.as_slice()))
+        .collect();
+    let written = (|| {
+        let mut out = std::io::BufWriter::new(std::fs::File::create(dst).map_err(io)?);
+        vpk::rewrite(&mut source, &replacements, &mut out).map_err(RepairError::Vpk)?;
+        let file = out.into_inner().map_err(|e| io(e.into_error()))?;
+        file.sync_all().map_err(io)
+    })();
+    // The same check that called the file old has the last word on the new one.
+    let note = written.and_then(|()| match check_file(dst).note {
+        note if note.state == CameraState::Old => Err(RepairError::NotRepaired),
+        note => Ok(note),
+    });
+    match note {
+        Ok(note) => Ok(Repaired {
+            models: converted.into_iter().map(|(path, _)| path).collect(),
+            points,
+            note,
+        }),
+        Err(error) => {
+            let _ = std::fs::remove_file(dst);
+            Err(error)
+        }
+    }
+}
+
 /// Hero models live under `models/heroes…/` (`heroes_wip`, `heroes_staging`, and whatever comes next).
 fn is_hero_model(path: &str) -> bool {
     path.strip_prefix("models/heroes")
@@ -138,6 +235,7 @@ fn is_hero_model(path: &str) -> bool {
 mod tests {
     use std::io::Cursor;
 
+    use deadloader_source2::camera::{CameraFrame, camera_frame};
     use deadloader_source2::testing::{self as s2, CURRENT_ROTATION, OLD_ROTATION, Point, point};
 
     use super::*;
@@ -259,6 +357,131 @@ mod tests {
             check(&mut Cursor::new(b"PK\x03\x04".to_vec())),
             Err(VpkError::NotAVpk)
         );
+    }
+
+    fn repair_case(
+        name: &str,
+        files: &[(&str, &[u8])],
+    ) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
+        let dir = crate::testing::temp_dir("camera-repair", name);
+        let src = dir.join("source.vpk");
+        std::fs::write(&src, vpk_with(files)).expect("written");
+        let dst = dir.join("repaired.vpk");
+        (dir, src, dst)
+    }
+
+    fn files_in(path: &Path) -> Vec<(String, Vec<u8>)> {
+        let mut r = std::io::BufReader::new(std::fs::File::open(path).expect("opened"));
+        let index = vpk::read_index(&mut r).expect("a valid vpk");
+        index
+            .entries
+            .iter()
+            .map(|e| {
+                let data = vpk::read_entry(&mut r, &index, e, u32::MAX).expect("a readable entry");
+                (e.path.clone(), data)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn repairing_converts_the_old_hero_bodies_and_copies_everything_else() {
+        let (old, current) = (body(OLD_ROTATION), body(CURRENT_ROTATION));
+        let (dir, src, dst) = repair_case(
+            "ok",
+            &[
+                ("materials/skin.vmat_c", b"a material"),
+                (UNICORN, &old),
+                (YAMATO, &current),
+                ("models/heroes_wip/unicorn/horn.vmdl_c", &prop()),
+                ("sounds/hit.vsnd_c", b"a sound"),
+            ],
+        );
+        let source_before = std::fs::read(&src).expect("read");
+        let repaired = repair_vpk(&src, &dst).expect("repaired");
+        assert_eq!(repaired.models, [UNICORN]);
+        assert_eq!(repaired.points, 2);
+        assert_eq!(
+            repaired.note,
+            CameraNote {
+                rev: REVISION,
+                state: CameraState::Current
+            }
+        );
+        assert_eq!(
+            std::fs::read(&src).expect("read"),
+            source_before,
+            "the source is only read"
+        );
+
+        let (before, after) = (files_in(&src), files_in(&dst));
+        assert_eq!(before.len(), after.len());
+        for ((path, was), (new_path, is)) in before.iter().zip(&after) {
+            assert_eq!(path, new_path);
+            if path == UNICORN {
+                assert_ne!(was, is);
+                assert_eq!(camera_frame(is), Ok(CameraFrame::Current));
+            } else {
+                assert_eq!(was, is, "{path}");
+            }
+        }
+        assert_eq!(check_file(&dst).note.state, CameraState::Current);
+        crate::testing::remove_all(&dir);
+    }
+
+    #[test]
+    fn a_file_with_nothing_old_in_it_is_not_repaired() {
+        let current = body(CURRENT_ROTATION);
+        for (name, files) in [
+            ("current", vec![(UNICORN, current.as_slice())]),
+            ("sounds", vec![("sounds/hit.vsnd_c", &b"a sound"[..])]),
+            ("damaged", vec![(UNICORN, &b"damaged"[..])]),
+        ] {
+            let (dir, src, dst) = repair_case(name, &files);
+            assert_eq!(
+                repair_vpk(&src, &dst),
+                Err(RepairError::NothingToRepair),
+                "{name}"
+            );
+            assert!(!dst.exists(), "{name}: nothing is left behind");
+            crate::testing::remove_all(&dir);
+        }
+    }
+
+    #[test]
+    fn an_old_body_that_cannot_be_rewritten_stops_the_repair_and_says_which() {
+        use deadloader_source2::testing::{Packing, Version};
+        let pivots = [point("standing_pivot", "root_motion", OLD_ROTATION)];
+        let older_layout = s2::kv3(&s2::mesh(&pivots), Version::V4, Packing::Raw);
+        let unsupported = s2::resource(&[(*b"MDAT", &older_layout)]);
+        let fine = body(OLD_ROTATION);
+        let (dir, src, dst) = repair_case("layout", &[(UNICORN, &fine), (YAMATO, &unsupported)]);
+        assert_eq!(
+            repair_vpk(&src, &dst),
+            Err(RepairError::Model {
+                path: YAMATO.to_owned(),
+                reason: "not supported: rewriting the older KeyValues3 layout".to_owned(),
+            })
+        );
+        assert!(!dst.exists(), "a half-repaired file is not left behind");
+        crate::testing::remove_all(&dir);
+    }
+
+    #[test]
+    fn a_source_that_cannot_be_read_is_an_error() {
+        let dir = crate::testing::temp_dir("camera-repair", "missing");
+        let dst = dir.join("repaired.vpk");
+        assert_eq!(
+            repair_vpk(&dir.join("gone.vpk"), &dst),
+            Err(RepairError::Io(std::io::ErrorKind::NotFound))
+        );
+        let not_a_vpk = dir.join("zip.vpk");
+        std::fs::write(&not_a_vpk, b"PK\x03\x04").expect("written");
+        assert_eq!(
+            repair_vpk(&not_a_vpk, &dst),
+            Err(RepairError::Vpk(VpkError::NotAVpk))
+        );
+        assert!(!dst.exists());
+        crate::testing::remove_all(&dir);
     }
 
     #[test]
