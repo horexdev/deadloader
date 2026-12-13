@@ -569,6 +569,10 @@ pub struct CameraRepair {
     /// The hero models that were converted, by their path in the VPK.
     pub models: Vec<String>,
     pub points: usize,
+    /// Whether the game's own models were at hand to compare with.
+    pub with_game: bool,
+    /// How many of the points took their rotation from the game's model.
+    pub aligned: usize,
     /// The size of the new file: what the repair costs on disk.
     pub bytes: u64,
 }
@@ -1186,7 +1190,14 @@ impl Session {
     /// Repairs the camera of a library file whose hero body was built before the game update of 2026-10-16
     /// (ADR 0010). The file itself is never changed: a repaired copy joins the mod as its newer version, exactly
     /// like an update, so every profile that used the original uses the copy and the original stays in the library.
-    pub fn repair_camera(&mut self, file_id: &str) -> Result<CameraRepair, SessionError> {
+    ///
+    /// With the game installed (the selected profile's folder, else `fallback_root`), the game's own models are the
+    /// reference for points that were never in the old frame; without it everything is converted as it is.
+    pub fn repair_camera(
+        &mut self,
+        file_id: &str,
+        fallback_root: Option<&Path>,
+    ) -> Result<CameraRepair, SessionError> {
         use crate::library::{CameraState, Successor};
         let (m, original) = self
             .manifest
@@ -1204,7 +1215,11 @@ impl Session {
         std::fs::create_dir_all(&work).map_err(SessionError::Io)?;
         let temp = work.join(format!("{file_id}.vpk"));
         let source = library_path(&self.data_dir, &original.library_path);
-        let built = crate::camera::repair_vpk(&source, &temp);
+        let game_pak = self
+            .game_root()
+            .or_else(|| fallback_root.map(Path::to_path_buf))
+            .map(|root| root.join("game").join("citadel").join("pak01_dir.vpk"));
+        let built = crate::camera::repair_vpk(&source, &temp, game_pak.as_deref());
         let work_file = |op: FileOp| FileEvent {
             src: matches!(op, FileOp::Write).then(|| source.display().to_string()),
             dst: Some(temp.display().to_string()),
@@ -1276,6 +1291,8 @@ impl Session {
                 repaired: new_id.clone(),
                 models: repaired.models,
                 points: repaired.points,
+                with_game: repaired.with_game,
+                aligned: repaired.aligned,
                 bytes,
             }),
             Err(error) => {
@@ -2768,7 +2785,7 @@ mod tests {
         let original_path = f.data().join("library/local-1/1/0.vpk");
         let original_bytes = std::fs::read(&original_path).expect("original");
 
-        let repair = s.repair_camera("local-1-1-0").expect("repaired");
+        let repair = s.repair_camera("local-1-1-0", None).expect("repaired");
         assert_eq!(repair.mod_id, "local-1");
         assert_eq!(repair.original, "local-1-1-0");
         assert_eq!(repair.repaired, "local-1-2-0");
@@ -2833,6 +2850,44 @@ mod tests {
     }
 
     #[test]
+    fn with_the_game_installed_the_repair_compares_with_the_games_models() {
+        use deadloader_source2::testing::{CURRENT_ROTATION, OLD_ROTATION, model, point};
+        let odd = [
+            0.0,
+            -std::f32::consts::FRAC_1_SQRT_2,
+            0.0,
+            std::f32::consts::FRAC_1_SQRT_2,
+        ];
+        let skin = model(&[&[
+            point("standing_pivot", "root_motion", OLD_ROTATION),
+            point("aim", "root_motion", odd),
+        ]]);
+        let games = model(&[&[
+            point("standing_pivot", "root_motion", CURRENT_ROTATION),
+            point("aim", "root_motion", CURRENT_ROTATION),
+        ]]);
+        let f = Fixture::new("repair-game");
+        let root = f.game();
+        let (pak_dir, pak_part) = crate::testing::vpk_in_parts(&[(UNICORN, &games)]);
+        let citadel = root.join("game").join("citadel");
+        std::fs::write(citadel.join("pak01_dir.vpk"), pak_dir).expect("pak");
+        std::fs::write(citadel.join("pak01_000.vpk"), pak_part).expect("pak part");
+
+        let mut s = with_skin(&f, &skin);
+        // The profile has no game folder yet: the one the caller knows is used.
+        let repair = s
+            .repair_camera("local-1-1-0", Some(&root))
+            .expect("repaired");
+        assert!(repair.with_game);
+        assert_eq!((repair.points, repair.aligned), (2, 1));
+
+        s.undo_camera_repair(&repair.repaired).expect("undone");
+        let alone = s.repair_camera("local-1-1-0", None).expect("repaired");
+        assert!(!alone.with_game);
+        assert_eq!(alone.aligned, 0);
+    }
+
+    #[test]
     fn only_a_file_with_the_old_camera_that_nothing_replaced_is_repaired() {
         use deadloader_source2::testing::{CURRENT_ROTATION, OLD_ROTATION};
         let f = Fixture::new("repair-refused");
@@ -2841,23 +2896,23 @@ mod tests {
             Err(SessionError::NotRepairable(id)) => id,
             other => panic!("{other:?}"),
         };
-        assert_eq!(refused(s.repair_camera("local-1-1-0")), "local-1-1-0");
+        assert_eq!(refused(s.repair_camera("local-1-1-0", None)), "local-1-1-0");
         assert!(matches!(
-            s.repair_camera("nope"),
+            s.repair_camera("nope", None),
             Err(SessionError::UnknownFile(_))
         ));
         drop(s);
 
         let f = Fixture::new("repair-twice");
         let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
-        s.repair_camera("local-1-1-0").expect("repaired");
+        s.repair_camera("local-1-1-0", None).expect("repaired");
         assert_eq!(
-            refused(s.repair_camera("local-1-1-0")),
+            refused(s.repair_camera("local-1-1-0", None)),
             "local-1-1-0",
             "already replaced"
         );
         assert_eq!(
-            refused(s.repair_camera("local-1-2-0")),
+            refused(s.repair_camera("local-1-2-0", None)),
             "local-1-2-0",
             "the repaired file is current"
         );
@@ -2877,7 +2932,7 @@ mod tests {
         let mut s = with_skin(&f, &body);
         let before = s.manifest.clone();
         assert!(matches!(
-            s.repair_camera("local-1-1-0"),
+            s.repair_camera("local-1-1-0", None),
             Err(SessionError::Camera(
                 crate::camera::RepairError::Model { .. }
             ))
@@ -2893,7 +2948,7 @@ mod tests {
         use deadloader_source2::testing::OLD_ROTATION;
         let f = Fixture::new("repair-undo");
         let mut s = with_skin(&f, &hero_body(OLD_ROTATION));
-        s.repair_camera("local-1-1-0").expect("repaired");
+        s.repair_camera("local-1-1-0", None).expect("repaired");
 
         assert!(matches!(
             s.undo_camera_repair("local-1-1-0"),
@@ -2912,7 +2967,9 @@ mod tests {
         assert!(f.data().join("library/local-1/1/0.vpk").is_file());
 
         // It can be repaired again.
-        let again = s.repair_camera("local-1-1-0").expect("repaired again");
+        let again = s
+            .repair_camera("local-1-1-0", None)
+            .expect("repaired again");
         assert_eq!(chosen(&s), [again.repaired]);
     }
 

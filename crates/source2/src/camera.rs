@@ -190,12 +190,27 @@ pub struct Converted {
     pub meshes: usize,
     /// Names of the attachments that were converted, each once, in the model's order.
     pub attachments: Vec<String>,
+    /// Of those, the ones whose rotation was taken from the reference model instead (see
+    /// [`convert_to_current_with`]).
+    pub aligned: Vec<String>,
 }
 
 /// Re-expresses every attachment on `root_motion` of an old-camera model in the frame the game uses since
 /// 2026-10-16. The author's own values are converted, not replaced: a camera the author moved stays moved.
 /// Nothing else in the model changes, except that the rewritten mesh data is stored uncompressed.
 pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
+    convert_to_current_with(model, None)
+}
+
+/// [`convert_to_current`] with the game's own copy of the model at hand: `reference` holds the attachments of one
+/// of its meshes. Some skins carry points on `root_motion` that were never in the old frame (an `aim` or `zipline`
+/// turned a quarter away from the game's, which the game did not mind before the update). Converting those gives
+/// nonsense, so a converted rotation that is further than [`TOLERANCE_DEGREES`] from the game's rotation of the
+/// same point is replaced by the game's. Offsets are always the author's own, converted.
+pub fn convert_to_current_with(
+    model: &[u8],
+    reference: Option<&[Attachment]>,
+) -> Result<Converted, ConvertError> {
     match camera_frame(model).map_err(ConvertError::Read)? {
         CameraFrame::Old => {}
         other => return Err(ConvertError::NotOld(other)),
@@ -204,6 +219,7 @@ pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
     let blocks = resource::blocks(model).map_err(ConvertError::Read)?;
     let mut rewritten: Vec<(usize, Vec<u8>)> = Vec::new();
     let mut names: Vec<String> = Vec::new();
+    let mut aligned: Vec<String> = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
         if block.kind != MESH_BLOCK {
             continue;
@@ -215,6 +231,14 @@ pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
             let Some(found) = influences(attachment) else {
                 continue;
             };
+            let name = attachment.get("key").and_then(Node::as_str);
+            // The game's rotation of the same point, where the game has it on the same bone.
+            let in_game = reference
+                .into_iter()
+                .flatten()
+                .find(|a| Some(a.name.as_str()) == name)
+                .and_then(|a| a.influences.iter().find(|i| i.bone == ROOT_BONE))
+                .map(|i| i.rotation);
             let mut converted = false;
             for influence in found.iter().filter(|i| i.bone == ROOT_BONE) {
                 let rotation = stored::<4>(influence.rotation).ok_or(not_floats)?;
@@ -222,12 +246,23 @@ pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
                 let [x, y, z, w] = rotation.map(|(_, value)| f64::from(value));
                 // The old frame is the current one turned by (0.5, 0.5, 0.5, 0.5), a third of a turn about the
                 // diagonal: the rotation is multiplied by it from the left …
-                let turned = [
+                let mut turned = [
                     0.5 * (x + w + z - y),
                     0.5 * (y - z + w + x),
                     0.5 * (z + y - x + w),
                     0.5 * (w - x - y - z),
                 ];
+                // A point that was not in the old frame to begin with: the game's own rotation is the safe one.
+                if let Some(game) = in_game
+                    && degrees_between(turned, game) > TOLERANCE_DEGREES
+                {
+                    turned = game;
+                    if let Some(name) = name
+                        && !aligned.iter().any(|known| known == name)
+                    {
+                        aligned.push(name.to_owned());
+                    }
+                }
                 for ((slot, _), value) in rotation.iter().zip(turned) {
                     edits.push((*slot, value as f32));
                 }
@@ -237,7 +272,7 @@ pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
                 converted = true;
             }
             if converted
-                && let Some(name) = attachment.get("key").and_then(Node::as_str)
+                && let Some(name) = name
                 && !names.iter().any(|known| known == name)
             {
                 names.push(name.to_owned());
@@ -266,6 +301,7 @@ pub fn convert_to_current(model: &[u8]) -> Result<Converted, ConvertError> {
         model: converted,
         meshes: rewritten.len(),
         attachments: names,
+        aligned,
     })
 }
 
@@ -474,6 +510,77 @@ mod tests {
         assert_eq!(mixed.influences[1].bone, "spine_2");
         assert_eq!(mixed.influences[1].rotation, [-0.5, -0.5, -0.5, 0.5]);
         assert_eq!(mixed.influences[1].offset, [1.0, 2.0, 3.0]);
+    }
+
+    fn reference_point(name: &str, bone: &str, rotation: [f64; 4]) -> Attachment {
+        Attachment {
+            name: name.to_owned(),
+            influences: vec![Influence {
+                bone: bone.to_owned(),
+                rotation,
+                offset: [7.0, 7.0, 7.0],
+            }],
+        }
+    }
+
+    #[test]
+    fn a_point_that_was_never_in_the_old_frame_takes_the_games_rotation_and_keeps_its_own_place() {
+        // The quarter turn some skins carry on `aim` and `zipline`: converted, it is a quarter turn off the game's.
+        let odd = [0.0, -QUARTER_TURN_PART, 0.0, QUARTER_TURN_PART];
+        let mut aim = point("aim", "root_motion", odd);
+        aim.offset = [0.5, 58.0, -0.25];
+        let mut points = pivots(old_with_yaw(10.0)).to_vec();
+        points.extend([
+            aim,
+            point("zipline", "root_motion", odd),
+            point("mod_only", "root_motion", odd),
+            point("lean", "root_motion", OLD_ROTATION),
+        ]);
+        let game = [
+            reference_point("standing_pivot", "root_motion", [0.0, 0.0, 0.0, 1.0]),
+            reference_point("aim", "root_motion", [0.0, 0.0, 0.0, 1.0]),
+            // The game hangs this one on another bone: nothing to compare with.
+            reference_point("zipline", "spine_0", [0.0, 0.0, 0.0, 1.0]),
+            reference_point("lean", "root_motion", [0.0, 0.0, 0.0, 1.0]),
+        ];
+        let model = testing::model(&[&points, &points]);
+        let converted = convert_to_current_with(&model, Some(&game)).expect("converted");
+        assert_eq!(converted.aligned, ["aim"]);
+        assert_eq!(converted.attachments.len(), 6);
+
+        let quarter = [
+            f64::from(QUARTER_TURN_PART),
+            0.0,
+            0.0,
+            f64::from(QUARTER_TURN_PART),
+        ];
+        for mesh in attachments(&converted.model).expect("readable") {
+            let aim = &named(&mesh, "aim").influences[0];
+            assert_eq!(aim.rotation, [0.0, 0.0, 0.0, 1.0], "the game's rotation");
+            assert_eq!(
+                aim.offset,
+                [-0.25, 0.5, 58.0],
+                "the author's place, converted"
+            );
+            // The author's tilted camera is within the tolerance of the game's: it stays the author's.
+            let standing = &named(&mesh, "standing_pivot").influences[0];
+            let tilt: Vec<f64> = yaw(10.0).iter().map(|x| f64::from(*x)).collect();
+            assert!(close(&standing.rotation, &tilt), "{:?}", standing.rotation);
+            // Nothing in the game to compare with: converted like everything else.
+            for name in ["zipline", "mod_only"] {
+                let rotation = named(&mesh, name).influences[0].rotation;
+                assert!(close(&rotation, &quarter), "{name}: {rotation:?}");
+            }
+            assert_eq!(
+                named(&mesh, "lean").influences[0].rotation,
+                [0.0, 0.0, 0.0, 1.0]
+            );
+        }
+        // Without the game's model everything is converted.
+        let alone = convert(&model);
+        assert_eq!(alone.aligned, Vec::<String>::new());
+        let mesh = &attachments(&alone.model).expect("readable")[0];
+        assert!(close(&named(mesh, "aim").influences[0].rotation, &quarter));
     }
 
     #[test]

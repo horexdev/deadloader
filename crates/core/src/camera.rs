@@ -166,18 +166,44 @@ pub struct Repaired {
     pub points: usize,
     /// What the camera check says about the new file.
     pub note: CameraNote,
+    /// Whether the game's own models were at hand to compare with.
+    pub with_game: bool,
+    /// How many of the points took their rotation from the game's model because they were never in the old frame.
+    pub aligned: usize,
 }
 
 /// Writes to `dst` a copy of the VPK at `src` in which every hero body with the old camera is converted to the
 /// current one. `src` is only read. On any error `dst` is not left behind.
-pub fn repair_vpk(src: &Path, dst: &Path) -> Result<Repaired, RepairError> {
-    use deadloader_source2::camera::convert_to_current;
+///
+/// `game_pak` is the game's own `pak01_dir.vpk`, when the game is installed: the game's copy of each model is the
+/// reference for points that were never in the old frame (see `convert_to_current_with`). Without it, or for a
+/// model the game does not have, everything is converted as it is.
+pub fn repair_vpk(
+    src: &Path,
+    dst: &Path,
+    game_pak: Option<&Path>,
+) -> Result<Repaired, RepairError> {
+    use deadloader_source2::camera::{attachments, convert_to_current_with};
     let io = |e: std::io::Error| RepairError::Io(e.kind());
     let mut source = std::io::BufReader::new(std::fs::File::open(src).map_err(io)?);
     let index = vpk::read_index(&mut source).map_err(RepairError::Vpk)?;
 
+    // The game's package, when it is there and readable; its directory is read once.
+    let game = game_pak.and_then(|pak| {
+        let file = std::fs::File::open(pak).ok()?;
+        let index = vpk::read_index(&mut std::io::BufReader::new(file)).ok()?;
+        Some((pak, index))
+    });
+    // One mesh of the game's copy of the model at `path`: its attachments are the same in every mesh.
+    let games_points = |path: &str| {
+        let (pak, index) = game.as_ref()?;
+        let entry = index.entries.iter().find(|e| e.path == path)?;
+        let model = vpk::read_entry_at(pak, index, entry, MAX_MODEL_BYTES).ok()?;
+        attachments(&model).ok()?.into_iter().next()
+    };
+
     let mut converted: Vec<(String, Vec<u8>)> = Vec::new();
-    let mut points = 0;
+    let (mut points, mut aligned) = (0, 0);
     for entry in index.entries.iter().filter(|e| is_hero_model(&e.path)) {
         // A model that cannot be read is not known to be old: it is copied as it is, like every other file.
         let Ok(data) = vpk::read_entry(&mut source, &index, entry, MAX_MODEL_BYTES) else {
@@ -186,11 +212,15 @@ pub fn repair_vpk(src: &Path, dst: &Path) -> Result<Repaired, RepairError> {
         if camera_frame(&data) != Ok(CameraFrame::Old) {
             continue;
         }
-        let model = convert_to_current(&data).map_err(|e| RepairError::Model {
-            path: entry.path.clone(),
-            reason: e.to_string(),
+        let reference = games_points(&entry.path);
+        let model = convert_to_current_with(&data, reference.as_deref()).map_err(|e| {
+            RepairError::Model {
+                path: entry.path.clone(),
+                reason: e.to_string(),
+            }
         })?;
         points += model.attachments.len();
+        aligned += model.aligned.len();
         converted.push((entry.path.clone(), model.model));
     }
     if converted.is_empty() {
@@ -217,6 +247,8 @@ pub fn repair_vpk(src: &Path, dst: &Path) -> Result<Repaired, RepairError> {
             models: converted.into_iter().map(|(path, _)| path).collect(),
             points,
             note,
+            with_game: game.is_some(),
+            aligned,
         }),
         Err(error) => {
             let _ = std::fs::remove_file(dst);
@@ -397,7 +429,7 @@ mod tests {
             ],
         );
         let source_before = std::fs::read(&src).expect("read");
-        let repaired = repair_vpk(&src, &dst).expect("repaired");
+        let repaired = repair_vpk(&src, &dst, None).expect("repaired");
         assert_eq!(repaired.models, [UNICORN]);
         assert_eq!(repaired.points, 2);
         assert_eq!(
@@ -429,6 +461,59 @@ mod tests {
     }
 
     #[test]
+    fn the_games_own_model_straightens_points_that_were_never_in_the_old_frame() {
+        use deadloader_source2::camera::attachments;
+        let odd = [
+            0.0,
+            -std::f32::consts::FRAC_1_SQRT_2,
+            0.0,
+            std::f32::consts::FRAC_1_SQRT_2,
+        ];
+        let old_skin = s2::model(&[&[
+            point("standing_pivot", "root_motion", OLD_ROTATION),
+            point("crouching_pivot", "root_motion", OLD_ROTATION),
+            point("aim", "root_motion", odd),
+        ]]);
+        let games = s2::model(&[&[
+            point("standing_pivot", "root_motion", CURRENT_ROTATION),
+            point("crouching_pivot", "root_motion", CURRENT_ROTATION),
+            point("aim", "root_motion", CURRENT_ROTATION),
+        ]]);
+        let (dir, src, dst) = repair_case("game", &[(UNICORN, &old_skin), (YAMATO, &old_skin)]);
+        // The game has the first hero's model, in its numbered part, and not the second's.
+        let (pak_dir, pak_part) =
+            crate::testing::vpk_in_parts(&[("sounds/a.vsnd_c", b"x"), (UNICORN, &games)]);
+        let pak = dir.join("pak01_dir.vpk");
+        std::fs::write(&pak, pak_dir).expect("written");
+        std::fs::write(dir.join("pak01_000.vpk"), pak_part).expect("written");
+
+        let repaired = repair_vpk(&src, &dst, Some(&pak)).expect("repaired");
+        assert!(repaired.with_game);
+        assert_eq!(repaired.aligned, 1, "the first hero's aim");
+        assert_eq!(repaired.points, 6);
+        let aim_of = |path: &str| {
+            let files = files_in(&dst);
+            let model = &files.iter().find(|(p, _)| p == path).expect("the model").1;
+            let meshes = attachments(model).expect("readable");
+            let aim = meshes[0].iter().find(|a| a.name == "aim").expect("aim");
+            aim.influences[0].rotation
+        };
+        assert_eq!(aim_of(UNICORN), [0.0, 0.0, 0.0, 1.0], "the game's rotation");
+        assert_ne!(
+            aim_of(YAMATO),
+            [0.0, 0.0, 0.0, 1.0],
+            "nothing to compare with: converted as it is"
+        );
+
+        // A game package that cannot be read is the same as no game: the repair still happens.
+        std::fs::remove_file(&dst).expect("removed");
+        let no_game = repair_vpk(&src, &dst, Some(&dir.join("gone_dir.vpk"))).expect("repaired");
+        assert!(!no_game.with_game);
+        assert_eq!(no_game.aligned, 0);
+        crate::testing::remove_all(&dir);
+    }
+
+    #[test]
     fn a_file_with_nothing_old_in_it_is_not_repaired() {
         let current = body(CURRENT_ROTATION);
         for (name, files) in [
@@ -438,7 +523,7 @@ mod tests {
         ] {
             let (dir, src, dst) = repair_case(name, &files);
             assert_eq!(
-                repair_vpk(&src, &dst),
+                repair_vpk(&src, &dst, None),
                 Err(RepairError::NothingToRepair),
                 "{name}"
             );
@@ -456,7 +541,7 @@ mod tests {
         let fine = body(OLD_ROTATION);
         let (dir, src, dst) = repair_case("layout", &[(UNICORN, &fine), (YAMATO, &unsupported)]);
         assert_eq!(
-            repair_vpk(&src, &dst),
+            repair_vpk(&src, &dst, None),
             Err(RepairError::Model {
                 path: YAMATO.to_owned(),
                 reason: "not supported: rewriting the older KeyValues3 layout".to_owned(),
@@ -471,13 +556,13 @@ mod tests {
         let dir = crate::testing::temp_dir("camera-repair", "missing");
         let dst = dir.join("repaired.vpk");
         assert_eq!(
-            repair_vpk(&dir.join("gone.vpk"), &dst),
+            repair_vpk(&dir.join("gone.vpk"), &dst, None),
             Err(RepairError::Io(std::io::ErrorKind::NotFound))
         );
         let not_a_vpk = dir.join("zip.vpk");
         std::fs::write(&not_a_vpk, b"PK\x03\x04").expect("written");
         assert_eq!(
-            repair_vpk(&not_a_vpk, &dst),
+            repair_vpk(&not_a_vpk, &dst, None),
             Err(RepairError::Vpk(VpkError::NotAVpk))
         );
         assert!(!dst.exists());

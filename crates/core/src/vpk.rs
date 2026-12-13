@@ -163,6 +163,49 @@ pub fn read_entry<R: Read + Seek>(
     Ok(data)
 }
 
+/// Reads one entry of the package whose directory file is at `dir_file`, wherever its data is: in the directory
+/// file itself or in a numbered part next to it (`pak01_dir.vpk` → `pak01_007.vpk`), which is how the game's own
+/// packages are stored. Checked against the directory's CRC32 like [`read_entry`].
+pub fn read_entry_at(
+    dir_file: &std::path::Path,
+    index: &Index,
+    entry: &Entry,
+    max_len: u32,
+) -> Result<Vec<u8>, VpkError> {
+    let open =
+        |path: &std::path::Path| std::fs::File::open(path).map_err(|e| VpkError::Io(e.kind()));
+    if entry.in_dir_file() {
+        return read_entry(&mut open(dir_file)?, index, entry, max_len);
+    }
+    if entry.preload_len != 0 {
+        return Err(VpkError::Preloaded);
+    }
+    if entry.length > max_len {
+        return Err(VpkError::EntryTooLarge);
+    }
+    let name = dir_file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.strip_suffix("_dir.vpk"))
+        .ok_or(VpkError::InAnotherFile)?;
+    let part = dir_file.with_file_name(format!("{name}_{:03}.vpk", entry.archive_index));
+    let mut file = open(&part)?;
+    // In a part the offset counts from the start of the file.
+    file.seek(SeekFrom::Start(u64::from(entry.offset)))
+        .map_err(io_error)?;
+    let mut data = Vec::new();
+    file.take(u64::from(entry.length))
+        .read_to_end(&mut data)
+        .map_err(io_error)?;
+    if data.len() != entry.length as usize {
+        return Err(VpkError::Truncated);
+    }
+    if crc32(&data) != entry.crc32 {
+        return Err(VpkError::ChecksumMismatch);
+    }
+    Ok(data)
+}
+
 /// Writes a copy of a single-file VPK to `out` with the data of some of its files replaced: `(path, new data)`.
 /// Every other file keeps its bytes; offsets, lengths and checksums in the directory follow, and so do the
 /// package's own MD5 checksums when it carries them. A signature, if there was one, is dropped: it would no longer
@@ -585,6 +628,58 @@ mod tests {
         );
         assert_eq!(short, Err(VpkError::Truncated));
         assert_eq!(out, b"", "nothing was written for the refused packages");
+    }
+
+    #[test]
+    fn an_entry_is_read_from_the_numbered_part_that_holds_it() {
+        let dir = crate::testing::temp_dir("vpk", "parts");
+        let (dir_file, part) = crate::testing::vpk_in_parts(&[
+            ("models/a.vmdl_c", b"first model"),
+            ("models/c.vmdl_c", b"the third file"),
+        ]);
+        let path = dir.join("pak01_dir.vpk");
+        std::fs::write(&path, &dir_file).expect("written");
+        let index = read_index(&mut dir_file.as_slice()).expect("valid vpk");
+        let second = &index.entries[1];
+
+        // Without the part there is nothing to read.
+        assert_eq!(
+            read_entry_at(&path, &index, second, 1024),
+            Err(VpkError::Io(io::ErrorKind::NotFound))
+        );
+        std::fs::write(dir.join("pak01_000.vpk"), &part).expect("written");
+        assert_eq!(
+            read_entry_at(&path, &index, second, 1024).expect("read"),
+            b"the third file"
+        );
+        assert_eq!(
+            read_entry_at(&path, &index, second, 3),
+            Err(VpkError::EntryTooLarge)
+        );
+
+        let mut damaged = part.clone();
+        let last = damaged.len() - 1;
+        damaged[last] ^= 1;
+        std::fs::write(dir.join("pak01_000.vpk"), &damaged).expect("written");
+        assert_eq!(
+            read_entry_at(&path, &index, second, 1024),
+            Err(VpkError::ChecksumMismatch)
+        );
+        assert_eq!(
+            read_entry_at(&path, &index, &index.entries[0], 1024).expect("read"),
+            b"first model"
+        );
+
+        // A package that keeps its own data is read from the directory file.
+        let own = crate::testing::vpk_with(&[("a.txt", b"payload")]);
+        let own_path = dir.join("pak07_dir.vpk");
+        std::fs::write(&own_path, &own).expect("written");
+        let own_index = read_index(&mut own.as_slice()).expect("valid vpk");
+        assert_eq!(
+            read_entry_at(&own_path, &own_index, &own_index.entries[0], 1024).expect("read"),
+            b"payload"
+        );
+        crate::testing::remove_all(&dir);
     }
 
     #[test]
