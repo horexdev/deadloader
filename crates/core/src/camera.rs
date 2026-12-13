@@ -1,0 +1,284 @@
+//! Does a mod carry a hero model built before the game moved the camera points?
+//!
+//! The game update of 2026-10-16 changed the frame of the camera points in every hero model. A skin that replaces a
+//! hero model and was compiled before that date still has the old values: with it the camera sits inside the hero
+//! and stops following. This module looks at the hero models inside one VPK and says which case it is. It reads
+//! the file and changes nothing.
+
+use std::io::{Read, Seek};
+
+use deadloader_source2::camera::{CameraFrame, camera_frame};
+
+use crate::vpk::{self, VpkError};
+
+/// The largest model that is read. The game's own hero bodies are 4–7 MB; skins seen so far stay under 60 MB.
+pub const MAX_MODEL_BYTES: u32 = 256 * 1024 * 1024;
+
+/// What one VPK means for the camera.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Camera {
+    /// At least one hero body has the old camera points: the camera breaks for that hero.
+    Old,
+    /// Every hero body in the file is built for the current game.
+    Current,
+    /// There is a hero model that could not be read or whose camera points fit neither case.
+    Unknown,
+    /// No hero body inside: the file cannot affect the camera this way.
+    NoHeroBody,
+}
+
+/// The result for one VPK, with the detail the log needs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CameraCheck {
+    pub camera: Camera,
+    /// Every hero model that mattered or failed, in the VPK's order. Models without camera points are left out.
+    pub models: Vec<ModelCheck>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelCheck {
+    /// The path inside the VPK, e.g. `models/heroes_wip/unicorn/unicorn.vmdl_c`.
+    pub path: String,
+    pub result: ModelResult,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModelResult {
+    Old,
+    Current,
+    /// The camera points disagree with each other or fit neither frame.
+    Unclear,
+    /// The model could not be read; the text is technical detail for the log.
+    Unreadable(String),
+}
+
+/// Checks every hero model of a `_dir.vpk`. An error means the VPK itself could not be read.
+pub fn check<R: Read + Seek>(r: &mut R) -> Result<CameraCheck, VpkError> {
+    let index = vpk::read_index(r)?;
+    let mut models = Vec::new();
+    for entry in index.entries.iter().filter(|e| is_hero_model(&e.path)) {
+        let result = match vpk::read_entry(r, &index, entry, MAX_MODEL_BYTES) {
+            Err(error) => ModelResult::Unreadable(error.to_string()),
+            Ok(data) => match camera_frame(&data) {
+                Ok(CameraFrame::NoPivots) => continue,
+                Ok(CameraFrame::Old) => ModelResult::Old,
+                Ok(CameraFrame::Current) => ModelResult::Current,
+                Ok(CameraFrame::Unclear) => ModelResult::Unclear,
+                Err(error) => ModelResult::Unreadable(error.to_string()),
+            },
+        };
+        models.push(ModelCheck {
+            path: entry.path.clone(),
+            result,
+        });
+    }
+    let has = |wanted: fn(&ModelResult) -> bool| models.iter().any(|m| wanted(&m.result));
+    let camera = if has(|r| *r == ModelResult::Old) {
+        Camera::Old
+    } else if has(|r| matches!(r, ModelResult::Unclear | ModelResult::Unreadable(_))) {
+        Camera::Unknown
+    } else if models.is_empty() {
+        Camera::NoHeroBody
+    } else {
+        Camera::Current
+    };
+    Ok(CameraCheck { camera, models })
+}
+
+/// Hero models live under `models/heroes…/` (`heroes_wip`, `heroes_staging`, and whatever comes next).
+fn is_hero_model(path: &str) -> bool {
+    path.strip_prefix("models/heroes")
+        .is_some_and(|rest| rest.contains('/') && rest.ends_with(".vmdl_c"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+
+    use deadloader_source2::testing::{self as s2, CURRENT_ROTATION, OLD_ROTATION, Point, point};
+
+    use super::*;
+    use crate::testing::vpk_with;
+
+    fn body(rotation: [f32; 4]) -> Vec<u8> {
+        let pivots: [Point; 2] = [
+            point("standing_pivot", "root_motion", rotation),
+            point("crouching_pivot", "root_motion", rotation),
+        ];
+        s2::model(&[&pivots, &pivots])
+    }
+
+    fn prop() -> Vec<u8> {
+        s2::model(&[&[point("muzzle", "weapon", OLD_ROTATION)]])
+    }
+
+    fn check_files(files: &[(&str, &[u8])]) -> CameraCheck {
+        check(&mut Cursor::new(vpk_with(files))).expect("readable")
+    }
+
+    fn results(check: &CameraCheck) -> Vec<(&str, &ModelResult)> {
+        check
+            .models
+            .iter()
+            .map(|m| (m.path.as_str(), &m.result))
+            .collect()
+    }
+
+    const UNICORN: &str = "models/heroes_wip/unicorn/unicorn.vmdl_c";
+    const YAMATO: &str = "models/heroes_staging/yamato_v2/yamato.vmdl_c";
+
+    #[test]
+    fn a_skin_built_before_the_update_has_the_old_camera() {
+        let checked = check_files(&[
+            ("materials/skin.vmat_c", b"not a model"),
+            (UNICORN, &body(OLD_ROTATION)),
+        ]);
+        assert_eq!(checked.camera, Camera::Old);
+        assert_eq!(results(&checked), [(UNICORN, &ModelResult::Old)]);
+    }
+
+    #[test]
+    fn a_skin_built_for_the_current_game_is_current() {
+        let checked = check_files(&[(UNICORN, &body(CURRENT_ROTATION))]);
+        assert_eq!(checked.camera, Camera::Current);
+        assert_eq!(results(&checked), [(UNICORN, &ModelResult::Current)]);
+    }
+
+    #[test]
+    fn one_old_hero_body_is_enough_whatever_else_is_in_the_file() {
+        let checked = check_files(&[
+            (UNICORN, &body(CURRENT_ROTATION)),
+            ("models/heroes_wip/unicorn/broken.vmdl_c", b"damaged"),
+            (YAMATO, &body(OLD_ROTATION)),
+        ]);
+        assert_eq!(checked.camera, Camera::Old);
+        assert_eq!(checked.models.len(), 3);
+    }
+
+    #[test]
+    fn mods_without_a_hero_body_cannot_affect_the_camera() {
+        assert_eq!(check_files(&[]).camera, Camera::NoHeroBody);
+        let checked = check_files(&[
+            ("sounds/hit.vsnd_c", b"sound"),
+            // A model outside the heroes folders is not opened at all.
+            ("models/props/crate.vmdl_c", b"damaged"),
+            ("models/heroes_other.vmdl_c", b"damaged"),
+            // A prop that ships next to a hero has no camera pivots.
+            ("models/heroes_wip/unicorn/horn.vmdl_c", &prop()),
+        ]);
+        assert_eq!(checked.camera, Camera::NoHeroBody);
+        assert_eq!(checked.models, []);
+    }
+
+    #[test]
+    fn a_hero_model_that_cannot_be_read_is_unknown_and_says_why() {
+        let checked = check_files(&[(UNICORN, &body(CURRENT_ROTATION)), (YAMATO, b"damaged")]);
+        assert_eq!(checked.camera, Camera::Unknown);
+        assert_eq!(
+            results(&checked),
+            [
+                (UNICORN, &ModelResult::Current),
+                (
+                    YAMATO,
+                    &ModelResult::Unreadable("not a compiled resource".into())
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn pivots_that_fit_neither_frame_are_unknown() {
+        let half_turn = [0.0, 0.0, 1.0, 0.0];
+        let checked = check_files(&[(UNICORN, &body(half_turn))]);
+        assert_eq!(checked.camera, Camera::Unknown);
+        assert_eq!(results(&checked), [(UNICORN, &ModelResult::Unclear)]);
+    }
+
+    #[test]
+    fn a_model_damaged_inside_the_vpk_is_reported_not_trusted() {
+        let mut file = vpk_with(&[(UNICORN, &body(OLD_ROTATION))]);
+        let last = file.len() - 1;
+        file[last] ^= 0x40;
+        let checked = check(&mut Cursor::new(file)).expect("readable");
+        assert_eq!(checked.camera, Camera::Unknown);
+        assert_eq!(
+            results(&checked),
+            [(
+                UNICORN,
+                &ModelResult::Unreadable("the file inside the VPK is damaged".into())
+            )]
+        );
+    }
+
+    #[test]
+    fn a_file_that_is_not_a_vpk_is_an_error() {
+        assert_eq!(
+            check(&mut Cursor::new(b"PK\x03\x04".to_vec())),
+            Err(VpkError::NotAVpk)
+        );
+    }
+
+    #[test]
+    fn hero_models_are_recognised_by_their_folder() {
+        for path in [
+            UNICORN,
+            YAMATO,
+            "models/heroes/haze/haze.vmdl_c",
+            "models/heroes_v9/a/b/c.vmdl_c",
+        ] {
+            assert!(is_hero_model(path), "{path}");
+        }
+        for path in [
+            "models/heroes_wip/unicorn/unicorn.vmat_c",
+            "models/heroes.vmdl_c",
+            "models/props/heroes/statue.vmdl_c",
+            "heroes_wip/unicorn/unicorn.vmdl_c",
+            "models/heroes_wip/unicorn/unicorn.vmdl_c.bak",
+        ] {
+            assert!(!is_hero_model(path), "{path}");
+        }
+    }
+
+    /// Runs only where the game is installed: `DEADLOADER_TEST_GAME_PAK` names the game's `pak01_dir.vpk`.
+    /// It is the guard against the game changing the format again: every hero body the game ships must still be
+    /// readable, and the bodies must be in the frame this code calls current.
+    #[test]
+    fn the_installed_games_hero_bodies_read_as_current() {
+        let Some(pak) = std::env::var_os("DEADLOADER_TEST_GAME_PAK") else {
+            return;
+        };
+        let pak = std::path::PathBuf::from(pak);
+        let index = vpk::read_index(&mut std::io::BufReader::new(
+            std::fs::File::open(&pak).expect("readable"),
+        ))
+        .expect("readable");
+        let (mut current, mut old, mut none, mut failed) = (0, Vec::new(), 0, Vec::new());
+        for entry in index.entries.iter().filter(|e| is_hero_model(&e.path)) {
+            // The game keeps its data in numbered parts next to the directory file.
+            let part = pak
+                .to_str()
+                .expect("readable")
+                .replace("_dir.vpk", &format!("_{:03}.vpk", entry.archive_index));
+            let mut data = vec![0; entry.length as usize];
+            let mut file = std::fs::File::open(part).expect("readable");
+            file.seek(std::io::SeekFrom::Start(u64::from(entry.offset)))
+                .expect("readable");
+            file.read_exact(&mut data).expect("readable");
+            assert_eq!(vpk::crc32(&data), entry.crc32, "{}", entry.path);
+            match camera_frame(&data) {
+                Ok(CameraFrame::Current) => current += 1,
+                Ok(CameraFrame::Old) => old.push(entry.path.clone()),
+                Ok(CameraFrame::NoPivots) => none += 1,
+                Ok(CameraFrame::Unclear) => failed.push(format!("{}: unclear", entry.path)),
+                Err(error) => failed.push(format!("{}: {error}", entry.path)),
+            }
+        }
+        println!("current {current}, old {old:?}, without pivots {none}");
+        assert_eq!(failed, Vec::<String>::new());
+        // The game still ships a leftover or two in the old frame (an unused earlier body of a hero).
+        assert!(
+            current >= 30 && old.len() * 10 < current,
+            "current {current}, old {old:?}"
+        );
+    }
+}

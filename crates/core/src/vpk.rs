@@ -1,9 +1,10 @@
 //! Reading the directory (file index) of Valve VPK packages, versions 1 and 2.
 //!
-//! Only the header and the directory tree are read — never file data — so this is cheap even for large packages and
-//! is what conflict, part and variant detection work from: the path and CRC32 of every file inside.
+//! [`read_index`] reads only the header and the directory tree, never file data, so it is cheap even for large
+//! packages; conflict, part and variant detection work from it: the path and CRC32 of every file inside.
+//! [`read_entry`] reads one file's data, for the few checks that have to look inside a model.
 
-use std::io::{self, Read};
+use std::io::{self, Read, Seek, SeekFrom};
 
 pub const SIGNATURE: u32 = 0x55AA_1234;
 /// Archive index meaning "the data follows the tree inside the `_dir.vpk` itself" (all single-file mods).
@@ -17,6 +18,8 @@ const ENTRY_TERMINATOR: u16 = 0xFFFF;
 pub struct Index {
     pub version: u32,
     pub entries: Vec<Entry>,
+    /// Where file data starts in the `_dir.vpk`: right after the header and the tree.
+    pub data_start: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,6 +49,14 @@ pub enum VpkError {
     /// The directory is complete but its structure is broken.
     Corrupt,
     InvalidName,
+    /// The entry's data is in a numbered part (`_000.vpk`), not in this file.
+    InAnotherFile,
+    /// Part of the entry's data is stored inside the directory tree, which this reader does not keep.
+    Preloaded,
+    /// The entry is over the size the caller is willing to read.
+    EntryTooLarge,
+    /// The entry's data does not match the checksum in the directory.
+    ChecksumMismatch,
     Io(io::ErrorKind),
 }
 
@@ -58,6 +69,12 @@ impl std::fmt::Display for VpkError {
             Self::TreeTooLarge => f.write_str("the VPK directory is implausibly large"),
             Self::Corrupt => f.write_str("the VPK directory is damaged"),
             Self::InvalidName => f.write_str("the VPK contains a file name that is not valid text"),
+            Self::InAnotherFile => f.write_str("the file's data is in another part of the VPK"),
+            Self::Preloaded => {
+                f.write_str("the file's data is split in a way that is not supported")
+            }
+            Self::EntryTooLarge => f.write_str("the file inside the VPK is implausibly large"),
+            Self::ChecksumMismatch => f.write_str("the file inside the VPK is damaged"),
             Self::Io(kind) => write!(f, "reading the VPK failed: {kind}"),
         }
     }
@@ -84,14 +101,15 @@ pub fn read_index(r: &mut impl Read) -> Result<Index, VpkError> {
     }
     let version = read_u32(r)?;
     let tree_size = read_u32(r)?;
-    match version {
-        1 => {}
+    let header_len: u64 = match version {
+        1 => 12,
         2 => {
             let mut rest = [0u8; 16];
             r.read_exact(&mut rest).map_err(io_error)?;
+            28
         }
         v => return Err(VpkError::UnsupportedVersion(v)),
-    }
+    };
     if tree_size > MAX_TREE_SIZE {
         return Err(VpkError::TreeTooLarge);
     }
@@ -105,6 +123,66 @@ pub fn read_index(r: &mut impl Read) -> Result<Index, VpkError> {
     Ok(Index {
         version,
         entries: parse_tree(&tree)?,
+        data_start: header_len + u64::from(tree_size),
+    })
+}
+
+/// Reads the data of one entry of a `_dir.vpk` that holds its own data (every single-file mod) and checks it
+/// against the directory's CRC32. Nothing is read when the entry is larger than `max_len`.
+pub fn read_entry<R: Read + Seek>(
+    r: &mut R,
+    index: &Index,
+    entry: &Entry,
+    max_len: u32,
+) -> Result<Vec<u8>, VpkError> {
+    if !entry.in_dir_file() {
+        return Err(VpkError::InAnotherFile);
+    }
+    if entry.preload_len != 0 {
+        return Err(VpkError::Preloaded);
+    }
+    if entry.length > max_len {
+        return Err(VpkError::EntryTooLarge);
+    }
+    r.seek(SeekFrom::Start(index.data_start + u64::from(entry.offset)))
+        .map_err(io_error)?;
+    // The length comes from the file, so the buffer grows with what is really there instead of being reserved.
+    let mut data = Vec::new();
+    r.take(u64::from(entry.length))
+        .read_to_end(&mut data)
+        .map_err(io_error)?;
+    if data.len() != entry.length as usize {
+        return Err(VpkError::Truncated);
+    }
+    if crc32(&data) != entry.crc32 {
+        return Err(VpkError::ChecksumMismatch);
+    }
+    Ok(data)
+}
+
+/// CRC-32 as VPK, zip and PNG use it.
+pub fn crc32(data: &[u8]) -> u32 {
+    const TABLE: [u32; 256] = {
+        let mut table = [0u32; 256];
+        let mut i = 0;
+        while i < 256 {
+            let mut c = i as u32;
+            let mut bit = 0;
+            while bit < 8 {
+                c = if c & 1 != 0 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
+                bit += 1;
+            }
+            table[i] = c;
+            i += 1;
+        }
+        table
+    };
+    !data.iter().fold(!0u32, |crc, &byte| {
+        TABLE[((crc ^ u32::from(byte)) & 0xFF) as usize] ^ (crc >> 8)
     })
 }
 
@@ -214,6 +292,113 @@ impl<'a> Cursor<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn open(file: &[u8]) -> (io::Cursor<&[u8]>, Index) {
+        let mut r = io::Cursor::new(file);
+        let index = read_index(&mut r).expect("valid vpk");
+        (r, index)
+    }
+
+    #[test]
+    fn crc32_matches_the_standard_check_values() {
+        assert_eq!(crc32(b""), 0);
+        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+        assert_eq!(
+            crc32(b"The quick brown fox jumps over the lazy dog"),
+            0x414F_A339
+        );
+    }
+
+    #[test]
+    fn an_entry_reads_back_whatever_was_read_before() {
+        let file = crate::testing::vpk_with(&[
+            ("models/a.vmdl_c", b"first model"),
+            ("b.txt", b""),
+            ("models/c.vmdl_c", b"the third file"),
+        ]);
+        let (mut r, index) = open(&file);
+        for (i, want) in [
+            (2, &b"the third file"[..]),
+            (0, b"first model"),
+            (1, b""),
+            (2, b"the third file"),
+        ] {
+            assert_eq!(
+                read_entry(&mut r, &index, &index.entries[i], 1024).expect("a readable entry"),
+                want
+            );
+        }
+    }
+
+    #[test]
+    fn version_1_data_starts_after_its_shorter_header() {
+        let v2 = crate::testing::vpk_with(&[("a.txt", b"payload")]);
+        let mut v1 = v2[..12].to_vec();
+        v1[4..8].copy_from_slice(&1u32.to_le_bytes());
+        v1.extend_from_slice(&v2[28..]);
+        let (mut r, index) = open(&v1);
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], 1024).expect("a readable entry"),
+            b"payload"
+        );
+    }
+
+    #[test]
+    fn an_entry_over_the_callers_limit_is_not_read() {
+        let file = crate::testing::vpk_with(&[("a.txt", b"12345678")]);
+        let (mut r, index) = open(&file);
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], 7),
+            Err(VpkError::EntryTooLarge)
+        );
+        assert!(read_entry(&mut r, &index, &index.entries[0], 8).is_ok());
+    }
+
+    #[test]
+    fn a_forged_length_does_not_reserve_memory_and_reads_as_cut_off() {
+        let file = crate::testing::vpk_with(&[("a.txt", b"12345678")]);
+        let (mut r, mut index) = open(&file);
+        index.entries[0].length = u32::MAX;
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], u32::MAX),
+            Err(VpkError::Truncated)
+        );
+        index.entries[0].length = 8;
+        index.entries[0].offset = u32::MAX;
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], u32::MAX),
+            Err(VpkError::Truncated)
+        );
+    }
+
+    #[test]
+    fn damaged_data_fails_the_checksum() {
+        let mut file = crate::testing::vpk_with(&[("a.txt", b"12345678")]);
+        let last = file.len() - 1;
+        file[last] ^= 1;
+        let (mut r, index) = open(&file);
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], 1024),
+            Err(VpkError::ChecksumMismatch)
+        );
+    }
+
+    #[test]
+    fn data_kept_elsewhere_is_refused_by_name() {
+        let file = crate::testing::vpk_with(&[("a.txt", b"12345678")]);
+        let (mut r, mut index) = open(&file);
+        index.entries[0].archive_index = 3;
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], 1024),
+            Err(VpkError::InAnotherFile)
+        );
+        index.entries[0].archive_index = DIR_ARCHIVE;
+        index.entries[0].preload_len = 4;
+        assert_eq!(
+            read_entry(&mut r, &index, &index.entries[0], 1024),
+            Err(VpkError::Preloaded)
+        );
+    }
 
     struct File<'a> {
         ext: &'a str,

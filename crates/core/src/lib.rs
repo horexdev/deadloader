@@ -7,6 +7,7 @@ pub mod addons;
 pub mod apply;
 pub mod backups;
 pub mod cache;
+pub mod camera;
 pub mod engine;
 pub mod favourites;
 pub mod fs;
