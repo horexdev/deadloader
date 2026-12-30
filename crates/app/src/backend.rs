@@ -915,6 +915,11 @@ impl Backend {
         self.change(|s| s.switch_variant(mod_id, file))
     }
 
+    /// "Turn on several at once": these files of a variant group, the winning one first.
+    pub fn switch_variants(&self, mod_id: &str, files: &[String]) -> Result<Changed, UserMessage> {
+        self.change(|s| s.switch_variants(mod_id, files))
+    }
+
     pub fn switch_part(&self, mod_id: &str, file: &str, on: bool) -> Result<Changed, UserMessage> {
         self.change(|s| s.switch_part(mod_id, file, on))
     }
@@ -2471,7 +2476,7 @@ pub(crate) mod tests {
             .files
             .iter()
             .find(|x| x.version.as_deref() == Some("2.0"));
-        assert_eq!(active, v2.map(|x| x.id.clone()));
+        assert_eq!(active, [v2.expect("v2").id.clone()]);
     }
 
     #[test]
@@ -3045,6 +3050,43 @@ pub(crate) mod tests {
         // The next change ends it.
         backend.set_enabled(&first, false).expect("off");
         assert!(backend.pending().expect("pending").undoing.is_none());
+    }
+
+    #[test]
+    fn another_order_of_variants_waits_for_the_game_and_can_be_undone_after_it() {
+        let f = Fixture::new("undoorder");
+        let game = with_game(&f);
+        let backend = f.backend(&game);
+        for (id, file) in [(1, "1.bin"), (2, "2.bin")] {
+            backend
+                .install_download(
+                    &f.mod_file(file, "models/haze/body.vmdl_c"),
+                    &haze(id),
+                    &deadloader_core::import::NoHooks,
+                )
+                .expect("downloaded");
+        }
+        let mod_id = "gb-655209";
+        let on = |b: &Backend| b.library().expect("library").mods[0].variant_groups[0].clone();
+        let both = on(&backend).files;
+        assert_eq!(both.len(), 2);
+        backend.switch_variants(mod_id, &both).expect("both");
+        backend.apply().expect("applied");
+        let swapped: Vec<String> = both.iter().rev().cloned().collect();
+
+        game.running.store(true, Ordering::Relaxed);
+        let changed = backend.switch_variants(mod_id, &swapped).expect("swapped");
+        assert!(changed.waiting_for_game && changed.library.pending);
+        game.running.store(false, Ordering::Relaxed);
+        backend.game_closed().expect("applied").expect("something");
+        assert!(!backend.library().expect("library").pending);
+        assert_eq!(on(&backend).active, swapped);
+        let applied = backend.pending().expect("pending").applied_after_game;
+        assert_eq!(applied.expect("undo offered").changes.len(), 1);
+
+        assert!(backend.undo_applied().expect("undone").applied);
+        assert_eq!(on(&backend).active, both);
+        assert!(!backend.library().expect("library").pending);
     }
 
     #[test]

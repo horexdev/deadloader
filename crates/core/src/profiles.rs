@@ -304,6 +304,9 @@ struct ExportedMod {
     #[serde(default = "yes")]
     enabled: bool,
     files: Vec<ExportedFile>,
+    /// Further variants that are on under the ones in `files`, from the top down; 0.2.2 and older leave them out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    more_variants: Vec<ExportedFile>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -353,27 +356,27 @@ pub fn export(profile: &Profile, manifest: &Manifest) -> Result<String, ProfileE
             .iter()
             .find(|m| m.id == entry.mod_id)
             .ok_or_else(|| ModelError::UnknownFile(entry.mod_id.clone()))?;
-        let mut files = Vec::new();
-        for (role, ids) in [
-            (Role::Variant, &entry.variants),
-            (Role::AddOn, &entry.add_ons),
-        ] {
-            for id in ids {
-                let f = m
-                    .files
-                    .iter()
-                    .find(|f| &f.id == id)
-                    .ok_or_else(|| ModelError::UnknownFile(id.clone()))?;
-                files.push(ExportedFile {
-                    role,
-                    archive: f.archive_name.clone(),
-                    inner_path: f.inner_path.clone(),
-                    remote_file_id: f.remote_file_id,
-                    version: f.version.clone(),
-                    sha256: f.sha256,
-                });
-            }
-        }
+        let exported = |role: Role, ids: &[String]| {
+            ids.iter()
+                .map(|id| {
+                    let f = m
+                        .files
+                        .iter()
+                        .find(|f| &f.id == id)
+                        .ok_or_else(|| ModelError::UnknownFile(id.clone()))?;
+                    Ok(ExportedFile {
+                        role,
+                        archive: f.archive_name.clone(),
+                        inner_path: f.inner_path.clone(),
+                        remote_file_id: f.remote_file_id,
+                        version: f.version.clone(),
+                        sha256: f.sha256,
+                    })
+                })
+                .collect::<Result<Vec<_>, ModelError>>()
+        };
+        let mut files = exported(Role::Variant, &entry.variants)?;
+        files.extend(exported(Role::AddOn, &entry.add_ons)?);
         let source = match &m.source {
             // Where it was imported from is a path on this machine.
             Source::Local { .. } => Source::Local {
@@ -386,6 +389,7 @@ pub fn export(profile: &Profile, manifest: &Manifest) -> Result<String, ProfileE
             source,
             enabled: entry.enabled,
             files,
+            more_variants: exported(Role::Variant, &entry.more_variants)?,
         });
     }
     let exported = Exported {
@@ -424,21 +428,27 @@ pub fn import(text: &str, manifest: &Manifest) -> Result<ImportedProfile, Profil
                 name: em.name.clone(),
                 source: em.source.clone(),
                 whole_mod: true,
-                files: em.files.iter().map(missing_file).collect(),
+                files: em
+                    .files
+                    .iter()
+                    .chain(&em.more_variants)
+                    .map(missing_file)
+                    .collect(),
             });
             continue;
         };
-        let mut entry = ProfileEntry {
-            mod_id: m.id.clone(),
-            variants: Vec::new(),
-            add_ons: Vec::new(),
-            enabled: em.enabled,
-        };
+        let mut entry = ProfileEntry::new(&m.id, em.enabled);
         let mut lost = Vec::new();
         for ef in &em.files {
             match find_file(m, ef) {
                 Some(f) if ef.role == Role::Variant => entry.variants.push(f.id.clone()),
                 Some(f) => entry.add_ons.push(f.id.clone()),
+                None => lost.push(missing_file(ef)),
+            }
+        }
+        for ef in &em.more_variants {
+            match find_file(m, ef) {
+                Some(f) => entry.more_variants.push(f.id.clone()),
                 None => lost.push(missing_file(ef)),
             }
         }
@@ -538,10 +548,9 @@ mod tests {
 
     fn entry(mod_id: &str, variants: &[&str], add_ons: &[&str]) -> ProfileEntry {
         ProfileEntry {
-            mod_id: mod_id.into(),
             variants: variants.iter().map(|s| s.to_string()).collect(),
             add_ons: add_ons.iter().map(|s| s.to_string()).collect(),
-            enabled: true,
+            ..ProfileEntry::new(mod_id, true)
         }
     }
 
@@ -889,6 +898,30 @@ mod tests {
         let mut expected = shared_profile();
         expected.game_root = None;
         assert_eq!(imported.profile, expected);
+    }
+
+    #[test]
+    fn several_variants_travel_with_the_export_in_their_order() {
+        let mut p = shared_profile();
+        p.entries[1].variants = vec!["hat".into()];
+        p.entries[1].more_variants = vec!["red".into(), "blue".into()];
+        p.entries[1].add_ons = Vec::new();
+        let text = export(&p, &library_a()).expect("exported");
+        let json: serde_json::Value = serde_json::from_str(&text).expect("json");
+        // 0.2.2 reads `files` alone: the top one.
+        assert_eq!(json["mods"][1]["files"].as_array().map(Vec::len), Some(1));
+        assert!(json["mods"][0].get("more_variants").is_none(), "{text}");
+        let imported = import(&text, &library_a()).expect("imported");
+        p.game_root = None;
+        assert_eq!(imported.profile, p);
+
+        // A PC without one of them.
+        let mut other = library_a();
+        other.mods[0].files.retain(|f| f.id != "red");
+        let imported = import(&text, &other).expect("imported");
+        assert_eq!(imported.profile.entries[1].more_variants, ["blue"]);
+        assert_eq!(imported.missing.len(), 1);
+        assert_eq!(imported.missing[0].files[0].inner_path, "red.vpk");
     }
 
     #[test]

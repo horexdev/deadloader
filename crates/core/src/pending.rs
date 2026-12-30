@@ -7,6 +7,7 @@
 use crate::apply::Direction;
 use crate::library::{InstallationState, Manifest, Profile, ProfileEntry, Successor};
 use crate::overlap::Grouping;
+use crate::selection;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -75,6 +76,8 @@ pub enum Change {
     },
     /// Another variant or add-on: library files leaving the game and coming in.
     Variant { from: Vec<String>, to: Vec<String> },
+    /// The variants that are on have another order: these, the winning one first.
+    VariantOrder { files: Vec<String> },
     /// A newer or older version of a file (they are linked by updates).
     Version { from: String, to: String },
 }
@@ -85,7 +88,9 @@ impl Change {
         match self {
             Self::Enable | Self::Disable => Aspect::Enabled,
             Self::Order { .. } => Aspect::Order,
-            Self::Variant { .. } | Self::Version { .. } => Aspect::Files,
+            Self::Variant { .. } | Self::VariantOrder { .. } | Self::Version { .. } => {
+                Aspect::Files
+            }
         }
     }
 }
@@ -100,19 +105,20 @@ pub enum Aspect {
 }
 
 /// The files of each enabled mod of the profile that exist in the library, in priority order.
-fn wanted(manifest: &Manifest, profile: &Profile) -> Vec<InGame> {
+fn wanted(
+    manifest: &Manifest,
+    profile: &Profile,
+    grouping_of: &dyn Fn(&str) -> Grouping,
+) -> Vec<InGame> {
     profile
         .entries
         .iter()
         .filter(|e| e.enabled)
         .map(|e| InGame {
             mod_id: e.mod_id.clone(),
-            files: e
-                .variants
-                .iter()
-                .chain(&e.add_ons)
+            files: selection::files_on(e, || grouping_of(&e.mod_id))
+                .into_iter()
                 .filter(|f| manifest.file(f).is_some())
-                .cloned()
                 .collect(),
         })
         .filter(|w| !w.files.is_empty())
@@ -121,8 +127,13 @@ fn wanted(manifest: &Manifest, profile: &Profile) -> Vec<InGame> {
 
 /// Every change between `game` and `profile`: enable, disable and file changes in the profile's order (mods only in
 /// the game after them), then the moves.
-pub fn changes(manifest: &Manifest, profile: &Profile, game: &[InGame]) -> Vec<PendingChange> {
-    let wanted = wanted(manifest, profile);
+pub fn changes(
+    manifest: &Manifest,
+    profile: &Profile,
+    game: &[InGame],
+    grouping_of: &dyn Fn(&str) -> Grouping,
+) -> Vec<PendingChange> {
+    let wanted = wanted(manifest, profile, grouping_of);
     let name = |id: &str| {
         manifest
             .mods
@@ -142,6 +153,9 @@ pub fn changes(manifest: &Manifest, profile: &Profile, game: &[InGame]) -> Vec<P
             Some(g) => {
                 for change in file_changes(manifest, &g.files, &w.files) {
                     out.push(item(&w.mod_id, change));
+                }
+                for files in reordered(&g.files, &w.files, || grouping_of(&w.mod_id)) {
+                    out.push(item(&w.mod_id, Change::VariantOrder { files }));
                 }
             }
         }
@@ -207,8 +221,30 @@ fn file_changes(manifest: &Manifest, game: &[String], wanted: &[String]) -> Vec<
     out
 }
 
+/// The variant groups whose files that are both in the game and wanted have another order: all their wanted files.
+fn reordered(
+    game: &[String],
+    wanted: &[String],
+    grouping: impl FnOnce() -> Grouping,
+) -> Vec<Vec<String>> {
+    let stay = |from: &[String], to: &[String]| -> Vec<String> {
+        from.iter().filter(|f| to.contains(f)).cloned().collect()
+    };
+    let (before, now) = (stay(game, wanted), stay(wanted, game));
+    // Most mods have nothing to compare, and the grouping costs more than this.
+    if before == now {
+        return Vec::new();
+    }
+    grouping()
+        .variant_groups
+        .iter()
+        .filter(|g| stay(&before, g) != stay(&now, g))
+        .map(|g| stay(wanted, g))
+        .collect()
+}
+
 /// `newer` is reached from `older` through the successors updates recorded.
-fn updated(manifest: &Manifest, older: &str, newer: &str) -> bool {
+pub(crate) fn updated(manifest: &Manifest, older: &str, newer: &str) -> bool {
     let mut at = older;
     // The manifest refuses successor loops; the bound only guards against a damaged one.
     for _ in 0..64 {
@@ -263,12 +299,7 @@ pub fn matching_game(
                 .iter()
                 .find(|e| e.mod_id == id)
                 .cloned()
-                .unwrap_or_else(|| ProfileEntry {
-                    mod_id: id.clone(),
-                    variants: Vec::new(),
-                    add_ons: Vec::new(),
-                    enabled: false,
-                });
+                .unwrap_or_else(|| ProfileEntry::new(&id, false));
             match game.iter().find(|g| g.mod_id == id) {
                 Some(g) => {
                     entry.enabled = true;
@@ -349,11 +380,21 @@ fn merged_order(profile: &Profile, game: &[InGame]) -> Vec<String> {
     order
 }
 
-/// The entry's files become exactly `files`: variants where they belong to a variant group, add-ons otherwise.
+/// The entry's files become exactly `files`, in their order: variants where they belong to a variant group (the first
+/// one on top, the others of the group under it), add-ons otherwise.
 fn set_files(entry: &mut ProfileEntry, files: &[String], grouping: &Grouping) {
-    let in_group = |f: &String| grouping.variant_groups.iter().any(|g| g.contains(f));
-    entry.variants = files.iter().filter(|f| in_group(f)).cloned().collect();
-    entry.add_ons = files.iter().filter(|f| !in_group(f)).cloned().collect();
+    for list in entry.lists_mut() {
+        list.clear();
+    }
+    let group_of = |f: &String| grouping.variant_groups.iter().find(|g| g.contains(f));
+    for (i, file) in files.iter().enumerate() {
+        let list = match group_of(file) {
+            Some(group) if files[..i].iter().any(|f| group.contains(f)) => &mut entry.more_variants,
+            Some(_) => &mut entry.variants,
+            None => &mut entry.add_ons,
+        };
+        list.push(file.clone());
+    }
 }
 
 #[cfg(test)]
@@ -398,10 +439,8 @@ mod tests {
 
     fn entry(id: &str, files: &[&str], enabled: bool) -> ProfileEntry {
         ProfileEntry {
-            mod_id: id.to_owned(),
             variants: files.iter().map(|f| (*f).to_owned()).collect(),
-            add_ons: Vec::new(),
-            enabled,
+            ..ProfileEntry::new(id, enabled)
         }
     }
 
@@ -428,6 +467,20 @@ mod tests {
             variant_groups: Vec::new(),
             standalone: Vec::new(),
             units: Vec::new(),
+        }
+    }
+
+    fn changes(manifest: &Manifest, profile: &Profile, game: &[InGame]) -> Vec<PendingChange> {
+        super::changes(manifest, profile, game, &groups)
+    }
+
+    /// Three variants of one another, and a part.
+    fn colours(_: &str) -> Grouping {
+        let group = vec!["pink".to_owned(), "red".to_owned(), "blue".to_owned()];
+        Grouping {
+            variant_groups: vec![group.clone()],
+            standalone: vec!["hat".into()],
+            units: vec![group, vec!["hat".into()]],
         }
     }
 
@@ -537,6 +590,77 @@ mod tests {
                 }
             )]
         );
+    }
+
+    #[test]
+    fn another_order_of_the_variants_that_are_on_is_a_change_and_can_be_taken_back() {
+        let manifest = library(&[("faun", &["pink", "red", "blue", "hat"])]);
+        let g = game(&[("faun", &["pink", "red", "hat"])]);
+        let mut entry = entry("faun", &["red"], true);
+        entry.more_variants = vec!["pink".into()];
+        entry.add_ons = vec!["hat".into()];
+        let mut p = profile(vec![entry]);
+        let found = super::changes(&manifest, &p, &g, &colours);
+        assert_eq!(
+            kinds(&found),
+            [(
+                "faun",
+                &Change::VariantOrder {
+                    files: vec!["red".into(), "pink".into()]
+                }
+            )]
+        );
+        assert_eq!(found[0].change.aspect(), Aspect::Files);
+        revert(&mut p, &g, &colours, "faun", Aspect::Files);
+        assert_eq!(p.entries[0].variants, ["pink"]);
+        assert_eq!(p.entries[0].more_variants, ["red"]);
+        assert_eq!(p.entries[0].add_ons, ["hat"]);
+        assert!(super::changes(&manifest, &p, &g, &colours).is_empty());
+        assert_eq!(matching_game(&p, &g, &colours), p);
+    }
+
+    #[test]
+    fn the_place_of_a_part_among_the_files_of_a_mod_is_not_a_change() {
+        let manifest = library(&[("faun", &["pink", "red", "blue", "hat"])]);
+        let mut entry = entry("faun", &["pink"], true);
+        entry.add_ons = vec!["hat".into()];
+        let p = profile(vec![entry]);
+        let g = game(&[("faun", &["hat", "pink"])]);
+        assert!(super::changes(&manifest, &p, &g, &colours).is_empty());
+    }
+
+    #[test]
+    fn a_variant_that_joins_or_leaves_the_others_is_a_change_of_files_only() {
+        let manifest = library(&[("faun", &["pink", "red", "blue", "hat"])]);
+        let mut entry = entry("faun", &["blue"], true);
+        entry.more_variants = vec!["pink".into(), "red".into()];
+        let p = profile(vec![entry]);
+        let variant = |from: &[&str], to: &[&str]| Change::Variant {
+            from: from.iter().map(|f| (*f).to_owned()).collect(),
+            to: to.iter().map(|f| (*f).to_owned()).collect(),
+        };
+        let of = |files: &[&str]| {
+            let found = super::changes(&manifest, &p, &game(&[("faun", files)]), &colours);
+            found.into_iter().map(|c| c.change).collect::<Vec<_>>()
+        };
+        assert_eq!(of(&["pink", "red"]), [variant(&[], &["blue"])]);
+        assert_eq!(
+            of(&["blue", "red", "hat", "pink"]),
+            [
+                variant(&["hat"], &[]),
+                Change::VariantOrder {
+                    files: vec!["blue".into(), "pink".into(), "red".into()]
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn two_files_of_a_group_in_an_old_entry_count_as_one() {
+        let manifest = library(&[("faun", &["pink", "red", "blue", "hat"])]);
+        let p = profile(vec![entry("faun", &["pink", "red"], true)]);
+        let g = game(&[("faun", &["pink"])]);
+        assert!(super::changes(&manifest, &p, &g, &colours).is_empty());
     }
 
     #[test]

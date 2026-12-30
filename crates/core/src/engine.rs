@@ -424,7 +424,7 @@ fn resolve(
             .iter()
             .find(|m| m.id == entry.mod_id)
             .ok_or_else(|| EngineError::UnknownMod(entry.mod_id.clone()))?;
-        for id in entry.variants.iter().chain(&entry.add_ons) {
+        for id in entry.files() {
             let f =
                 m.files
                     .iter()
@@ -577,10 +577,8 @@ mod tests {
             entries: entries
                 .iter()
                 .map(|(m, v)| ProfileEntry {
-                    mod_id: (*m).into(),
                     variants: v.iter().map(|s| (*s).to_owned()).collect(),
-                    add_ons: vec![],
-                    enabled: true,
+                    ..ProfileEntry::new(m, true)
                 })
                 .collect(),
         }
