@@ -91,6 +91,17 @@ describe.skipIf(path === undefined && !process.env.CI)('the Library', { timeout:
     });
   }
 
+  it('leaves room to search in the smallest window at a zoom of 200 %, where the filter takes a line of its own', async () => {
+    await page.open('#/library', { width: 480, height: 300 }, LIST);
+    for (const language of ['ru', 'es-419', 'pl']) {
+      await speak(language);
+      const layout = await page.run<Layout>(LAYOUT);
+      expect(layout.search, language).toBeGreaterThanOrEqual(150);
+      expect(layout.room, language).toBeGreaterThanOrEqual(12);
+      expect(layout.cut, language).toEqual([]);
+    }
+  });
+
   it('keeps the rows where they are while mods are switched', async () => {
     await page.open('#/library', { width: 960, height: 600 }, LIST);
     const places = () =>

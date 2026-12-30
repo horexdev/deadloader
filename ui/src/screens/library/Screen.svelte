@@ -974,6 +974,23 @@
     flex: none;
   }
 
+  /* Narrower than the smallest window: only at a large zoom. The filter goes below the search. */
+  @media (max-width: 779px) {
+    .bar {
+      flex-wrap: wrap;
+    }
+
+    .search {
+      flex: 1 1 100%;
+    }
+
+    .bar > :global(.dl-seg) {
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+  }
+
   /* A lower screen (a notice came) takes its height from the list, never from the banners. */
   .main > :global(.dl-banner) {
     flex: none;
