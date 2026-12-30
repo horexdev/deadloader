@@ -770,6 +770,9 @@ export class LibraryMock {
       },
       updates_dismiss: () => null,
       update_install: (args) => {
+        if (this.updates.checks.some((c) => c.mod_id === args.modId && c.status.kind === 'up_to_date')) {
+          return { tasks: [], steps: [{ kind: 'already_installed', mod_id: args.modId, changed: this.changed() }] };
+        }
         const changed = this.updates.checks.some((c) => c.mod_id === args.modId && c.status.kind === 'update_available' && c.status.others.length > 0);
         const m = this.mod(args.modId);
         const v2 = vpkFile(`${m.id}-2`, 'yamato_ember_coat_v2.zip', 'pak01_dir.vpk', '2', 36.8 * MB);
@@ -813,7 +816,7 @@ export class LibraryMock {
       checks: this.updates.checks.map((c) => (c.mod_id === m.id ? { mod_id: m.id, status: { kind: 'up_to_date' } } : c)),
     };
     const changed = this.changed();
-    this.host.push({ event: 'updates', data: structuredClone(this.updates) });
+    this.host.push({ event: 'updates_changed', data: structuredClone(this.updates) });
     return { tasks: [], steps: [{ kind: 'applied' as const, mod_id: m.id, changed }] };
   }
 }

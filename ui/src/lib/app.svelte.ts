@@ -179,6 +179,9 @@ export class AppState {
           this.updatesAt = Date.now();
         }
         break;
+      case 'updates_changed':
+        this.updates = event.data;
+        break;
       case 'update_step':
         this.updateStep(event.data.step);
         break;
@@ -423,6 +426,9 @@ export class AppState {
       this.library = step.changed.library;
       const name = step.changed.library.mods.find((m) => m.id === step.mod_id)?.name ?? step.mod_id;
       this.toast({ kind: 'success', title: t('library-updated', { name }), text: t('library-updated-text') });
+    } else if (step.kind === 'already_installed') {
+      this.library = step.changed.library;
+      this.toast({ kind: 'info', title: t('library-update-already') });
     } else {
       this.mapping = step;
       router.open('library', step.mod_id);

@@ -254,6 +254,10 @@ pub fn run() -> Result<(), StartError> {
     backend.on_apply_progress(Box::new(move |applying| {
         progress_outbox.send_live(UiEvent::Applying(*applying));
     }));
+    let updates_outbox = Arc::clone(&outbox);
+    backend.on_updates(Box::new(move |report| {
+        updates_outbox.send(UiEvent::UpdatesChanged(report.clone()));
+    }));
     let settings = backend.settings().unwrap_or_default();
     let queue = crate::downloads::open(
         layout.root().join("downloads"),
@@ -453,7 +457,10 @@ fn check_updates_at_start(
     let Ok(manifest) = backend.manifest() else {
         return;
     };
-    let report = crate::updates::check_all(&manifest, catalog, deadloader_catalog::Initiator::Auto);
+    let answers = crate::updates::ask_all(&manifest, catalog, deadloader_catalog::Initiator::Auto);
+    let Ok(report) = backend.updates_checked(answers) else {
+        return;
+    };
     write(
         log,
         Level::Info,

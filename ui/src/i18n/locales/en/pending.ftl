@@ -148,6 +148,7 @@ library-d5-confirm-map = Use these files
 library-update-downloading = Downloading the update of { $name }. It’s installed when it arrives.
 library-updated = { $name } updated
 library-updated-text = Active in every profile that used the old version. The old version is kept, and you can switch back in the mod details.
+library-update-already = This update is already installed
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name } on

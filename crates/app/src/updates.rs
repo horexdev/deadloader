@@ -61,8 +61,27 @@ pub struct UpdateReport {
     pub stopped: Option<CatalogError>,
 }
 
+/// What GameBanana answered in one check. What it means depends on the library, which changes afterwards (an update is
+/// installed, a file deleted), so the answers are kept and the report is made from them again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answers {
+    mods: HashMap<(Section, u64), RemoteMod>,
+    stopped: Option<CatalogError>,
+}
+
+impl Answers {
+    pub fn report(&self, manifest: &Manifest) -> UpdateReport {
+        let checks = updates::check(manifest, |s, id| self.mods.get(&(s, id)));
+        UpdateReport {
+            available: updates::updates_available(&checks),
+            checks,
+            stopped: self.stopped.clone(),
+        }
+    }
+}
+
 /// Asks about every GameBanana mod once, then fetches the update posts of the mods that have an update.
-pub fn check_all(manifest: &Manifest, remote: &dyn Remote, initiator: Initiator) -> UpdateReport {
+pub fn ask_all(manifest: &Manifest, remote: &dyn Remote, initiator: Initiator) -> Answers {
     let wanted: BTreeSet<(Section, u64)> = manifest
         .mods
         .iter()
@@ -105,10 +124,8 @@ pub fn check_all(manifest: &Manifest, remote: &dyn Remote, initiator: Initiator)
             }
         }
     }
-    let checks = updates::check(manifest, |s, id| answers.get(&(s, id)));
-    UpdateReport {
-        available: updates::updates_available(&checks),
-        checks,
+    Answers {
+        mods: answers,
         stopped,
     }
 }
@@ -133,6 +150,8 @@ pub enum PickPlan {
     },
     /// The replacement has to be downloaded (169: only what the user picked).
     Download { replaced: u64, file: u64 },
+    /// Every pick was installed before: "Update" was pressed again with what the UI knew earlier. Never beside others.
+    Installed,
 }
 
 /// The library mod an update is for, with its GameBanana id.
@@ -178,9 +197,16 @@ pub fn plan_picks(
             .collect()
     };
     let mut plans = Vec::new();
+    let mut installed = false;
     for pick in picks {
         let old_files = files_of(pick.replaced, true);
         if old_files.is_empty() {
+            // The old version was replaced already, or the new one is here and the old one was deleted since.
+            let is_here = |file| !files_of(file, false).is_empty();
+            if is_here(pick.replaced) || pick.file.is_some_and(is_here) {
+                installed = true;
+                continue;
+            }
             return Err(mistake(format!(
                 "{library_mod} has no current file from GameBanana file {}",
                 pick.replaced
@@ -203,6 +229,9 @@ pub fn plan_picks(
                 }
             }
         });
+    }
+    if installed && plans.is_empty() {
+        plans.push(PickPlan::Installed);
     }
     Ok(UpdateTarget {
         section,
@@ -386,7 +415,7 @@ mod tests {
             ]),
             asked: RefCell::new(Vec::new()),
         };
-        let report = check_all(&manifest(), &table, Initiator::User);
+        let report = ask_all(&manifest(), &table, Initiator::User).report(&manifest());
         assert_eq!(report.available, 1);
         assert!(report.stopped.is_none());
         assert_eq!(report.checks[0].status, Status::UpToDate);
@@ -407,7 +436,7 @@ mod tests {
             answers: HashMap::from([(1, Err(CatalogError::Offline { since_unix_ms: 5 }))]),
             asked: RefCell::new(Vec::new()),
         };
-        let report = check_all(&manifest(), &table, Initiator::Auto);
+        let report = ask_all(&manifest(), &table, Initiator::Auto).report(&manifest());
         assert_eq!(
             report.stopped,
             Some(CatalogError::Offline { since_unix_ms: 5 })
@@ -489,6 +518,185 @@ mod tests {
         );
     }
 
+    /// A library with version 1 of a mod in the game, and what the user picks in D5: file 1 replaced by file 2.
+    fn haze_v1(
+        f: &crate::backend::tests::Fixture,
+        game: &crate::backend::tests::FakeGame,
+    ) -> (crate::backend::Backend, [UpdatePick; 1]) {
+        let backend = f.backend(game);
+        backend.apply().expect("applied once, so edits follow");
+        backend
+            .install_download(
+                &f.mod_file("1.bin", "models/haze/body.vmdl_c"),
+                &haze(1),
+                &deadloader_core::import::NoHooks,
+            )
+            .expect("version 1");
+        let pick = UpdatePick {
+            replaced: 1,
+            file: Some(2),
+        };
+        (backend, [pick])
+    }
+
+    fn haze(file_id: u64) -> deadloader_core::session::Download {
+        deadloader_core::session::Download {
+            section: Section::Mod,
+            mod_id: 2,
+            file_id,
+            file_name: "haze.vpk".to_owned(),
+            mod_name: "Haze V2".to_owned(),
+            author: None,
+            version: Some(format!("{file_id}.0")),
+        }
+    }
+
+    /// The update arrives, as after its download.
+    fn haze_v2(
+        f: &crate::backend::tests::Fixture,
+        backend: &crate::backend::Backend,
+    ) -> crate::backend::Changed {
+        let step = backend
+            .install_update_file(
+                &f.mod_file("2.bin", "models/haze/body.vmdl_c"),
+                &haze(2),
+                1,
+                &deadloader_core::import::NoHooks,
+            )
+            .expect("version 2");
+        let crate::backend::UpdateStep::Applied { changed, .. } = step else {
+            panic!("{step:?}");
+        };
+        changed
+    }
+
+    #[test]
+    fn update_pressed_again_after_the_old_version_was_deleted_is_not_a_mistake() {
+        use crate::backend::tests::{Fixture, with_game};
+        let f = Fixture::new("updatedeleted");
+        let game = with_game(&f);
+        let (backend, picks) = haze_v1(&f, &game);
+        haze_v2(&f, &backend);
+        backend
+            .remove("gb-2", Some(vec!["gb-2-1-0".to_owned()]), None)
+            .expect("the old version is deleted");
+        let target = plan_picks(&backend.manifest().expect("manifest"), "gb-2", &picks)
+            .expect("the update is installed");
+        assert_eq!(target.plans, [PickPlan::Installed]);
+    }
+
+    #[test]
+    fn update_pressed_again_after_it_arrived_while_the_game_ran_finishes_it() {
+        use crate::backend::UpdateStep;
+        use crate::backend::tests::{Fixture, with_game};
+        use std::sync::atomic::Ordering;
+        let f = Fixture::new("updateagain");
+        let game = with_game(&f);
+        let (backend, picks) = haze_v1(&f, &game);
+
+        // The download arrives while Deadlock runs: it is in the library and waits for the game to close.
+        game.running.store(true, Ordering::Relaxed);
+        assert!(haze_v2(&f, &backend).waiting_for_game);
+
+        // The game is closed, and "Update" is pressed again with what the dialog knew.
+        game.running.store(false, Ordering::Relaxed);
+        let target = plan_picks(&backend.manifest().expect("manifest"), "gb-2", &picks)
+            .expect("not a mistake");
+        assert_eq!(target.plans, [PickPlan::Installed]);
+        let finish = || match backend.finish_update("gb-2").expect("finished") {
+            UpdateStep::AlreadyInstalled { mod_id, changed } => {
+                assert_eq!(mod_id, "gb-2");
+                changed
+            }
+            step => panic!("{step:?}"),
+        };
+        let changed = finish();
+        assert!(changed.applied, "what waited is in the game now");
+        assert!(!changed.library.pending);
+        assert!(!finish().applied, "once more changes nothing");
+    }
+
+    #[test]
+    fn a_pick_that_is_installed_already_does_not_stop_the_others() {
+        let mut m = manifest();
+        let files = &mut m.mods[1].files;
+        files[0].successor = Some(deadloader_core::library::Successor::File(
+            "gb-2-2-0".to_owned(),
+        ));
+        files.push(lib_file("gb-2-2-0", 21, "b.zip"));
+        files.push(lib_file("gb-2-3-0", 22, "c.zip"));
+        let pick = |replaced, file| UpdatePick {
+            replaced,
+            file: Some(file),
+        };
+        let target = plan_picks(&m, "gb-2", &[pick(20, 21), pick(22, 23)]).expect("planned");
+        assert_eq!(
+            target.plans,
+            [PickPlan::Download {
+                replaced: 22,
+                file: 23
+            }]
+        );
+    }
+
+    #[test]
+    fn the_list_of_updates_follows_the_library() {
+        use crate::backend::tests::{Fixture, with_game};
+        use std::sync::{Arc, Mutex};
+        let f = Fixture::new("updatelist");
+        let game = with_game(&f);
+        let (backend, _) = haze_v1(&f, &game);
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&heard);
+        backend.on_updates(Box::new(move |report| {
+            sink.lock().expect("heard").push(report.clone());
+        }));
+        let take = || std::mem::take(&mut *heard.lock().expect("heard"));
+        let table = Table {
+            answers: HashMap::from([(2, Ok(listed(&[(2, "haze.vpk")])))]),
+            asked: RefCell::new(Vec::new()),
+        };
+        let ask = || {
+            let manifest = backend.manifest().expect("manifest");
+            ask_all(&manifest, &table, Initiator::User)
+        };
+
+        let report = backend.updates_checked(ask()).expect("report");
+        assert_eq!(report.available, 1);
+        backend.set_enabled("gb-2", true).expect("on");
+        assert!(take().is_empty(), "nothing about updates changed");
+
+        haze_v2(&f, &backend);
+        let last = take().pop().expect("the list changed");
+        assert_eq!(last.available, 0);
+        assert_eq!(last.checks[0].status, Status::UpToDate);
+        assert_eq!(table.asked.borrow().len(), 2, "nothing was asked again");
+
+        // A deleted mod leaves the list.
+        backend.remove("gb-2", None, None).expect("removed");
+        assert!(take().pop().expect("changed").checks.is_empty());
+    }
+
+    #[test]
+    fn a_check_reports_on_the_library_as_it_is_when_the_answers_are_in() {
+        use crate::backend::tests::{Fixture, with_game};
+        let f = Fixture::new("updaterace");
+        let game = with_game(&f);
+        let (backend, _) = haze_v1(&f, &game);
+        let table = Table {
+            answers: HashMap::from([(2, Ok(listed(&[(2, "haze.vpk")])))]),
+            asked: RefCell::new(Vec::new()),
+        };
+        let before = backend.manifest().expect("manifest");
+        let answers = ask_all(&before, &table, Initiator::Auto);
+        // The update was installed while GameBanana was being asked.
+        haze_v2(&f, &backend);
+        assert_eq!(
+            backend.updates_checked(answers).expect("report").available,
+            0
+        );
+    }
+
     #[test]
     fn a_pasted_page_links_a_local_mod() {
         use crate::backend::tests::{FakeGame, Fixture};
@@ -566,7 +774,7 @@ mod tests {
             ]),
             asked: RefCell::new(Vec::new()),
         };
-        let report = check_all(&manifest(), &table, Initiator::User);
+        let report = ask_all(&manifest(), &table, Initiator::User).report(&manifest());
         assert_eq!(report.checks[1].status, Status::NotChecked);
         assert_eq!(report.checks[2].status, Status::UpToDate);
     }

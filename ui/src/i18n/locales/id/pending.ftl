@@ -113,6 +113,7 @@ library-d5-confirm-map = Gunakan file ini
 library-update-downloading = Pembaruan { $name } sedang diunduh. Pembaruan dipasang saat tiba.
 library-updated = { $name } diperbarui
 library-updated-text = Aktif di setiap profil yang memakai versi lama. Versi lama tetap disimpan, dan Anda bisa kembali lewat detail mod.
+library-update-already = Pembaruan ini sudah terpasang
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name } aktif

@@ -52,6 +52,9 @@ pub enum UiEvent {
     },
     /// The result of a mod update check (N3 and the badges); after the automatic check at start too.
     Updates(crate::updates::UpdateReport),
+    /// The library changed, and with it what the last check's answers mean: an update was installed, a file or a mod
+    /// deleted. GameBanana was not asked again.
+    UpdatesChanged(crate::updates::UpdateReport),
     /// A finished download is in the library (F2); with `changed` it is enabled, otherwise D4 asks for variants.
     Installed {
         task: deadloader_downloads::TaskId,
