@@ -27,7 +27,7 @@ pub const MAX_REDIRECTS: u32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RetryPolicy {
-    /// Retries per request after 429/5xx (on top of the first attempt).
+    /// Retries per request after 429/5xx or an empty answer (on top of the first attempt).
     pub max_retries: u32,
     /// First backoff delay; doubled on every further retry.
     pub base_delay: Duration,
@@ -44,6 +44,9 @@ impl Default for RetryPolicy {
         }
     }
 }
+
+/// How much of an answer is looked at to tell whether anything is in it.
+const LOOKED_AT: usize = 64 * 1024;
 
 /// Inclusive byte range for `Range: bytes=start-[end]` (resuming downloads).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +72,7 @@ pub struct Request {
     range: Option<ByteRange>,
     headers: Vec<(String, String)>,
     consented_image_host: Option<Host>,
+    body_required: bool,
 }
 
 impl Request {
@@ -80,7 +84,15 @@ impl Request {
             range: None,
             headers: Vec::new(),
             consented_image_host: None,
+            body_required: false,
         }
+    }
+
+    /// A success with nothing in it (no bytes, or only whitespace) is a failure of the server for this request: it is
+    /// retried like a 5xx and ends as [`NetError::Unavailable`]. For API calls, which always answer with a document.
+    pub fn body_required(mut self) -> Self {
+        self.body_required = true;
+        self
     }
 
     /// The user consented to load this one description image from `host` without allowing the host for good
@@ -207,9 +219,11 @@ pub enum NetError {
         host: Host,
         error: TransportError,
     },
-    /// Still 429/5xx after the allowed retries, or the server asked to wait longer than we block for.
+    /// Still 429/5xx or an empty answer after the allowed retries, or the server asked to wait longer than we block
+    /// for.
     Unavailable {
         host: Host,
+        /// A 2xx when the answer was empty ([`Request::body_required`]).
         status: u16,
         attempts: u32,
         retry_after: Option<Duration>,
@@ -271,9 +285,14 @@ impl fmt::Display for NetError {
                 attempts,
                 retry_after,
             } => {
+                let empty = if (200..300).contains(status) {
+                    " with nothing in it"
+                } else {
+                    ""
+                };
                 write!(
                     f,
-                    "`{host}` answered HTTP {status} after {attempts} attempt(s)"
+                    "`{host}` answered HTTP {status}{empty} after {attempts} attempt(s)"
                 )?;
                 match retry_after {
                     Some(wait) => write!(
@@ -447,8 +466,9 @@ impl Client {
 
     /// Sends a GET and follows redirects, checking local mode, https and the allowlist before every hop.
     ///
-    /// Any final status (2xx, 4xx, a non-redirect 3xx such as 304) comes back as a [`Response`]; 429/5xx are retried
-    /// per the [`RetryPolicy`] and become [`NetError::Unavailable`] when retries run out.
+    /// Any final status (2xx, 4xx, a non-redirect 3xx such as 304) comes back as a [`Response`]; 429/5xx, and an empty
+    /// success where a body is required, are retried per the [`RetryPolicy`] and become [`NetError::Unavailable`] when
+    /// retries run out.
     pub fn get(&self, request: &Request) -> Result<Response, NetError> {
         let mut trace = Trace {
             log: self.log.as_ref(),
@@ -517,7 +537,7 @@ impl Client {
                 headers: &headers,
             });
             let elapsed = self.clock.now().saturating_duration_since(started);
-            let response = match sent {
+            let mut response = match sent {
                 Ok(response) => response,
                 Err(error) => {
                     let outcome = HopOutcome::Failed(error.to_string());
@@ -538,15 +558,21 @@ impl Client {
             let content_length = response
                 .header("content-length")
                 .and_then(|v| v.trim().parse().ok());
+            let empty = request.body_required && (200..300).contains(&status) && {
+                let (body, empty) = look_into(response.body);
+                response.body = body;
+                empty
+            };
             let outcome =
                 |location: Option<String>, retry_in: Option<Duration>| HopOutcome::Response {
                     status,
                     content_length,
                     location,
                     retry_in,
+                    empty,
                 };
 
-            if is_retryable(status) {
+            if empty || is_retryable(status) {
                 let retry_after = response.header("retry-after").and_then(parse_retry_after);
                 let wait = if retries < self.max_retries.load(Ordering::SeqCst) {
                     match retry_after {
@@ -705,6 +731,44 @@ fn block_reason(error: &UrlError) -> BlockReason {
     match error {
         UrlError::NotHttps { .. } => BlockReason::NotHttps,
         _ => BlockReason::InvalidUrl,
+    }
+}
+
+/// Whether nothing is in `body` but whitespace, and the body with what was read of it put back. One that breaks before
+/// anything was seen is not empty: its reader gets the error.
+fn look_into(mut body: Body) -> (Body, bool) {
+    let mut seen = Vec::new();
+    let mut chunk = [0; 512];
+    loop {
+        match body.read(&mut chunk) {
+            Ok(0) => return (Box::new(io::Cursor::new(seen)), true),
+            Ok(n) => {
+                let read = chunk.get(..n).unwrap_or_default();
+                seen.extend_from_slice(read);
+                if seen.len() >= LOOKED_AT || !read.trim_ascii().is_empty() {
+                    return (Box::new(io::Cursor::new(seen).chain(body)), false);
+                }
+            }
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => {
+                return (
+                    Box::new(io::Cursor::new(seen).chain(Broken(Some(e)))),
+                    false,
+                );
+            }
+        }
+    }
+}
+
+/// The rest of a body whose connection broke.
+struct Broken(Option<io::Error>);
+
+impl Read for Broken {
+    fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+        Err(self
+            .0
+            .take()
+            .unwrap_or_else(|| io::ErrorKind::BrokenPipe.into()))
     }
 }
 
@@ -967,6 +1031,7 @@ mod tests {
                 content_length: None,
                 location: Some(FILES.to_owned()),
                 retry_in: None,
+                empty: false,
             }
         );
         assert_eq!(
@@ -976,6 +1041,7 @@ mod tests {
                 content_length: Some(4),
                 location: None,
                 retry_in: None,
+                empty: false,
             }
         );
     }
@@ -1644,6 +1710,106 @@ mod tests {
         let delays: Vec<_> = (0..5).map(|n| backoff(&policy, n)).collect();
         assert_eq!(delays, [1, 2, 4, 5, 5].map(Duration::from_secs));
         assert_eq!(backoff(&policy, 200), Duration::from_secs(5), "no overflow");
+    }
+
+    const API: &str = "https://gamebanana.com/apiv11/Mod/Index";
+
+    fn api() -> Request {
+        Request::new(Purpose::Catalog, Initiator::User, API).body_required()
+    }
+
+    #[test]
+    fn an_empty_answer_is_asked_again_like_a_server_error() {
+        let h = harness(
+            fake()
+                .on(API, 200, &[("Content-Length", "0")], b"")
+                .on(API, 200, &[], b" \r\n\t")
+                .on(API, 200, &[("Content-Length", "4")], b"\n {}"),
+        );
+        let response = h.client.get(&api()).expect("the third try answers");
+        // What was read to look at the answer is still in it.
+        assert_eq!(response.read_body(1024).expect("body"), b"\n {}");
+        assert_eq!(
+            h.clock.slept(),
+            [Duration::from_secs(1), Duration::from_secs(2)]
+        );
+        let tries: Vec<_> = h
+            .log
+            .records()
+            .into_iter()
+            .map(|r| (r.attempt, r.outcome))
+            .collect();
+        let answered = |content_length, empty, retry_in| HopOutcome::Response {
+            status: 200,
+            content_length,
+            location: None,
+            retry_in,
+            empty,
+        };
+        assert_eq!(
+            tries,
+            [
+                (1, answered(Some(0), true, Some(Duration::from_secs(1)))),
+                (2, answered(None, true, Some(Duration::from_secs(2)))),
+                (3, answered(Some(4), false, None)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_server_that_keeps_answering_with_nothing_is_unavailable() {
+        let t = fake();
+        for _ in 0..9 {
+            t.on(API, 200, &[], b"");
+        }
+        let h = harness(t);
+        let err = h.client.get(&api()).expect_err("never an answer");
+        assert_eq!(
+            err,
+            NetError::Unavailable {
+                host: host("gamebanana.com"),
+                status: 200,
+                attempts: 6,
+                retry_after: None,
+            }
+        );
+        assert_eq!(
+            err.to_string(),
+            "`gamebanana.com` answered HTTP 200 with nothing in it after 6 attempt(s); try again later"
+        );
+        assert_eq!(h.transport.urls().len(), 6, "no more than after a 5xx");
+        assert_eq!(h.log.records().len(), 6);
+        assert_eq!(h.client.running(), 0);
+    }
+
+    #[test]
+    fn an_empty_body_is_an_answer_unless_the_request_needs_one() {
+        let h = harness(fake().on(DL, 200, &[], b"").on(API, 404, &[], b""));
+        let response = h.client.get(&download(DL)).expect("an empty file");
+        assert_eq!(response.read_body(10).expect("body"), b"");
+        // A refusal says all it has to say with its status.
+        assert_eq!(h.client.get(&api()).expect("a refusal").status, 404);
+        assert!(h.clock.slept().is_empty());
+    }
+
+    #[test]
+    fn a_body_that_breaks_while_it_is_looked_at_breaks_for_the_reader() {
+        struct Breaks(bool);
+        impl Read for Breaks {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                if std::mem::replace(&mut self.0, true) {
+                    return Err(io::ErrorKind::ConnectionReset.into());
+                }
+                buf[0] = b' ';
+                Ok(1)
+            }
+        }
+        let (body, empty) = look_into(Box::new(Breaks(false)));
+        assert!(!empty, "a broken answer is not an empty one");
+        let mut read = Vec::new();
+        let err = { body }.read_to_end(&mut read).expect_err("broken");
+        assert_eq!(err.kind(), io::ErrorKind::ConnectionReset);
+        assert_eq!(read, b" ");
     }
 
     #[test]

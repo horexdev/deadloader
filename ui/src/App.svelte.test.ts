@@ -16,7 +16,7 @@ const { app } = await import('./lib/app.svelte');
 const { resetMock } = await import('./mock/core');
 const { t } = await import('./i18n');
 const { default: App } = await import('./App.svelte');
-const { all, click, one, render } = await import('./lib/test/render');
+const { all, click, one, openDialog, render } = await import('./lib/test/render');
 
 /** Lets the start and the commands it sends finish. */
 async function settle(): Promise<void> {
@@ -222,5 +222,81 @@ describe('the app', () => {
     } finally {
       viewport.setViewport({ width: 1024, height: 768 });
     }
+  });
+
+  it('moves the focus to the heading of the screen it changed to', async () => {
+    history.replaceState(null, '', '/#/downloads');
+    resetMock();
+    router.go('downloads');
+    const { target } = render(App, {});
+    await settle();
+    await shown(target, 'h1');
+    // The start takes the focus from nobody.
+    expect(document.activeElement).toBe(document.body);
+
+    const nav = (route: string) => one(target, `.dl-sidebar a[href="#/${route}"]`);
+    nav('profiles').focus();
+    click(nav('profiles'));
+    await vi.waitFor(() => {
+      flushSync();
+      expect(document.activeElement?.tagName).toBe('H1');
+      expect(document.activeElement?.textContent).toBe(t('profiles-title'));
+    });
+
+    // Loaded before: the same.
+    nav('downloads').focus();
+    click(nav('downloads'));
+    await settle();
+    expect(document.activeElement?.textContent).toBe(t('downloads-title'));
+
+    // A section or a panel inside the same screen is not another screen.
+    router.go('library');
+    await settle();
+    await shown(target, '.dl-row');
+    const row = one(target, '.dl-row');
+    row.focus();
+    router.open('library', app.library?.mods[0]?.id ?? '');
+    await settle();
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('moves the focus into a mod page and back to its card', async () => {
+    history.replaceState(null, '', '/#/catalog');
+    resetMock();
+    router.go('catalog');
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+    try {
+      const { target } = render(App, {});
+      await settle();
+      const link = (await shown(target, 'a.dl-card__link')) as HTMLAnchorElement;
+      const href = link.getAttribute('href');
+      link.focus();
+      router.open('catalog', 'mod', href?.split('/').at(-1) ?? '');
+      await settle();
+      expect(one(target, 'main').contains(document.activeElement)).toBe(true);
+      router.go('catalog');
+      await settle();
+      expect(document.activeElement?.getAttribute('href')).toBe(href);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('leaves the focus in a dialog that is open while the screen changes', async () => {
+    history.replaceState(null, '', '/#/downloads');
+    resetMock();
+    router.go('downloads');
+    const { target } = render(App, {});
+    await settle();
+    await shown(target, 'h1');
+    const inDialog = openDialog();
+    router.go('profiles');
+    await vi.waitFor(() => {
+      flushSync();
+      expect(heading(target)).toBe(t('profiles-title'));
+    });
+    await settle();
+    expect(document.activeElement).toBe(inDialog);
   });
 });

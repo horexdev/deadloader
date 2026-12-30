@@ -52,7 +52,8 @@ impl<'a> NetFetch<'a> {
 impl Fetch for &NetFetch<'_> {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         let request = Request::new(Purpose::Catalog, self.initiator, url)
-            .header("Accept", "application/json");
+            .header("Accept", "application/json")
+            .body_required();
         let response = match self.net.get(&request) {
             Ok(response) => response,
             Err(e) => {

@@ -304,6 +304,53 @@ fn a_refusal_without_an_api_answer_is_e25_not_an_api_change() {
 }
 
 #[test]
+fn an_empty_answer_is_a_busy_server_not_a_changed_api() {
+    let h = online();
+    h.on(&newest_url(2), Reply::ok(b""));
+    let err = h
+        .catalog
+        .list(&newest(2), Initiator::User)
+        .expect_err("nothing in the answer");
+    let CatalogError::RateLimited {
+        retry_in_s: 30,
+        message,
+    } = &err
+    else {
+        panic!("{err:?}");
+    };
+    assert_eq!(message.id, MessageId::E5);
+    assert!(
+        message.args["detail"].contains("nothing in it"),
+        "{message:?}"
+    );
+    assert!(matches!(h.catalog.status(), Status::RateLimited { .. }));
+
+    // The empty answer was not saved: once the wait is over the page is asked for again.
+    h.transport
+        .replace(&newest_url(2), Reply::ok(fixture!("mod_index.json")));
+    h.clock.advance(Duration::from_secs(30));
+    let page = h.catalog.list(&newest(2), Initiator::User).expect("page");
+    assert_eq!(page.origin, Origin::Network);
+    assert_eq!(h.catalog.status(), Status::Online);
+}
+
+#[test]
+fn an_empty_answer_leaves_the_saved_page_on_screen() {
+    let h = online();
+    let saved = h.catalog.list(&newest(1), Initiator::User).expect("page");
+    h.transport.replace(&newest_url(1), Reply::ok(b"  \n"));
+    h.clock.advance(Duration::from_secs(60 * 60));
+
+    for _ in 0..2 {
+        let page = h.catalog.list(&newest(1), Initiator::User).expect("saved");
+        assert!(matches!(page.origin, Origin::Cache { stale: true, .. }));
+        assert_eq!(page.items.len(), saved.items.len());
+        h.jobs.run();
+        assert!(matches!(h.catalog.status(), Status::RateLimited { .. }));
+    }
+}
+
+#[test]
 fn a_changed_api_maps_to_e4_and_clears_on_success() {
     let h = online();
     h.on(&newest_url(2), Reply::ok(b"<html>maintenance</html>"));

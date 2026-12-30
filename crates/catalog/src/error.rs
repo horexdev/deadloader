@@ -20,7 +20,7 @@ pub enum Status {
     Offline {
         since_unix_ms: i64,
     },
-    /// GameBanana answered 429 or a server error; nothing is asked until then (E5).
+    /// GameBanana answered 429, a server error or nothing at all; nothing is asked until then (E5).
     RateLimited {
         until_unix_ms: i64,
         message: UserMessage,

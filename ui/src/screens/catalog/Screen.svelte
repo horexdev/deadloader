@@ -13,6 +13,16 @@
     }
     return null;
   });
+
+  /** The mod opened last from the grid; links from one mod page to the next keep it, so Back finds its card. */
+  let from: { section: Section; id: number } | null = $state.raw(null);
+  let onPage = false;
+  $effect.pre(() => {
+    if (opened && !onPage) {
+      from = opened;
+    }
+    onPage = opened !== null;
+  });
 </script>
 
 {#if opened}
@@ -20,5 +30,5 @@
     <ModPage section={opened.section} id={opened.id} />
   {/key}
 {:else}
-  <Grid />
+  <Grid {from} />
 {/if}
