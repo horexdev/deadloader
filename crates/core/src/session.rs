@@ -990,8 +990,8 @@ impl Session {
         Ok(())
     }
 
-    /// The files of `req` in the library and its manifest, or on error nothing of them in either.
-    fn into_library(
+    /// The files of `req` in the library and its manifest, or on error nothing new in either.
+    fn add_to_library(
         &mut self,
         req: &ImportRequest,
         author: Option<&str>,
@@ -1043,7 +1043,7 @@ impl Session {
     ) -> Result<ImportOutcome, SessionError> {
         let path = &req.source;
         let mod_id = req.mod_id.clone();
-        let imported = match self.into_library(req, author, hooks) {
+        let imported = match self.add_to_library(req, author, hooks) {
             // Not every step on the way asks. Nothing of it is in the library, so what failed doesn't matter any more
             // to a user who cancelled. From here on nobody asks: it is in the library.
             Err(_) if hooks.cancelled() => {
