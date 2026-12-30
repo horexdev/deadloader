@@ -6,26 +6,33 @@ nav-profiles = Profily
 nav-downloads = Stahování
 nav-activity = Aktivita
 nav-settings = Nastavení
-nav-pending = Čekající změny
-nav-pending-count = Čekající změny: { $count }
 nav-downloads-count = Stahování · { $count }
 sidebar-collapse = Sbalit postranní panel
 sidebar-collapse-hint = Sbalit postranní panel. F6 přepíná mezi panelem a stránkou
 sidebar-expand = Rozbalit postranní panel
 sidebar-close = Zavřít postranní panel
-profile-applied = Použito ve hře
-profile-not-applied = Vybráno · nepoužito
+profile-applied = Ve hře
+profile-not-applied = Zatím není ve hře
 profile-button = Profil { $name } · { $state }
+profile-see-changes =
+    { $count ->
+        [one] Zobrazit { $count } změnu
+        [few] Zobrazit { $count } změny
+        [many] Zobrazit { $count } změny
+       *[other] Zobrazit { $count } změn
+    }
 game-found = Deadlock nalezen
 game-running = Deadlock běží
 game-missing = Deadlock nenalezen
-game-on-drive = { $status } · { $drive }
+game-on-drive = Deadlock na { $drive }
 game-at-path = { $status } · { $path }
-network-online = Online
+game-title = { $what }. Kliknutím otevřete Nastavení → Hra
+# The line "Deadlock on D:, online": the game, the separator, the network.
+status-separator = {", "}
+status-online = online
+status-offline = offline
+status-local = místní režim
 network-offline = Offline
-network-offline-detail = uložený katalog z { $time }
-network-local = Místní režim
-network-local-detail = žádné požadavky
 network-title-online = Online. Kliknutím otevřete Aktivitu
 network-title-running =
     Online. { $count ->

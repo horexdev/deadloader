@@ -6,26 +6,33 @@ nav-profiles = Профили
 nav-downloads = Загрузки
 nav-activity = Активность
 nav-settings = Настройки
-nav-pending = Ожидающие изменения
-nav-pending-count = Ожидающие изменения: { $count }
 nav-downloads-count = Загрузки · { $count }
 sidebar-collapse = Свернуть боковую панель
 sidebar-collapse-hint = Свернуть боковую панель. F6 переключает между панелью и страницей
 sidebar-expand = Развернуть боковую панель
 sidebar-close = Закрыть боковую панель
-profile-applied = Применён в игре
-profile-not-applied = Выбран · не применён
+profile-applied = В игре
+profile-not-applied = Ещё не в игре
 profile-button = Профиль { $name } · { $state }
+profile-see-changes =
+    { $count ->
+        [one] Посмотреть { $count } изменение
+        [few] Посмотреть { $count } изменения
+        [many] Посмотреть { $count } изменений
+       *[other] Посмотреть { $count } изменения
+    }
 game-found = Deadlock найден
 game-running = Deadlock запущен
 game-missing = Deadlock не найден
-game-on-drive = { $status } · { $drive }
+game-on-drive = Deadlock на { $drive }
 game-at-path = { $status } · { $path }
-network-online = В сети
+game-title = { $what }. Нажмите, чтобы открыть «Настройки → Игра»
+# The line "Deadlock on D:, online": the game, the separator, the network.
+status-separator = {", "}
+status-online = в сети
+status-offline = нет сети
+status-local = локальный режим
 network-offline = Нет сети
-network-offline-detail = сохранённый каталог от { $time }
-network-local = Локальный режим
-network-local-detail = без запросов
 network-title-online = В сети. Нажмите, чтобы открыть «Активность»
 network-title-running =
     В сети. { $count ->
