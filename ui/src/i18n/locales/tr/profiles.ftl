@@ -131,14 +131,6 @@ profiles-deleted-applied =
        *[other] { $count } mod oyun klasöründen kaldırıldı. Hâlâ kütüphanenizdeler.
     }
 profiles-exported = “{ $name }” profili dışa aktarıldı
-profiles-imported = “{ $name }” profili içe aktarıldı
-profiles-imported-text = Seçili ama henüz uygulanmadı.
-profiles-imported-without =
-    { $count ->
-        [one] “{ $name }” profili { $count } mod olmadan içe aktarıldı
-       *[other] “{ $name }” profili { $count } mod olmadan içe aktarıldı
-    }
-profiles-imported-without-text = Seçili ama henüz uygulanmadı. Eksik modları daha sonra ekleyebilirsiniz.
 profiles-imported-downloading =
     { $count ->
         [one] “{ $name }” profili içe aktarıldı. { $count } mod indiriliyor

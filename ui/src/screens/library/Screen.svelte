@@ -31,6 +31,7 @@
   } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
   import LoadFailed from '../../shell/LoadFailed.svelte';
+  import Notices from '../../shell/Notices.svelte';
   import { Banner, Button, Count, EmptyState, PathTooltip, ProgressBar, SearchField, Tabs } from '../../lib/components';
   import { layerOpen } from '../../lib/components/focus';
   import { once } from '../../lib/once';
@@ -189,7 +190,7 @@
     try {
       const taken = await libraryApi.takeForeign(item.name, name);
       app.library = taken.changed.library;
-      app.toast({ kind: 'success', title: t('library-taken', { name: item.name }) });
+      app.toast({ kind: 'success', event: 'library-added', title: t('library-taken', { name: item.name }) });
       taking = null;
       await loadForeign();
     } catch (error) {
@@ -255,6 +256,7 @@
       const changed = await libraryApi.discard();
       app.toast({
         kind: 'neutral',
+        event: 'discarded',
         title: t('library-discarded'),
         action: {
           label: t('library-bring-back'),
@@ -286,7 +288,7 @@
         app.updateStep(step);
       }
       if (started.tasks.length > 0) {
-        app.toast({ kind: 'info', title: t('library-update-downloading', { name: mod.name }) });
+        app.toast({ kind: 'info', event: 'update-started', title: t('library-update-downloading', { name: mod.name }) });
       }
     } catch (error) {
       app.fail(error);
@@ -304,7 +306,12 @@
       app.library = changed.library;
       app.mapping = null;
       updating = null;
-      app.toast({ kind: 'success', title: t('library-updated', { name: mod.name }), text: t('library-updated-text') });
+      app.toast({
+        kind: 'success',
+        event: 'updated',
+        title: t('library-updated', { name: mod.name }),
+        text: t('library-updated-text'),
+      });
     } catch (error) {
       app.fail(error);
     } finally {
@@ -321,15 +328,22 @@
     return mods.find((m) => m.id === id)?.name ?? id;
   }
 
-  /** An edit: the library comes back; with `undo`, a toast says what changed and can take it back (138). */
+  /** The mod is in front of the user, in the list or in the details: it shows its changes itself. */
+  function inView(id: string): boolean {
+    return details?.id === id || shown.some((m) => m.id === id);
+  }
+
+  /** An edit: the library comes back; with `said`, a notice says what changed and can take it back (138), unless the
+   *  mod itself still shows it, with the same control to take it back. */
   async function edit(id: string, call: () => Promise<Changed>, said?: { title: string; undo: () => void }) {
     busy = [...busy, id];
     try {
       const changed = await call();
       app.library = changed.library;
-      if (said && changed.applied) {
+      if (said && changed.applied && !inView(id)) {
         app.toast({
           kind: 'success',
+          event: 'mod-changed',
           title: said.title,
           action: { label: t('library-undo'), icon: Undo2, onclick: said.undo },
         });
@@ -375,15 +389,20 @@
     });
   }
 
-  /** ADR 0010: a repaired copy of `file` becomes the version in use; the toast can take it back. */
+  /** ADR 0010: a repaired copy of `file` becomes the version in use. The details show it with the way back, so a notice
+   *  comes only when they were closed meanwhile or the repaired file still waits for the game to close. */
   async function repairCamera(mod: ModView, file: string): Promise<void> {
     busy = [...busy, mod.id];
     try {
       const changed = await api.cameraRepair(file);
       app.library = changed.library;
+      if (details?.id === mod.id && !changed.waiting_for_game) {
+        return;
+      }
       const copy = changed.library.mods.find((m) => m.id === mod.id)?.files.find((f) => f.repaired_from === file);
       app.toast({
         kind: 'success',
+        event: 'camera',
         title: t('library-toast-camera-repaired', { name: mod.name }),
         text: changed.waiting_for_game ? t('library-toast-camera-waits') : undefined,
         action: copy
@@ -403,7 +422,9 @@
     try {
       const changed = await api.cameraRepairUndo(repaired);
       app.library = changed.library;
-      app.toast({ kind: 'info', title: t('library-toast-camera-original', { name: mod.name }) });
+      if (details?.id !== mod.id) {
+        app.toast({ kind: 'info', event: 'camera', title: t('library-toast-camera-original', { name: mod.name }) });
+      }
     } catch (error) {
       app.fail(error);
     } finally {
@@ -448,6 +469,7 @@
       await libraryApi.remove(mod.id, files, deletion);
       app.toast({
         kind: 'success',
+        event: 'deleted',
         title: files ? t('library-deleted-files', { name: mod.name, count: files.length }) : t('library-deleted', { name: mod.name }),
       });
       deleting = null;
@@ -547,8 +569,8 @@
   );
 </script>
 
-<div class="screen">
-  <div class="main">
+<div class="dl-split">
+  <div class="main dl-split__main">
     <div class="header">
       <div class="heading">
         <h1>{t('library-title')}</h1>
@@ -717,6 +739,8 @@
     {/if}
   </div>
 
+  <div class="dl-split__strip"><Notices {app} own /></div>
+
   {#if details}
     <!-- A panel of its own per mod: what was typed for one mod (a new name, a link) must not stay for the next. -->
     {#key details.id}
@@ -822,13 +846,6 @@
 
 <style>
   /* From the design's library screen (LibraryStates, Library, LibraryEmpty). */
-  .screen {
-    position: relative;
-    display: flex;
-    height: 100%;
-    min-height: 0;
-  }
-
   /* A small window at a large zoom (decision 217): the header scrolls away with the list. */
   @media (max-height: 460px) {
     .main {
@@ -840,8 +857,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    flex: 1 1 auto;
-    min-width: 0;
     padding: 20px 24px 0;
     overflow: hidden;
   }
@@ -900,7 +915,8 @@
     gap: 8px;
   }
 
-  .applying {
+  /* A lower screen (a notice came) takes its height from the list, never from the banners. */
+  .main > :global(.dl-banner) {
     flex: none;
   }
 

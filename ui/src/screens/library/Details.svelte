@@ -130,7 +130,7 @@
   }
 </script>
 
-<aside class="panel" aria-label={t('library-details')}>
+<aside class="panel dl-split__panel" aria-label={t('library-details')}>
   <div class="head">
     <div class="title">
       <h2>{mod.name}</h2>

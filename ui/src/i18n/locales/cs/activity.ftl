@@ -8,7 +8,6 @@ activity-sub =
        *[other] Síťové požadavky, změny souborů a události programu deadloader. Protokoly zůstávají ve vašem počítači { $days } dní.
     }
 activity-open-logs = Otevřít složku protokolů
-activity-logs-opened = Složka protokolů je otevřená v Průzkumníkovi
 activity-summary = Dnešek v kostce
 activity-net-today = Síť dnes
 activity-hosts-label = Hostitelé kontaktovaní dnes. Vyberte jednoho pro filtr

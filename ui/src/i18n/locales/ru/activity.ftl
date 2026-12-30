@@ -8,7 +8,6 @@ activity-sub =
        *[other] Сетевые запросы, изменения файлов и события приложения deadloader. Журналы хранятся на вашем ПК { $days } дня.
     }
 activity-open-logs = Открыть папку журналов
-activity-logs-opened = Папка журналов открыта в Проводнике
 activity-summary = Сегодня вкратце
 activity-net-today = Сеть сегодня
 activity-hosts-label = Хосты, к которым обращались сегодня. Выберите, чтобы отфильтровать

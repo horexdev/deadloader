@@ -8,7 +8,6 @@ activity-sub =
        *[other] Мережеві запити, зміни файлів і події застосунку deadloader. Журнали зберігаються на вашому ПК { $days } дня.
     }
 activity-open-logs = Відкрити теку журналів
-activity-logs-opened = Теку журналів відкрито у Провіднику
 activity-summary = Сьогодні коротко
 activity-net-today = Мережа сьогодні
 activity-hosts-label = Хости, до яких зверталися сьогодні. Виберіть, щоб відфільтрувати

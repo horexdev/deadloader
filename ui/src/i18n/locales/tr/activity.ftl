@@ -6,7 +6,6 @@ activity-sub =
        *[other] deadloader’ın ağ istekleri, dosya değişiklikleri ve uygulama olayları. Günlükler bilgisayarınızda { $days } gün tutulur.
     }
 activity-open-logs = Günlük klasörünü aç
-activity-logs-opened = Günlük klasörü Dosya Gezgini’nde açıldı
 activity-summary = Bugün bir bakışta
 activity-net-today = Bugün ağ
 activity-hosts-label = Bugün bağlanılan sunucular. Filtrelemek için birini seçin

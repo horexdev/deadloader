@@ -131,14 +131,6 @@ profiles-deleted-applied =
        *[other] { $count } mods foram removidos da pasta do jogo. Eles continuam na sua biblioteca.
     }
 profiles-exported = Perfil “{ $name }” exportado
-profiles-imported = Perfil “{ $name }” importado
-profiles-imported-text = Ele está selecionado, mas ainda não aplicado.
-profiles-imported-without =
-    { $count ->
-        [one] Perfil “{ $name }” importado sem { $count } mod
-       *[other] Perfil “{ $name }” importado sem { $count } mods
-    }
-profiles-imported-without-text = Ele está selecionado, mas ainda não aplicado. Você pode adicionar os mods que faltam depois.
 profiles-imported-downloading =
     { $count ->
         [one] Perfil “{ $name }” importado. { $count } mod está sendo baixado

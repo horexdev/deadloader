@@ -123,13 +123,6 @@ profiles-deleted-applied =
        *[other] 게임 폴더에서 모드 { $count }개를 제거했습니다. 라이브러리에는 그대로 있습니다.
     }
 profiles-exported = 프로필 “{ $name }”을(를) 내보냈습니다
-profiles-imported = 프로필 “{ $name }”을(를) 가져왔습니다
-profiles-imported-text = 선택되었지만 아직 적용되지 않았습니다.
-profiles-imported-without =
-    { $count ->
-       *[other] 프로필 “{ $name }”을(를) 모드 { $count }개 없이 가져왔습니다
-    }
-profiles-imported-without-text = 선택되었지만 아직 적용되지 않았습니다. 없는 모드는 나중에 추가할 수 있습니다.
 profiles-imported-downloading =
     { $count ->
        *[other] 프로필 “{ $name }”을(를) 가져왔습니다. 모드 { $count }개를 다운로드하는 중입니다

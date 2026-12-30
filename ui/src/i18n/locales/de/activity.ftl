@@ -6,7 +6,6 @@ activity-sub =
        *[other] Netzwerkanfragen, Dateiänderungen und App-Ereignisse von deadloader. Protokolle bleiben { $days } Tage auf deinem PC.
     }
 activity-open-logs = Protokollordner öffnen
-activity-logs-opened = Protokollordner im Explorer geöffnet
 activity-summary = Heute im Überblick
 activity-net-today = Netzwerk heute
 activity-hosts-label = Heute kontaktierte Hosts. Zum Filtern einen auswählen

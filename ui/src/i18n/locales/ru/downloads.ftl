@@ -105,7 +105,6 @@ downloads-d4-list = Варианты в этом архиве
 downloads-d4-list-meta = { $count } · выберите один
 downloads-d4-hint = Все варианты ({ $count }) попадут в вашу библиотеку. Выбранный будет включён в профиле «{ $profile }», первым в списке. Переключить вариант можно позже в библиотеке.
 downloads-d4-install = Установить
-downloads-d4-installed = Вариант «{ $variant }» · первым в профиле «{ $profile }»
 downloads-cancel = Отмена
 downloads-close-esc = Закрыть (Esc)
 downloads-open-folder = Открыть папку

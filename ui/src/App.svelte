@@ -7,11 +7,11 @@
   import { screenLoader } from './lib/screens';
   import { watchZoom } from './lib/zoom';
   import Prompts from './lib/dialogs/Prompts.svelte';
-  import ToastStack from './lib/components/ToastStack.svelte';
+  import Announcer from './shell/Announcer.svelte';
   import ErrorHost from './shell/ErrorHost.svelte';
+  import Notices from './shell/Notices.svelte';
   import Shell from './shell/Shell.svelte';
   import TitleBar from './shell/TitleBar.svelte';
-  import { t } from './i18n';
   import NoWrite from './wizard/NoWrite.svelte';
 
   // Each screen is src/screens/<route>/Screen.svelte, loaded the first time it is shown; a route without one shows an
@@ -97,37 +97,43 @@
   }
 </script>
 
-{#if view.kind === 'blocked'}
-  <NoWrite folder={view.folder} detail={view.detail} />
-{:else if view.kind === 'wizard'}
-  {#await wizard() then { default: Wizard }}
-    <Wizard {app} mode={view.mode} ondone={wizardDone} />
-  {:catch}
-    <!-- The toast says what failed. -->
-  {/await}
-{:else if view.kind === 'shell'}
-  <Shell bind:this={shell} {app} {router}>
-    {#await Screen then Loaded}
-      {#if Loaded}
-        <Loaded />
-      {/if}
-    {:catch}
-      <!-- The toast says what failed. -->
-    {/await}
-  </Shell>
-{:else}
-  <!-- Still starting, or the core did not answer: the window can be moved and closed. -->
-  <div class="starting dl-root"><TitleBar /></div>
-{/if}
-
-<!-- The shell shows errors and toasts itself. The wizard, E1 and the starting window have no shell, and what fails
-     there must be seen too. -->
-{#if view.kind !== 'shell'}
-  <div class="dl-root outside">
-    <ErrorHost {app} />
-    <ToastStack toasts={app.toasts} dismissLabel={t('toast-dismiss')} ondismiss={(id) => app.dismiss(id)} />
+<div class="window">
+  <div class="view">
+    {#if view.kind === 'blocked'}
+      <NoWrite folder={view.folder} detail={view.detail} />
+    {:else if view.kind === 'wizard'}
+      {#await wizard() then { default: Wizard }}
+        <Wizard {app} mode={view.mode} ondone={wizardDone} />
+      {:catch}
+        <!-- A notice says what failed. -->
+      {/await}
+    {:else if view.kind === 'shell'}
+      <Shell bind:this={shell} {app} {router}>
+        {#await Screen then Loaded}
+          {#if Loaded}
+            <Loaded />
+          {/if}
+        {:catch}
+          <!-- A notice says what failed. -->
+        {/await}
+      </Shell>
+    {:else}
+      <!-- Still starting, or the core did not answer: the window can be moved and closed. -->
+      <div class="starting dl-root"><TitleBar /></div>
+    {/if}
   </div>
-{/if}
+  <!-- The shell shows errors and notices itself. The wizard, E1 and the starting window have no shell, and what fails
+       there must be seen too: the notices lie under them, over nothing. -->
+  {#if view.kind !== 'shell'}
+    <div class="dl-root outside">
+      <ErrorHost {app} />
+      <Notices {app} />
+    </div>
+  {/if}
+</div>
+
+<!-- Always there, whatever the window shows: a screen reader hears only regions it already knows. -->
+<Announcer toasts={app.toasts} />
 
 <!-- D1 and D3 answer `openLink` / `chooseNsfw` over whatever is on screen: the wizard, E1 or the shell. -->
 <Prompts />
@@ -141,8 +147,18 @@
     background: var(--bg-app);
   }
 
-  /* Only a place to hang the error dialog and the toasts; it takes no room itself. */
+  .window {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .view {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
   .outside {
-    display: contents;
+    flex: none;
   }
 </style>

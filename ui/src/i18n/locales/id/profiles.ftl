@@ -123,13 +123,6 @@ profiles-deleted-applied =
        *[other] { $count } mod dihapus dari folder game. Mod tersebut masih ada di pustaka Anda.
     }
 profiles-exported = Profil “{ $name }” diekspor
-profiles-imported = Profil “{ $name }” diimpor
-profiles-imported-text = Profil dipilih tetapi belum diterapkan.
-profiles-imported-without =
-    { $count ->
-       *[other] Profil “{ $name }” diimpor tanpa { $count } mod
-    }
-profiles-imported-without-text = Profil dipilih tetapi belum diterapkan. Anda bisa menambahkan mod yang hilang nanti.
 profiles-imported-downloading =
     { $count ->
        *[other] Profil “{ $name }” diimpor. { $count } mod sedang diunduh

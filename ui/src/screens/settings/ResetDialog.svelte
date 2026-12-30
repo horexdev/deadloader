@@ -26,6 +26,7 @@
       onclose();
       app.toast({
         kind: 'success',
+        event: 'settings-reset',
         title: t('settings-reset-done'),
         text: done.backup ? t('settings-reset-done-text', { backup: done.backup }) : undefined,
         action: before

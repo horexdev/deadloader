@@ -2,7 +2,6 @@
 activity-title = アクティビティ
 activity-sub = deadloaderのネットワーク要求、ファイルの変更、アプリのイベント。ログはPCに{ $days }日間保存されます。
 activity-open-logs = ログフォルダーを開く
-activity-logs-opened = エクスプローラーでログフォルダーを開きました
 activity-summary = 今日の概要
 activity-net-today = 今日のネットワーク
 activity-hosts-label = 今日接続したホスト。選択すると絞り込みます

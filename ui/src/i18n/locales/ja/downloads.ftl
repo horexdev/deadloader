@@ -99,7 +99,6 @@ downloads-d4-list = このアーカイブのバリエーション
 downloads-d4-list-meta = { $count } · 1 つ選択
 downloads-d4-hint = { $count } 個すべてがライブラリに入ります。選んだものは「{ $profile }」でリストの先頭に置かれ、有効になります。あとでライブラリで切り替えられます。
 downloads-d4-install = インストール
-downloads-d4-installed = バリエーション「{ $variant }」 · プロファイル「{ $profile }」の先頭
 downloads-cancel = キャンセル
 downloads-close-esc = 閉じる (Esc)
 downloads-open-folder = フォルダーを開く

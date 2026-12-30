@@ -114,7 +114,6 @@
   --dialog-sm: 440px;
   --dialog-md: 560px;
   --dialog-lg: 720px;
-  --toast-w: 380px;
   --window-min-w: 960px;
   --window-min-h: 600px;
 
@@ -125,7 +124,6 @@
   --z-menu: 100;
   --z-tooltip: 200;
   --z-dialog: 300;
-  --z-toast: 400;
 
   /* Opacity */
   --opacity-row-disabled: 0.55;
