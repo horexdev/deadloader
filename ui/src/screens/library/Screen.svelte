@@ -45,7 +45,7 @@
   import TakeDialog from './TakeDialog.svelte';
   import UpdateDialog from './UpdateDialog.svelte';
   import { progressFiles, progressLeft, progressStep, progressValue } from './progress';
-  import { FILTERS, counts, fileLabel, hasUpdate, matches, updateOf, type Context, type FilterId, type Pair } from './model';
+  import { FILTERS, counts, fileLabel, hasUpdate, matches, undoPart, updateOf, type Context, type FilterId, type Pair } from './model';
 
   let filter = $state<FilterId>('all');
   let query = $state('');
@@ -355,9 +355,13 @@
   }
 
   function part(mod: ModView, file: string, on: boolean): void {
+    const back = undoPart(mod, file, on);
     void edit(mod.id, () => api.switchPart(mod.id, file, on), {
       title: t(on ? 'library-toast-enabled' : 'library-toast-disabled', { name: fileLabel(mod, file) }),
-      undo: () => void edit(mod.id, () => api.switchPart(mod.id, file, !on)),
+      undo: () =>
+        void edit(mod.id, () =>
+          'part' in back ? api.switchPart(mod.id, file, back.part) : api.setEnabled(mod.id, back.enabled),
+        ),
     });
   }
 

@@ -2,11 +2,11 @@
 //! moving profiles to an updated file (decisions 23, 24, 136, 137, 144; flow F2, dialog D4).
 //!
 //! The rule everywhere: per variant group (files that replace each other) at most one file is active, kept in
-//! `variants`; the other files are parts used together, kept in `add_ons`. Both lists follow the order of the grouping,
-//! so the file that wins a shared texture doesn't depend on what was switched on first.
+//! `variants`; the other files are parts used together, kept in `add_ons`. The lists only say which files are on: the
+//! order they go into the game in comes from the grouping ([`in_game_order`]).
 //!
-//! An entry saved when the mod was grouped differently may keep a file in the other list. Such a file is on all the
-//! same; the next edit of the entry moves it.
+//! An entry saved when the mod was grouped differently, or before an update, may keep a file in the other list. Such a
+//! file is on all the same; the next edit of the entry moves it.
 
 use crate::library::{Profile, ProfileEntry};
 use crate::overlap::Grouping;
@@ -88,39 +88,40 @@ pub fn switch_off(entry: &mut ProfileEntry, grouping: &Grouping, file: &str) -> 
 /// file in its list.
 pub fn normalise(entry: &mut ProfileEntry, grouping: &Grouping) {
     let mut active_groups: Vec<usize> = Vec::new();
-    let mut keep = |file: &String| match group_index(grouping, file) {
-        Some(g) if active_groups.contains(&g) => false,
-        Some(g) => {
-            active_groups.push(g);
-            true
-        }
-        None => grouping.standalone.contains(file),
-    };
-    entry.variants.retain(&mut keep);
-    entry.add_ons.retain(&mut keep);
-    refile(entry, grouping);
-}
-
-/// Puts the files of an entry into the list each belongs to, in the grouping's order. Nothing is switched on or off.
-pub fn refile(entry: &mut ProfileEntry, grouping: &Grouping) {
     let mut variants = Vec::new();
-    let mut add_ons = Vec::new();
-    for file in entry.variants.drain(..).chain(entry.add_ons.drain(..)) {
-        let list = match group_index(grouping, &file) {
-            Some(_) => &mut variants,
-            None => &mut add_ons,
-        };
-        if !list.contains(&file) {
-            list.push(file);
+    let mut add_ons: Vec<String> = Vec::new();
+    for file in entry.variants.iter().chain(&entry.add_ons) {
+        if let Some(g) = grouping
+            .variant_groups
+            .iter()
+            .position(|g| g.contains(file))
+        {
+            if !active_groups.contains(&g) {
+                active_groups.push(g);
+                variants.push(file.clone());
+            }
+        } else if grouping.standalone.contains(file) && !add_ons.contains(file) {
+            add_ons.push(file.clone());
         }
     }
-    variants.sort_by_key(|f| group_index(grouping, f));
-    add_ons.sort_by_key(|f| {
-        let place = grouping.standalone.iter().position(|s| s == f);
-        place.unwrap_or(usize::MAX)
-    });
     entry.variants = variants;
     entry.add_ons = add_ons;
+}
+
+/// The files of an entry that are on, in the order the game gets them: by the units of the grouping, so neither the list
+/// a file is kept in nor what was switched on first decides which part wins a shared texture.
+pub fn in_game_order(entry: &ProfileEntry, grouping: &Grouping) -> Vec<String> {
+    let mut files: Vec<String> = entry
+        .variants
+        .iter()
+        .chain(&entry.add_ons)
+        .cloned()
+        .collect();
+    files.sort_by_key(|f| {
+        let unit = grouping.units.iter().position(|u| u.contains(f));
+        unit.unwrap_or(usize::MAX)
+    });
+    files
 }
 
 /// After an update (137): every profile that used `old` of `mod_id` uses `new` instead. Returns the indexes of the
@@ -180,6 +181,7 @@ mod tests {
         Grouping {
             variant_groups: groups.iter().map(|g| s(g)).collect(),
             standalone: s(standalone),
+            units: Vec::new(),
         }
     }
 
@@ -291,18 +293,16 @@ mod tests {
     }
 
     #[test]
-    fn the_order_of_parts_does_not_depend_on_which_was_switched_on_first() {
-        // The first file wins what the parts share.
-        let g = grouping(&[&["a1", "a2"], &["b1", "b2"]], &["costume", "helpers"]);
-        for order in [
-            ["costume", "b1", "helpers", "a1"],
-            ["helpers", "a1", "b1", "costume"],
+    fn the_order_in_the_game_comes_from_the_grouping_and_not_from_the_lists() {
+        let g = Grouping {
+            units: vec![s(&["costume"]), s(&["helpers-1", "helpers-2"]), s(&["hat"])],
+            ..grouping(&[&["helpers-1", "helpers-2"]], &["costume", "hat"])
+        };
+        for e in [
+            entry("rem", &["helpers-2"], &["costume", "hat"]),
+            entry("rem", &["costume"], &["hat", "helpers-2"]),
         ] {
-            let mut e = entry("rem", &[], &[]);
-            for file in order {
-                switch_to(&mut e, &g, file);
-            }
-            assert_eq!(e, entry("rem", &["a1", "b1"], &["costume", "helpers"]));
+            assert_eq!(in_game_order(&e, &g), ["costume", "helpers-2", "hat"]);
         }
     }
 
@@ -325,15 +325,6 @@ mod tests {
         let mut only = entry("skin", &[], &["hat"]);
         assert!(!switch_off(&mut only, &g, "hat"));
         assert_eq!(only, entry("skin", &[], &["hat"]));
-    }
-
-    #[test]
-    fn refiling_moves_files_to_their_list_and_switches_nothing() {
-        // Two parts whose new versions replace each other: both stay on until the user picks.
-        let mut e = entry("rem", &["costume"], &["new-b", "new-a"]);
-        let g = grouping(&[&["new-a", "new-b"]], &["costume"]);
-        refile(&mut e, &g);
-        assert_eq!(e, entry("rem", &["new-b", "new-a"], &["costume"]));
     }
 
     #[test]

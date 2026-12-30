@@ -83,6 +83,25 @@ export function parts(mod: ModView): { main: string[]; addOns: [string, boolean]
   return { main: main ? [main[0]] : [], addOns: mod.add_ons.filter((part) => part !== main) };
 }
 
+/**
+ * What takes back switching the part `id` of `mod` (as it was before) on or off: usually the part's own switch. The
+ * first file of a mod the profile didn't use brings the whole mod, and the last one goes off with it; then it is the
+ * mod's switch.
+ */
+export function undoPart(mod: ModView, id: string, on: boolean): { part: boolean } | { enabled: boolean } {
+  const used = [
+    ...mod.variant_groups.flatMap((g) => (g.active === null ? [] : [g.active])),
+    ...mod.add_ons.filter(([, isOn]) => isOn).map(([f]) => f),
+  ];
+  if (on && used.length === 0) {
+    return { enabled: false };
+  }
+  if (!on && used.every((f) => f === id)) {
+    return { enabled: mod.enabled };
+  }
+  return { part: !on };
+}
+
 export function file(mod: ModView, id: string): FileView | undefined {
   return mod.files.find((f) => f.id === id);
 }

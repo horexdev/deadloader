@@ -478,7 +478,14 @@ export class LibraryMock {
         this.gameinfo = structuredClone(GAMEINFO_FOREIGN);
         break;
       case 'library-parts': {
-        // A part that is off: of a mod without variants, and of one with them.
+        // A part that is off: of a mod without variants, and of one with them. And two parts of a mod not in use.
+        const unused = lib.mods.find((x) => x.id === 'gb-710008');
+        if (unused) {
+          const hat = vpkFile('gb-710008-hat', 'wraith_formal_hat.zip', 'pak02_dir.vpk', '1', 0.4 * MB);
+          unused.files.push(hat);
+          unused.bytes += hat.len;
+          unused.add_ons = unused.files.map((f) => [f.id, false]);
+        }
         for (const id of ['gb-710003', 'gb-710004']) {
           const m = lib.mods.find((x) => x.id === id);
           if (id === 'gb-710003' && m) {
@@ -620,7 +627,15 @@ export class LibraryMock {
       },
       switch_part: (args) => {
         const m = this.mod(args.modId);
-        if (!args.on && activeFiles(m).every((f) => f === args.file)) {
+        const used = m.variant_groups.some((g) => g.active) || m.add_ons.some(([, on]) => on);
+        if (args.on && !used) {
+          // A mod the profile doesn't use comes as a whole.
+          m.enabled = true;
+          for (const group of m.variant_groups) {
+            group.active = group.files[0] ?? null;
+          }
+          m.add_ons = m.add_ons.map(([f]) => [f, true]);
+        } else if (!args.on && activeFiles(m).every((f) => f === args.file)) {
           // The last file goes off with the mod, which remembers it.
           m.enabled = false;
         } else {

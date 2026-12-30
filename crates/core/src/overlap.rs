@@ -19,8 +19,11 @@ pub struct FileIndex {
 pub struct Grouping {
     /// Files that replace each other; one per group can be active. Members in input order.
     pub variant_groups: Vec<Vec<String>>,
-    /// Files that are used together (parts / add-ons), see [`group`]. The first wins what they share.
+    /// Files that are used together (parts / add-ons), see [`group`].
     pub standalone: Vec<String>,
+    /// Every file, in the order the game gets them: the first unit wins what units share. A unit is a variant group or
+    /// a standalone file.
+    pub units: Vec<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,8 +86,9 @@ impl Sets {
 /// are used together. Overlaps chain: a file that is a variant of two parts puts all three into one group, because only
 /// one of them can be on beside it. The grouping doesn't depend on the order of `files`.
 ///
-/// Parts that share a texture are ordered by how many game files they change, most first, whatever order they were
-/// downloaded in: the first one wins the shared texture.
+/// Units (a variant group, or a part on its own) that share a texture are ordered by how many game files they change,
+/// most first, whatever order they were downloaded in: the first one wins the shared texture. A variant group counts as
+/// its first file, so another version of one part doesn't change who wins.
 pub fn group(files: &[FileIndex]) -> Grouping {
     struct Shared {
         first: usize,
@@ -128,7 +132,7 @@ pub fn group(files: &[FileIndex]) -> Grouping {
     for (u, unit) in units.iter().enumerate() {
         places.entry(related.root(unit[0])).or_default().push(u);
     }
-    let size = |u: usize| units[u].iter().map(|&i| keys[i].len()).max();
+    let size = |u: usize| keys[units[u][0]].len();
     let mut order: Vec<usize> = (0..units.len()).collect();
     for places in places.into_values() {
         let mut sorted = places.clone();
@@ -140,12 +144,13 @@ pub fn group(files: &[FileIndex]) -> Grouping {
 
     let mut grouping = Grouping::default();
     for u in order {
-        let ids = units[u].iter().map(|&i| files[i].id.clone());
-        if units[u].len() > 1 {
-            grouping.variant_groups.push(ids.collect());
+        let ids: Vec<String> = units[u].iter().map(|&i| files[i].id.clone()).collect();
+        if ids.len() > 1 {
+            grouping.variant_groups.push(ids.clone());
         } else {
-            grouping.standalone.extend(ids);
+            grouping.standalone.extend(ids.iter().cloned());
         }
+        grouping.units.push(ids);
     }
     grouping
 }
@@ -542,5 +547,18 @@ mod tests {
         assert_eq!(g.variant_groups.len(), 2);
         assert_eq!(ids(&g.variant_groups[0]), ["costume-1", "costume-2"]);
         assert_eq!(ids(&g.variant_groups[1]), ["helpers-1", "helpers-2"]);
+    }
+
+    #[test]
+    fn variant_groups_and_parts_share_one_order_that_a_new_version_does_not_change() {
+        let mut newer = helpers();
+        newer.id = "newer".into();
+        for n in 0..9 {
+            newer.entries.push((format!("b/{n}"), 1));
+        }
+        let g = group(&[helpers(), costume(), newer]);
+        assert_eq!(g.units.len(), 2);
+        assert_eq!(ids(&g.units[0]), ["costume"]);
+        assert_eq!(ids(&g.units[1]), ["helpers", "newer"]);
     }
 }

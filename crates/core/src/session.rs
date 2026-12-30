@@ -340,7 +340,7 @@ pub struct ModView {
     pub files: Vec<FileView>,
     /// Files that replace each other; one of each group is active.
     pub variant_groups: Vec<VariantGroupView>,
-    /// Files used together (parts / add-ons) and whether each is on; the first wins what they share.
+    /// Files used together (parts / add-ons) and whether each is on.
     pub add_ons: Vec<(String, bool)>,
     pub bytes: u64,
     /// Some change of this mod waits to be applied (S4's "Pending" badge).
@@ -975,7 +975,6 @@ impl Session {
         let mut profiles = self.profiles.clone();
         let changed = updates::apply_update(&mut manifest, &mut profiles, update)
             .map_err(SessionError::Update)?;
-        self.refile(&manifest, &mut profiles, &changed, &update.mod_id);
         save_manifest(&self.manifest_path(), &manifest)?;
         for &i in &changed {
             profiles::save(&self.profiles_dir(), &profiles[i])?;
@@ -1366,7 +1365,6 @@ impl Session {
         original.successor = None;
         let mut profiles = self.profiles.clone();
         let changed = selection::replace_file(&mut profiles, &mod_id, repaired_id, &original_id);
-        self.refile(&manifest, &mut profiles, &changed, &mod_id);
         save_manifest(&self.manifest_path(), &manifest)?;
         for &i in &changed {
             profiles::save(&self.profiles_dir(), &profiles[i])?;
@@ -1750,12 +1748,6 @@ impl Session {
         let imported = profiles::import(text, &self.manifest)?;
         let mut profile = imported.profile;
         profile.name = profiles::free_name(&self.profiles, &profile.name);
-        // The file may come from a library that groups the mod's files differently.
-        for entry in &mut profile.entries {
-            if let Ok(grouping) = self.grouping(&entry.mod_id) {
-                selection::refile(entry, &grouping);
-            }
-        }
         profiles::create(&self.profiles_dir(), &profile)?;
         self.reload_profiles()?;
         self.select_profile(&profile.name)?;
@@ -1954,10 +1946,16 @@ impl Session {
             direction: self.direction,
         };
         let manifest_path = self.manifest_path();
+        // The engine places the files as the entries list them. Only this copy is put in order, not the saved profile.
+        let mut in_order = profile.clone();
+        for entry in &mut in_order.entries {
+            entry.variants = self.files_in_order(entry);
+            entry.add_ons.clear();
+        }
         let report = engine
             .apply_reporting(
                 &mut self.manifest,
-                &profile,
+                &in_order,
                 game_root,
                 false,
                 tx,
@@ -2455,11 +2453,8 @@ impl Session {
     }
 
     fn grouping(&self, mod_id: &str) -> Result<Grouping, SessionError> {
-        self.grouping_in(&self.manifest, mod_id)
-    }
-
-    fn grouping_in(&self, manifest: &Manifest, mod_id: &str) -> Result<Grouping, SessionError> {
-        let m = manifest
+        let m = self
+            .manifest
             .mods
             .iter()
             .find(|m| m.id == mod_id)
@@ -2475,27 +2470,6 @@ impl Session {
             })
             .collect();
         Ok(group(&indexes))
-    }
-
-    /// After a file of `mod_id` was replaced in the `changed` profiles: the new file may belong to a variant group
-    /// where the old one was a part, or the other way round.
-    fn refile(
-        &self,
-        manifest: &Manifest,
-        profiles: &mut [Profile],
-        changed: &[usize],
-        mod_id: &str,
-    ) {
-        let Ok(grouping) = self.grouping_in(manifest, mod_id) else {
-            return;
-        };
-        for &i in changed {
-            for entry in &mut profiles[i].entries {
-                if entry.mod_id == mod_id {
-                    selection::refile(entry, &grouping);
-                }
-            }
-        }
     }
 
     fn mod_view(&self, mod_id: &str, entry: Option<&ProfileEntry>) -> Option<ModView> {
@@ -2589,11 +2563,21 @@ impl Session {
                 p.entries
                     .iter()
                     .filter(|e| e.enabled)
-                    .flat_map(|e| e.variants.iter().chain(&e.add_ons).cloned())
+                    .flat_map(|e| self.files_in_order(e))
                     .filter(|id| self.manifest.file(id).is_some())
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// The files of `entry` that are on, the one that wins what they share first.
+    fn files_in_order(&self, entry: &ProfileEntry) -> Vec<String> {
+        // One file needs no order, and most mods have one.
+        let grouping = match entry.variants.len() + entry.add_ons.len() {
+            0 | 1 => Grouping::default(),
+            _ => self.grouping(&entry.mod_id).unwrap_or_default(),
+        };
+        selection::in_game_order(entry, &grouping)
     }
 
     /// The game folder the selected profile uses: its own, or the one it was last applied to.
@@ -2613,6 +2597,9 @@ impl Session {
         }
     }
 
+    /// Whether the game folder has other files than `wanted`, or the mods in another order. The order of the files
+    /// inside a mod is not the user's choice, so a different one (from a version that ordered them differently) is not
+    /// a change to list or to apply by itself; the next apply puts it right.
     fn pending(&self, wanted: &[String]) -> bool {
         let wanted: Vec<Wanted> = wanted
             .iter()
@@ -2634,8 +2621,21 @@ impl Session {
             .map(|i| i.applied.iter().map(|r| (r.slot, r.file.clone())).collect())
             .unwrap_or_default();
         applied.sort();
-        let ids = |v: &[(u8, String)]| v.iter().map(|(_, id)| id.clone()).collect::<Vec<_>>();
-        ids(&expected) != ids(&applied)
+        let by_mod = |slots: Vec<(u8, String)>| {
+            let mut mods: Vec<(Option<&str>, Vec<String>)> = Vec::new();
+            for (_, file) in slots {
+                let owner = self.manifest.file(&file).map(|(m, _)| m.id.as_str());
+                match mods.last_mut() {
+                    Some((last, files)) if *last == owner => files.push(file),
+                    _ => mods.push((owner, vec![file])),
+                }
+            }
+            for (_, files) in &mut mods {
+                files.sort();
+            }
+            mods
+        };
+        by_mod(expected) != by_mod(applied)
     }
 
     fn index(&mut self, ids: &[String]) {
@@ -4054,14 +4054,60 @@ mod tests {
     }
 
     #[test]
-    fn an_update_files_the_new_version_where_it_belongs_at_once() {
-        // Else the next edit of the mod would change which of two parts wins.
-        let f = Fixture::new("partsrefile");
+    fn an_update_of_one_part_does_not_change_which_part_wins() {
+        let bigger: Vec<(String, u32)> = (0..9).map(|n| (format!("b/{n}"), 1)).collect();
+        let bigger: Vec<(&str, u32)> = bigger.iter().map(|(p, c)| (p.as_str(), *c)).collect();
+        for (name, extra) in [("same", &[][..]), ("bigger", &bigger[..])] {
+            let f = Fixture::new(&format!("partswin{name}"));
+            let game = f.game();
+            let mut s = open(&f);
+            let helpers = download_part(&mut s, &f, 1, HELPERS);
+            let costume = download_part(&mut s, &f, 2, COSTUME);
+            s.apply(&game, false).expect("applied");
+            assert_eq!(placed(&game), [vpk(COSTUME), vpk(HELPERS)]);
+
+            let new = [
+                &[("models/abilities/rem/helper.vmdl_c", 9)],
+                &HELPERS[1..],
+                extra,
+            ]
+            .concat();
+            let helpers_2 = update_part(&mut s, &f, 3, &helpers, &new);
+            assert!(s.library().pending);
+            s.apply(&game, false).expect("applied");
+            assert_eq!(placed(&game), [vpk(COSTUME), vpk(&new)], "{name}");
+            assert!(!s.library().pending);
+
+            // Nor does the next edit of the mod.
+            s.switch_part(REM, &helpers_2, true).expect("on already");
+            s.switch_variant(REM, &helpers).expect("the old version");
+            s.apply(&game, false).expect("applied");
+            assert_eq!(placed(&game), [vpk(COSTUME), vpk(HELPERS)], "{name}");
+            assert_eq!(s.wanted_files(), [costume, helpers]);
+        }
+    }
+
+    #[test]
+    fn a_profile_applied_with_another_order_inside_a_mod_has_nothing_pending() {
+        // Before, the chosen variant always came first; now the files go in the order of the grouping.
+        let f = Fixture::new("partsorder");
         let mut s = open(&f);
-        let costume = download_part(&mut s, &f, 1, COSTUME);
-        download_part(&mut s, &f, 2, HELPERS);
-        let new = update_part(&mut s, &f, 3, &costume, COSTUME_2);
-        assert_eq!(s.profile().expect("profile").entries[0].variants, [new]);
+        download_part(&mut s, &f, 1, &[("sounds/rem/q.vsnd_c", 1)]);
+        download_part(&mut s, &f, 2, COSTUME);
+        let red = download_part(&mut s, &f, 3, COSTUME_2);
+        s.apply(&f.game(), false).expect("applied");
+        let applied = &mut s.manifest.installations[0].applied;
+        assert_eq!(applied.len(), 2);
+        assert_eq!(applied[1].file, red, "the grouping's order");
+        let slots = (applied[0].slot, applied[1].slot);
+        (applied[1].slot, applied[0].slot) = slots;
+        save_manifest(&s.manifest_path(), &s.manifest).expect("saved");
+
+        let s = open(&f);
+        let view = s.library();
+        assert!(!view.pending);
+        assert_eq!(view.pending_count, 0);
+        assert!(s.pending_view(None).changes.is_empty());
     }
 
     const COSTUME_2: &[(&str, u32)] = &[("models/heroes/rem/rem.vmdl_c", 3)];

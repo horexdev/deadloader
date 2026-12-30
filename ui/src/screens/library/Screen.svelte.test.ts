@@ -157,6 +157,24 @@ describe('the Library screen', () => {
     expect(state()).toEqual([true, false]);
   });
 
+  it('Undo after switching on a part of an unused mod takes the whole mod out again', async () => {
+    const target = await start('library-parts');
+    const wraith = () => app.library?.mods.find((m) => m.id === 'gb-710008');
+    const row = () => all(target, '.item').find((i) => i.textContent?.includes('Wraith — Formal')) as HTMLElement;
+    expect(wraith()?.enabled).toBe(false);
+    click(button(target, 'Disabled'));
+    await settle();
+    click(button(row(), 'Show add-ons'));
+    await settle();
+    one<HTMLInputElement>(row(), '.dl-addon input[role=switch]').click();
+    await settle();
+    expect(wraith()?.enabled).toBe(true);
+    expect(wraith()?.add_ons.map(([, on]) => on)).toEqual([true, true]);
+    app.toasts.at(-1)?.action?.onclick();
+    await settle();
+    expect(wraith()?.enabled).toBe(false);
+  });
+
   it('shows the parts of a mod that also has variants', async () => {
     const target = await start('library-parts');
     const row = all(target, '.item').find((i) => i.textContent?.includes('Celeste — Coral Reef'));
