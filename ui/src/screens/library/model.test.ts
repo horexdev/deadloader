@@ -19,6 +19,7 @@ import {
   variantName,
   versionText,
   type Context,
+  undoPart,
 } from './model';
 
 function mod(id: string, over: Partial<ModView> = {}): ModView {
@@ -131,6 +132,32 @@ describe('library model', () => {
     });
     expect(parts(withAddOn)).toEqual({ main: ['m-1'], addOns: [['m-2', true]] });
     expect(partsKind(withAddOn)).toBe('addons');
+  });
+
+  it('takes the first part that is on for the main file, and the rest can be switched', () => {
+    const m = mod('m', {
+      add_ons: [
+        ['m-1', false],
+        ['m-2', true],
+        ['m-3', false],
+      ],
+    });
+    expect(parts(m)).toEqual({ main: ['m-2'], addOns: [['m-1', false], ['m-3', false]] });
+    const unused = mod('m', { add_ons: [['m-1', false], ['m-2', false]] });
+    expect(parts(unused).main).toEqual(['m-1']);
+  });
+
+  it('takes back switching a part by what was in use before', () => {
+    const m = (on: boolean[], enabled = true) => mod('m', { enabled, add_ons: on.map((x, i) => [`m-${i + 1}`, x]) });
+    // Another part was on, whether the mod itself is on or off.
+    expect(undoPart(m([true, false]), 'm-2', true)).toEqual({ part: false });
+    expect(undoPart(m([true, false], false), 'm-2', true)).toEqual({ part: false });
+    expect(undoPart(m([true, true]), 'm-2', false)).toEqual({ part: true });
+    // The profile used no file of the mod: switching the part on brought the whole mod.
+    expect(undoPart(m([false, false], false), 'm-2', true)).toEqual({ enabled: false });
+    // The last part went off with the mod, which still remembers it.
+    expect(undoPart(m([false, true]), 'm-2', false)).toEqual({ enabled: true });
+    expect(undoPart(m([false, true], false), 'm-2', false)).toEqual({ enabled: false });
   });
 
   it('lists badges by importance; conflicts only for enabled mods', () => {

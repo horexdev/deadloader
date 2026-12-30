@@ -47,6 +47,29 @@ describe('the library mock', () => {
     expect(undone.library.mods[0]?.id).toBe('gb-710001');
   });
 
+  it('switches a part of a mod on and off, and takes it back with the pending change', async () => {
+    const part = async (on: boolean) => {
+      const changed = await invoke<Changed>('switch_part', { modId: 'gb-710004', file: 'gb-710004-team', on });
+      return changed.library.mods.find((m) => m.id === 'gb-710004');
+    };
+    expect((await part(false))?.add_ons).toEqual([['gb-710004-1', true], ['gb-710004-team', false]]);
+    devtools.setGameRunning(true);
+    expect((await part(true))?.pending).toBe(true);
+    const pending = await invoke<Pending>('pending');
+    expect(pending.changes).toMatchObject([{ kind: 'variant', from: [], to: ['gb-710004-team'] }]);
+    const back = await invoke<Changed>('pending_revert', { modId: 'gb-710004', aspect: 'files' });
+    expect(back.library.pending_count).toBe(0);
+    expect(back.library.mods.find((m) => m.id === 'gb-710004')?.add_ons[1]).toEqual(['gb-710004-team', false]);
+    devtools.setGameRunning(false);
+  });
+
+  it('switches the mod off with its last part', async () => {
+    const changed = await invoke<Changed>('switch_part', { modId: 'gb-710001', file: 'gb-710001-1', on: false });
+    const mod = changed.library.mods.find((m) => m.id === 'gb-710001');
+    expect(mod?.enabled).toBe(false);
+    expect(mod?.add_ons).toEqual([['gb-710001-1', true]]);
+  });
+
   it('sets up the running board with four pending changes', () => {
     const mock = new LibraryMock(host());
     mock.scenario('library-running');

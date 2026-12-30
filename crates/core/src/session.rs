@@ -338,9 +338,9 @@ pub struct ModView {
     pub source: Source,
     pub enabled: bool,
     pub files: Vec<FileView>,
-    /// Files that change the same game files; one of each group is active.
+    /// Files that replace each other; one of each group is active.
     pub variant_groups: Vec<VariantGroupView>,
-    /// Files overlapping nothing else in the mod (parts / add-ons) and whether each is on.
+    /// Files used together (parts / add-ons) and whether each is on.
     pub add_ons: Vec<(String, bool)>,
     pub bytes: u64,
     /// Some change of this mod waits to be applied (S4's "Pending" badge).
@@ -1508,7 +1508,8 @@ impl Session {
         self.data_dir.join(crate::favourites::FILE_NAME)
     }
 
-    /// The user's pick in D4: `chosen` become the active variants; the mod's add-ons are enabled with them.
+    /// The user's pick in D4: `chosen` become the active variants. The parts that came with them are switched on too;
+    /// of a mod the profile already uses, the other parts stay as they are.
     pub fn choose(&mut self, mod_id: &str, chosen: &[String]) -> Result<(), SessionError> {
         let grouping = self.grouping(mod_id)?;
         for file in chosen {
@@ -1516,8 +1517,22 @@ impl Session {
                 return Err(SessionError::UnknownFile(file.clone()));
             }
         }
+        let batch = |id: &str| {
+            let (_, f) = self.manifest.file(id)?;
+            Some(f.library_path.rsplit_once('/')?.0)
+        };
+        let known = self
+            .profile()
+            .is_some_and(|p| p.entries.iter().any(|e| e.mod_id == mod_id));
+        let came_along = |part: &String| chosen.iter().any(|c| batch(c) == batch(part));
         let mut files = chosen.to_vec();
-        files.extend(grouping.standalone.iter().cloned());
+        files.extend(
+            grouping
+                .standalone
+                .iter()
+                .filter(|part| !known || came_along(part))
+                .cloned(),
+        );
         self.edit_profile(|p| selection::install(p, mod_id, &grouping, &files))
     }
 
@@ -1583,6 +1598,34 @@ impl Session {
             let file = file.to_owned();
             self.edit_profile(|p| selection::install(p, mod_id, &grouping, &[file]))
         }
+    }
+
+    /// Switches one of a mod's parts on or off. The last one that is on goes off together with the mod, which
+    /// remembers it; the first one of a mod the profile doesn't use yet brings the whole mod. A variant is left by
+    /// switching to another ([`Session::switch_variant`]).
+    pub fn switch_part(&mut self, mod_id: &str, file: &str, on: bool) -> Result<(), SessionError> {
+        let grouping = self.grouping(mod_id)?;
+        if !self.mod_files(mod_id)?.iter().any(|f| f == file) {
+            return Err(SessionError::UnknownFile(file.to_owned()));
+        }
+        let used = self
+            .profile()
+            .is_some_and(|p| p.entries.iter().any(|e| e.mod_id == mod_id));
+        match (used, on) {
+            (true, true) => return self.switch_variant(mod_id, file),
+            (false, _) => return self.set_enabled(mod_id, on),
+            (true, false) => {}
+        }
+        let part = grouping.standalone.iter().any(|f| f == file);
+        self.edit_profile(|p| {
+            let Some(e) = p.entries.iter_mut().find(|e| e.mod_id == mod_id) else {
+                return;
+            };
+            let on = e.variants.iter().chain(&e.add_ons).any(|f| f == file);
+            if part && on && !selection::switch_off(e, &grouping, file) {
+                e.enabled = false;
+            }
+        })
     }
 
     pub fn select_profile(&mut self, name: &str) -> Result<(), SessionError> {
@@ -1903,10 +1946,16 @@ impl Session {
             direction: self.direction,
         };
         let manifest_path = self.manifest_path();
+        // The engine places the files as the entries list them. Only this copy is put in order, not the saved profile.
+        let mut in_order = profile.clone();
+        for entry in &mut in_order.entries {
+            entry.variants = self.files_in_order(entry);
+            entry.add_ons.clear();
+        }
         let report = engine
             .apply_reporting(
                 &mut self.manifest,
-                &profile,
+                &in_order,
                 game_root,
                 false,
                 tx,
@@ -2404,12 +2453,18 @@ impl Session {
     }
 
     fn grouping(&self, mod_id: &str) -> Result<Grouping, SessionError> {
-        let files = self.mod_files(mod_id)?;
-        let indexes: Vec<FileIndex> = files
+        let m = self
+            .manifest
+            .mods
             .iter()
-            .map(|id| {
-                self.indexes.get(id).cloned().unwrap_or(FileIndex {
-                    id: id.clone(),
+            .find(|m| m.id == mod_id)
+            .ok_or_else(|| SessionError::UnknownMod(mod_id.to_owned()))?;
+        let indexes: Vec<FileIndex> = m
+            .files
+            .iter()
+            .map(|f| {
+                self.indexes.get(&f.id).cloned().unwrap_or(FileIndex {
+                    id: f.id.clone(),
                     entries: Vec::new(),
                 })
             })
@@ -2508,11 +2563,21 @@ impl Session {
                 p.entries
                     .iter()
                     .filter(|e| e.enabled)
-                    .flat_map(|e| e.variants.iter().chain(&e.add_ons).cloned())
+                    .flat_map(|e| self.files_in_order(e))
                     .filter(|id| self.manifest.file(id).is_some())
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// The files of `entry` that are on, the one that wins what they share first.
+    fn files_in_order(&self, entry: &ProfileEntry) -> Vec<String> {
+        // One file needs no order, and most mods have one.
+        let grouping = match entry.variants.len() + entry.add_ons.len() {
+            0 | 1 => Grouping::default(),
+            _ => self.grouping(&entry.mod_id).unwrap_or_default(),
+        };
+        selection::in_game_order(entry, &grouping)
     }
 
     /// The game folder the selected profile uses: its own, or the one it was last applied to.
@@ -2532,6 +2597,9 @@ impl Session {
         }
     }
 
+    /// Whether the game folder has other files than `wanted`, or the mods in another order. The order of the files
+    /// inside a mod is not the user's choice, so a different one (from a version that ordered them differently) is not
+    /// a change to list or to apply by itself; the next apply puts it right.
     fn pending(&self, wanted: &[String]) -> bool {
         let wanted: Vec<Wanted> = wanted
             .iter()
@@ -2553,8 +2621,21 @@ impl Session {
             .map(|i| i.applied.iter().map(|r| (r.slot, r.file.clone())).collect())
             .unwrap_or_default();
         applied.sort();
-        let ids = |v: &[(u8, String)]| v.iter().map(|(_, id)| id.clone()).collect::<Vec<_>>();
-        ids(&expected) != ids(&applied)
+        let by_mod = |slots: Vec<(u8, String)>| {
+            let mut mods: Vec<(Option<&str>, Vec<String>)> = Vec::new();
+            for (_, file) in slots {
+                let owner = self.manifest.file(&file).map(|(m, _)| m.id.as_str());
+                match mods.last_mut() {
+                    Some((last, files)) if *last == owner => files.push(file),
+                    _ => mods.push((owner, vec![file])),
+                }
+            }
+            for (_, files) in &mut mods {
+                files.sort();
+            }
+            mods
+        };
+        by_mod(expected) != by_mod(applied)
     }
 
     fn index(&mut self, ids: &[String]) {
@@ -3679,6 +3760,381 @@ mod tests {
             view.mods[0].variant_groups[0].active.as_deref(),
             Some(blue.as_str())
         );
+    }
+
+    /// Two files of one mod that belong together: a hero's costume and the hero's helpers in the same one. They share
+    /// a texture of the author and one the mod tools add to every package.
+    const COSTUME: &[(&str, u32)] = &[
+        ("models/heroes/rem/rem.vmdl_c", 1),
+        ("models/heroes/rem/materials/coat.vtex_c", 1),
+        ("models/heroes/rem/materials/hair.vmat_c", 1),
+        ("materials/default/default_mask_tga_1.vtex_c", 1),
+    ];
+    const HELPERS: &[(&str, u32)] = &[
+        ("models/abilities/rem/helper.vmdl_c", 2),
+        ("models/heroes/rem/materials/hair.vmat_c", 2),
+        ("materials/default/default_mask_tga_1.vtex_c", 2),
+    ];
+    const REM: &str = "gb-655209";
+
+    fn download_part(s: &mut Session, f: &Fixture, id: u64, files: &[(&str, u32)]) -> String {
+        let outcome = s
+            .import_download(
+                &f.source(&format!("{id}.bin"), files),
+                &haze_download(id, &format!("part{id}.vpk")),
+            )
+            .expect("downloaded");
+        assert!(outcome.choices.is_empty(), "no question");
+        outcome.new_files[0].clone()
+    }
+
+    fn zip_of(f: &Fixture, name: &str, files: &[(&str, &[(&str, u32)])]) -> PathBuf {
+        use std::io::Write;
+        let path = f.dir.join(name);
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&path).expect("zip"));
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (inner, content) in files {
+            w.start_file(*inner, opts).expect("entry");
+            w.write_all(&vpk(content)).expect("write");
+        }
+        w.finish().expect("finish");
+        path
+    }
+
+    /// The library as 0.2.2 left it: it took the two files for variants, and the costume was the chosen one. The
+    /// helpers were downloaded first. Returns the ids of the costume and the helpers.
+    fn saved_as_variants(f: &Fixture) -> (Session, String, String) {
+        let mut s = open(f);
+        let helpers = download_part(&mut s, f, 1, HELPERS);
+        let costume = download_part(&mut s, f, 2, COSTUME);
+        let chosen = costume.clone();
+        s.edit_profile(|p| {
+            p.entries[0].variants = vec![chosen];
+            p.entries[0].add_ons = Vec::new();
+        })
+        .expect("saved");
+        (open(f), costume, helpers)
+    }
+
+    fn parts(s: &Session) -> Vec<(String, bool)> {
+        let view = s.library();
+        let m = view.mods.iter().find(|m| m.id == REM).expect("the mod");
+        assert!(m.variant_groups.is_empty());
+        m.add_ons.clone()
+    }
+
+    fn placed(game: &Path) -> Vec<Vec<u8>> {
+        (1..=3)
+            .map_while(|n| std::fs::read(addons(game).join(format!("pak0{n}_dir.vpk"))).ok())
+            .collect()
+    }
+
+    #[test]
+    fn a_choice_saved_before_the_files_became_parts_is_kept() {
+        let f = Fixture::new("legacyparts");
+        let (_, costume, helpers) = saved_as_variants(&f);
+        let on_disk = || {
+            std::fs::read_dir(f.data().join("profiles"))
+                .expect("profiles")
+                .map(|e| std::fs::read(e.expect("entry").path()).expect("profile"))
+                .collect::<Vec<_>>()
+        };
+        let saved = on_disk();
+        let mut s = open(&f);
+        assert_eq!(parts(&s), [(costume.clone(), true), (helpers, false)]);
+        assert_eq!(on_disk(), saved, "looking changes nothing");
+        s.apply(&f.game(), false).expect("applied");
+        assert_eq!(placed(&f.game()), [vpk(COSTUME)]);
+
+        let mut s = open(&f);
+        let view = s.library();
+        assert!(!view.pending);
+        assert_eq!(view.pending_count, 0);
+        // The mod's own switch keeps the choice too.
+        s.set_enabled(REM, false).expect("off");
+        s.set_enabled(REM, true).expect("on");
+        assert_eq!(chosen(&s), [costume]);
+        s.move_mod(REM, 0).expect("moved");
+        assert!(!s.library().pending, "still what the game has");
+    }
+
+    #[test]
+    fn the_other_part_can_be_switched_on_and_off_again() {
+        let f = Fixture::new("partswitch");
+        let (mut s, costume, helpers) = saved_as_variants(&f);
+        let game = f.game();
+        s.apply(&game, false).expect("applied");
+
+        s.switch_part(REM, &helpers, true).expect("on");
+        assert_eq!(
+            parts(&s),
+            [(costume.clone(), true), (helpers.clone(), true)]
+        );
+        let pending = s.pending_view(None);
+        assert_eq!(pending.changes.len(), 1);
+        assert_eq!(
+            pending.changes[0].change,
+            pending::Change::Variant {
+                from: Vec::new(),
+                to: vec![helpers.clone()]
+            }
+        );
+        // Taken back, and on again.
+        s.revert_pending(REM, Aspect::Files, None).expect("back");
+        assert_eq!(
+            parts(&s),
+            [(costume.clone(), true), (helpers.clone(), false)]
+        );
+        assert!(!s.library().pending);
+        s.switch_part(REM, &helpers, true).expect("on");
+        s.apply(&game, false).expect("applied");
+        // The costume, the bigger one, wins the texture they share; no conflict is shown inside the mod.
+        assert_eq!(placed(&game), [vpk(COSTUME), vpk(HELPERS)]);
+        assert!(s.library().conflicts.is_empty());
+        assert!(!s.library().pending);
+
+        s.switch_part(REM, &helpers, false).expect("off");
+        s.apply(&game, false).expect("applied");
+        assert_eq!(placed(&game), [vpk(COSTUME)]);
+    }
+
+    #[test]
+    fn switching_the_last_part_off_switches_the_mod_off_and_remembers_it() {
+        let f = Fixture::new("lastpart");
+        let (mut s, costume, helpers) = saved_as_variants(&f);
+        s.switch_part(REM, &costume, false).expect("off");
+        assert!(!s.library().mods[0].enabled);
+        assert_eq!(parts(&s), [(costume.clone(), true), (helpers, false)]);
+        s.set_enabled(REM, true).expect("on");
+        assert_eq!(chosen(&s), [costume]);
+        assert!(matches!(
+            s.switch_part(REM, "nope", false),
+            Err(SessionError::UnknownFile(_))
+        ));
+    }
+
+    #[test]
+    fn a_part_of_a_mod_the_profile_does_not_use_brings_the_whole_mod() {
+        let f = Fixture::new("partunused");
+        let (mut s, costume, helpers) = saved_as_variants(&f);
+        s.create_profile("Evening").expect("created");
+        s.select_profile("Evening").expect("selected");
+        s.switch_part(REM, &helpers, false).expect("nothing to do");
+        assert!(chosen(&s).is_empty());
+        s.switch_part(REM, &helpers, true).expect("on");
+        assert!(s.library().mods[0].enabled);
+        assert_eq!(chosen(&s), [costume, helpers]);
+    }
+
+    #[test]
+    fn a_new_mod_of_two_parts_has_both_on_without_a_question() {
+        // The same files win in every order of download and from one archive.
+        for (name, order) in [("ab", [COSTUME, HELPERS]), ("ba", [HELPERS, COSTUME])] {
+            let f = Fixture::new(&format!("freshparts{name}"));
+            let mut s = open(&f);
+            for (id, files) in (1..).zip(order) {
+                download_part(&mut s, &f, id, files);
+            }
+            assert!(parts(&s).iter().all(|(_, on)| *on));
+            s.apply(&f.game(), false).expect("applied");
+            assert_eq!(placed(&f.game()), [vpk(COSTUME), vpk(HELPERS)], "{name}");
+        }
+        let f = Fixture::new("freshpartszip");
+        let mut s = open(&f);
+        let archive = zip_of(&f, "rem.zip", &[("b.vpk", HELPERS), ("a.vpk", COSTUME)]);
+        let outcome = s.import_file(&archive, "Rem").expect("imported");
+        assert!(outcome.choices.is_empty());
+        s.apply(&f.game(), false).expect("applied");
+        assert_eq!(placed(&f.game()), [vpk(COSTUME), vpk(HELPERS)]);
+    }
+
+    #[test]
+    fn mods_that_share_only_stock_textures_do_not_conflict() {
+        let f = Fixture::new("stock");
+        let mut s = open(&f);
+        for (name, hero) in [("a.vpk", 1), ("b.vpk", 2)] {
+            let model = format!("models/heroes/h{hero}/body.vmdl_c");
+            let src = f.source(
+                name,
+                &[
+                    (model.as_str(), 1),
+                    ("materials/default/default_mask_tga_1.vtex_c", hero),
+                ],
+            );
+            s.import_file(&src, name).expect("imported");
+        }
+        assert!(s.library().conflicts.is_empty());
+    }
+
+    #[test]
+    fn a_profile_exported_before_the_files_became_parts_imports_with_the_same_files_on() {
+        let f = Fixture::new("partsexport");
+        let (mut s, costume, helpers) = saved_as_variants(&f);
+        let before = s
+            .export_profile(crate::profiles::DEFAULT_NAME)
+            .expect("exported");
+        assert!(before.contains("\"variant\""), "the role 0.2.2 wrote");
+        s.import_profile(&before).expect("imported");
+        assert_eq!(
+            parts(&s),
+            [(costume.clone(), true), (helpers.clone(), false)]
+        );
+
+        s.switch_part(REM, &helpers, true).expect("on");
+        let name = s.selected_profile().to_owned();
+        let after = s.export_profile(&name).expect("exported");
+        s.import_profile(&after).expect("imported");
+        assert_eq!(chosen(&s), [costume, helpers]);
+    }
+
+    fn update_part(
+        s: &mut Session,
+        f: &Fixture,
+        id: u64,
+        old: &str,
+        files: &[(&str, u32)],
+    ) -> String {
+        let new = s
+            .import_update_file(
+                &f.source(&format!("{id}.bin"), files),
+                &haze_download(id, &format!("part{id}.vpk")),
+            )
+            .expect("update file")
+            .new_files
+            .remove(0);
+        s.apply_update(&ConfirmedUpdate {
+            mod_id: REM.to_owned(),
+            added: Vec::new(),
+            mappings: vec![Mapping {
+                old: old.to_owned(),
+                new: Some(new.clone()),
+            }],
+            version: None,
+        })
+        .expect("updated");
+        new
+    }
+
+    #[test]
+    fn an_update_of_one_part_leaves_the_other_as_it_was() {
+        let f = Fixture::new("partsupdate");
+        let (mut s, costume, helpers) = saved_as_variants(&f);
+        let costume_2 = update_part(
+            &mut s,
+            &f,
+            3,
+            &costume,
+            &[COSTUME, &[("a/new", 1)]].concat(),
+        );
+        assert_eq!(
+            chosen(&s),
+            std::slice::from_ref(&costume_2),
+            "helpers stay off"
+        );
+        s.switch_part(REM, &helpers, true).expect("on");
+
+        let helpers_2 = update_part(
+            &mut s,
+            &f,
+            4,
+            &helpers,
+            &[HELPERS, &[("b/new", 1)]].concat(),
+        );
+        assert_eq!(chosen(&s), [costume_2.clone(), helpers_2.clone()]);
+        let view = s.library();
+        let active: Vec<_> = view.mods[0]
+            .variant_groups
+            .iter()
+            .map(|g| g.active.clone().expect("active"))
+            .collect();
+        assert_eq!(active, [costume_2, helpers_2]);
+        assert!(view.mods[0].add_ons.is_empty());
+        assert_eq!(chosen(&open(&f)).len(), 2, "saved");
+    }
+
+    #[test]
+    fn an_update_of_one_part_does_not_change_which_part_wins() {
+        let bigger: Vec<(String, u32)> = (0..9).map(|n| (format!("b/{n}"), 1)).collect();
+        let bigger: Vec<(&str, u32)> = bigger.iter().map(|(p, c)| (p.as_str(), *c)).collect();
+        for (name, extra) in [("same", &[][..]), ("bigger", &bigger[..])] {
+            let f = Fixture::new(&format!("partswin{name}"));
+            let game = f.game();
+            let mut s = open(&f);
+            let helpers = download_part(&mut s, &f, 1, HELPERS);
+            let costume = download_part(&mut s, &f, 2, COSTUME);
+            s.apply(&game, false).expect("applied");
+            assert_eq!(placed(&game), [vpk(COSTUME), vpk(HELPERS)]);
+
+            let new = [
+                &[("models/abilities/rem/helper.vmdl_c", 9)],
+                &HELPERS[1..],
+                extra,
+            ]
+            .concat();
+            let helpers_2 = update_part(&mut s, &f, 3, &helpers, &new);
+            assert!(s.library().pending);
+            s.apply(&game, false).expect("applied");
+            assert_eq!(placed(&game), [vpk(COSTUME), vpk(&new)], "{name}");
+            assert!(!s.library().pending);
+
+            // Nor does the next edit of the mod.
+            s.switch_part(REM, &helpers_2, true).expect("on already");
+            s.switch_variant(REM, &helpers).expect("the old version");
+            s.apply(&game, false).expect("applied");
+            assert_eq!(placed(&game), [vpk(COSTUME), vpk(HELPERS)], "{name}");
+            assert_eq!(s.wanted_files(), [costume, helpers]);
+        }
+    }
+
+    #[test]
+    fn a_profile_applied_with_another_order_inside_a_mod_has_nothing_pending() {
+        // Before, the chosen variant always came first; now the files go in the order of the grouping.
+        let f = Fixture::new("partsorder");
+        let mut s = open(&f);
+        download_part(&mut s, &f, 1, &[("sounds/rem/q.vsnd_c", 1)]);
+        download_part(&mut s, &f, 2, COSTUME);
+        let red = download_part(&mut s, &f, 3, COSTUME_2);
+        s.apply(&f.game(), false).expect("applied");
+        let applied = &mut s.manifest.installations[0].applied;
+        assert_eq!(applied.len(), 2);
+        assert_eq!(applied[1].file, red, "the grouping's order");
+        let slots = (applied[0].slot, applied[1].slot);
+        (applied[1].slot, applied[0].slot) = slots;
+        save_manifest(&s.manifest_path(), &s.manifest).expect("saved");
+
+        let s = open(&f);
+        let view = s.library();
+        assert!(!view.pending);
+        assert_eq!(view.pending_count, 0);
+        assert!(s.pending_view(None).changes.is_empty());
+    }
+
+    const COSTUME_2: &[(&str, u32)] = &[("models/heroes/rem/rem.vmdl_c", 3)];
+
+    #[test]
+    fn choosing_a_variant_later_does_not_switch_on_a_part_that_was_off() {
+        let f = Fixture::new("partschoose");
+        let (mut s, _, helpers) = saved_as_variants(&f);
+        let archive = zip_of(
+            &f,
+            "colours.zip",
+            &[
+                ("red.vpk", COSTUME_2),
+                ("blue.vpk", &[("models/heroes/rem/rem.vmdl_c", 4)]),
+                ("sounds.vpk", &[("sounds/rem/q.vsnd_c", 1)]),
+            ],
+        );
+        let outcome = s
+            .import_download(&archive, &haze_download(3, "colours.zip"))
+            .expect("downloaded");
+        assert_eq!(outcome.choices.len(), 1);
+        let [red, _, sounds] = outcome.new_files.as_slice() else {
+            panic!("{outcome:?}");
+        };
+        s.choose(REM, std::slice::from_ref(red)).expect("chosen");
+        assert_eq!(chosen(&s), [red.clone(), sounds.clone()]);
+        assert!(!chosen(&s).contains(&helpers));
     }
 
     #[test]

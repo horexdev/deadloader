@@ -846,6 +846,10 @@ impl Backend {
         self.change(|s| s.switch_variant(mod_id, file))
     }
 
+    pub fn switch_part(&self, mod_id: &str, file: &str, on: bool) -> Result<Changed, UserMessage> {
+        self.change(|s| s.switch_part(mod_id, file, on))
+    }
+
     pub fn choose(&self, mod_id: &str, files: &[String]) -> Result<Changed, UserMessage> {
         self.change(|s| s.choose(mod_id, files))
     }

@@ -427,6 +427,7 @@ mod tests {
         Grouping {
             variant_groups: Vec::new(),
             standalone: Vec::new(),
+            units: Vec::new(),
         }
     }
 
@@ -606,6 +607,7 @@ mod tests {
         let grouping = |_: &str| Grouping {
             variant_groups: vec![vec!["pink".into(), "red".into()]],
             standalone: Vec::new(),
+            units: Vec::new(),
         };
         revert(&mut p, &g, &grouping, "faun", Aspect::Enabled);
         assert_eq!(p.entries[0], entry("faun", &["pink"], true));
