@@ -7,8 +7,9 @@
 //!   The next page can be fetched ahead, per the setting (28).
 //! - **mod pages** are kept as cards by update date: current while the listing shows no newer update.
 //! - **local mode** (108): zero requests. Saved mod pages may still be shown; listings are not.
-//! - **offline**: saved copies are served and the status says since when (N7); **rate limited** (429/5xx after the
-//!   client's retries): nothing is asked until the wait is over (E5); an **API change** is its own status (E4).
+//! - **offline**: saved copies are served and the status says since when (N7); **rate limited** (429/5xx or an empty
+//!   answer after the client's retries): nothing is asked until the wait is over (E5); an **API change** is its own
+//!   status (E4).
 //! - **NSFW** (27/78/109): hidden mods are left out of listings and their pictures never get an id; otherwise cards
 //!   are flagged for the UI to blur.
 //! - **pictures** get opaque [`ImageId`]s instead of URLs. [`Catalog::image`] serves them from the cache, fetching a
