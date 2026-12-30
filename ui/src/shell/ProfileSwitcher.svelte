@@ -183,7 +183,7 @@
     place-items: center;
     width: 16px;
     flex: none;
-    color: var(--accent-text);
+    color: var(--ink);
   }
 
   .name {
@@ -197,6 +197,6 @@
   .state {
     flex: none;
     font: var(--type-caption);
-    color: var(--success);
+    color: var(--active-text);
   }
 </style>

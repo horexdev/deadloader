@@ -49,7 +49,7 @@
   }
 </script>
 
-<Dialog title={t('settings-reset-title')} icon={RotateCcw} role="alertdialog" closeOnEscape={!busy} oncancel={onclose}>
+<Dialog title={t('settings-reset-title')} kind="warning" icon={RotateCcw} role="alertdialog" closeOnEscape={!busy} oncancel={onclose}>
   <p>{t('settings-reset-body')}</p>
   <p>{t('settings-reset-keeps')}</p>
   <p class="st-meta">{t('settings-reset-backup')}</p>

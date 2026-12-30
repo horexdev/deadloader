@@ -2,7 +2,6 @@
      meta and counts, the files with their install state (136, 144), the description, credits, ratings, licence and
      alternate sources; favourite and "Open on GameBanana" (D1). -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import { tooltip } from '../../lib/components/tooltip';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Check from '@lucide/svelte/icons/check';
@@ -349,7 +348,7 @@
       <div class="dl-empty dl-empty--error narrow">
         <div class="dl-empty__glyph"><CircleX class="dl-icon dl-icon--lg" /></div>
         <h2 class="dl-empty__title">{t('catalog-removed-title')}</h2>
-        <p class="dl-empty__text"><Text value={t('catalog-removed-why')} /></p>
+        <p class="dl-empty__text">{t('catalog-removed-why')}</p>
         {#if mod}
           <p class="dl-empty__text">
             {t('catalog-removed-keep', { copy: [installedVersion(mod), mod.name].filter(Boolean).join(' · ') })}
@@ -383,7 +382,7 @@
       <div class="title">
         <div class="name">
           <h1>{current.name}</h1>
-          {#if installedLabel}<Badge icon={Check} label={installedLabel} variant="accent" />{/if}
+          {#if installedLabel}<Badge icon={Check} label={installedLabel} variant="active" />{/if}
         </div>
         {#if current.short_description}<p class="summary">{current.short_description}</p>{/if}
         <div class="meta">
@@ -712,7 +711,7 @@
   }
 
   .fav-on :global(.dl-icon) {
-    color: var(--accent-to);
+    color: var(--ink);
     fill: currentColor;
   }
 
@@ -916,7 +915,7 @@
   }
 
   .file--active {
-    background: var(--accent-soft);
+    background: var(--surface-raised);
   }
 
   .file-text {
@@ -943,7 +942,7 @@
 
   .installed {
     text-decoration: none;
-    color: var(--accent-text);
+    color: var(--active-text);
   }
 
   .older summary,

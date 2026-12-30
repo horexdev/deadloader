@@ -41,7 +41,7 @@
     <span class="dl-variant__dot"></span>
     <span
       >{name}{#if checked && activeLabel}
-        <span class="badge"><Badge icon={Check} label={activeLabel} variant="accent" /></span>{/if}</span
+        <span class="badge"><Badge icon={Check} label={activeLabel} variant="active" /></span>{/if}</span
     >
     <span class="dl-variant__size">{size}</span>
     <span class="hint">{hint ?? ''}</span>

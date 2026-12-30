@@ -16,7 +16,7 @@
   const { confirmation, onconfirm, oncancel }: Props = $props();
 </script>
 
-<Dialog title={t('play-confirm-title', { profile: confirmation.profile })} icon={Layers} role="alertdialog" {oncancel}>
+<Dialog title={t('play-confirm-title', { profile: confirmation.profile })} kind="warning" icon={Layers} role="alertdialog" {oncancel}>
   <p>{t('play-confirm-off', { count: confirmation.turned_off.length })}</p>
   <ul class="mods">
     {#each confirmation.turned_off as name (name)}

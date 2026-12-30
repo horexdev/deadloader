@@ -52,6 +52,14 @@ describe('Dialog', () => {
     expect(one(dialog, '.dl-dialog__head svg.dl-dialog__icon').getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('marks a warning by its kind; a plain question has no colour of its own', () => {
+    const warning = render(Dialog, { title: 'Changed', kind: 'warning', role: 'alertdialog', icon: TriangleAlert, children: body, oncancel: vi.fn() });
+    expect(one(warning.target, '.dl-dialog').classList).toContain('dl-dialog--warning');
+    expect(one(warning.target, '.dl-dialog').getAttribute('role')).toBe('alertdialog');
+    const plain = render(Dialog, { title: 'New profile', icon: TriangleAlert, children: body, oncancel: vi.fn() });
+    expect(one(plain.target, '.dl-dialog').className).not.toContain('dl-dialog--');
+  });
+
   it('focuses the element marked data-autofocus, else the first focusable one', () => {
     render(Dialog, { title: 'Delete?', kind: 'danger', children: body, footer, oncancel: vi.fn() });
     expect((document.activeElement as HTMLElement).className).toBe('cancel');
