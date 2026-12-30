@@ -109,6 +109,18 @@ describe('the catalog (S2)', () => {
     expect(target.querySelector('article.dl-card .dl-card__fav')?.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('takes / and Ctrl+F to the search field, but not from under an open dialog', async () => {
+    const { target } = await open('#/catalog');
+    const search = r.one(target, 'input[type="search"]');
+    r.keydown(document.body, '/');
+    expect(document.activeElement).toBe(search);
+    const inDialog = r.openDialog();
+    r.keydown(inDialog, '/');
+    expect(document.activeElement).toBe(inDialog);
+    r.keydown(inDialog, 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(inDialog);
+  });
+
   it('explains local mode and offers to turn the catalog on (F13)', async () => {
     location.search = '';
     const { target } = await open('#/catalog');
@@ -360,5 +372,51 @@ describe('the mod page (S3)', () => {
     await settle();
     expect(called('switch_variant')).toHaveLength(1);
     expect(called('download_install')).toHaveLength(1);
+  });
+
+  it('comes back to the card that was opened, scrolled into view and focused', async () => {
+    const { target } = await open('#/catalog');
+    const links = () => r.all<HTMLAnchorElement>(target, 'article.dl-card a.dl-card__link');
+    const card = links()[5] as HTMLAnchorElement;
+    const href = card.getAttribute('href');
+    const id = href?.split('/').at(-1) ?? '';
+    router.open('catalog', 'mod', id);
+    await settle();
+    expect(target.querySelector('article.dl-card')).toBeNull();
+    // Scrolled far from it meanwhile (a page refreshed in the background may do that).
+    browser.scrollTop = 1500;
+    router.go('catalog');
+    await settle();
+    expect(document.activeElement?.getAttribute('href')).toBe(href);
+    const top = r.one(target, '[data-virtual-viewport]').scrollTop;
+    expect(top).toBeLessThan(1500);
+  });
+
+  it('comes back to the card of the first mod after following links from one mod to another', async () => {
+    const { target } = await open('#/catalog');
+    router.open('catalog', 'mod', '700001');
+    await settle();
+    router.open('catalog', 'mod', '700003');
+    await settle();
+    router.go('catalog');
+    await settle();
+    expect(target.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.getAttribute('href')).toBe('#/catalog/mod/700001');
+    // The next visit starts from its own card.
+    router.open('catalog', 'mod', '700002');
+    await settle();
+    router.go('catalog');
+    await settle();
+    expect(document.activeElement?.getAttribute('href')).toBe('#/catalog/mod/700002');
+  });
+
+  it('leaves the focus alone when the opened mod is not in the grid', async () => {
+    const { target } = await open('#/catalog');
+    router.open('catalog', 'sound', '700001');
+    await settle();
+    router.go('catalog');
+    await settle();
+    expect(target.querySelectorAll('article.dl-card').length).toBeGreaterThan(0);
+    expect(document.activeElement).toBe(document.body);
   });
 });

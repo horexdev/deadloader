@@ -105,6 +105,20 @@
       : undefined,
   );
 
+  /** The screen has changed: the focus goes to its heading, or to the screen while it has none yet, so Tab goes on from
+   *  its top. A screen that put the focus somewhere itself keeps it there, and so does an open dialog. */
+  export function focusScreen(): void {
+    const active = document.activeElement;
+    if (!content || document.querySelector('[aria-modal="true"]') || (active !== content && content.contains(active))) {
+      return;
+    }
+    const heading = content.querySelector<HTMLElement>('h1');
+    if (heading) {
+      heading.tabIndex = -1;
+    }
+    (heading ?? content).focus();
+  }
+
   function navigate(route: SidebarRoute, event: MouseEvent): void {
     event.preventDefault();
     overlayOpen = false;
@@ -248,6 +262,12 @@
     min-width: 0;
     overflow: auto;
     background: var(--bg-app);
+  }
+
+  /* The focus is put here when the screen changes; it is no control, so it draws no ring. The next Tab does. */
+  .content:focus,
+  .content :global(h1:focus) {
+    outline: none;
   }
 
   /* Collapse or expand: the content covers the sidebar or uncovers it on its way to its new place; the gap it leaves

@@ -1,5 +1,6 @@
-import { flushSync, mount, unmount, type Component } from 'svelte';
+import { createRawSnippet, flushSync, mount, unmount, type Component } from 'svelte';
 import { vi } from 'vitest';
+import Dialog from '../components/Dialog.svelte';
 
 type Mounted = ReturnType<typeof mount>;
 
@@ -30,6 +31,16 @@ export function render<Props extends AnyProps, Exports extends AnyProps>(
   mounted.add(instance);
   flushSync();
   return { target, instance };
+}
+
+/** Opens a dialog over what is on screen, as a screen would, and returns its only button, which has the focus. */
+export function openDialog(): HTMLElement {
+  const { target } = render(Dialog, {
+    title: 'A question',
+    oncancel: () => undefined,
+    children: createRawSnippet(() => ({ render: () => '<button type="button">OK</button>' })),
+  });
+  return one(target, 'button');
 }
 
 /** Unmounts one component that `render` mounted, before the test ends. */
