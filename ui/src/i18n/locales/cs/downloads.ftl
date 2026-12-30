@@ -105,7 +105,6 @@ downloads-d4-list = Varianty v tomto archivu
 downloads-d4-list-meta = { $count } · vyberte jednu
 downloads-d4-hint = Všechny ({ $count }) přejdou do vaší knihovny. Ta, kterou vyberete, se zapne v profilu „{ $profile }“ na začátku seznamu. Později to můžete změnit v Knihovně.
 downloads-d4-install = Nainstalovat
-downloads-d4-installed = Varianta „{ $variant }“ · na začátku profilu „{ $profile }“
 downloads-cancel = Zrušit
 downloads-close-esc = Zavřít (Esc)
 downloads-open-folder = Otevřít složku

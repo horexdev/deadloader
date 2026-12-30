@@ -148,16 +148,6 @@ profiles-deleted-applied =
        *[other] { $count } мода убрано из папки игры. Они остались в вашей библиотеке.
     }
 profiles-exported = Профиль «{ $name }» экспортирован
-profiles-imported = Профиль «{ $name }» импортирован
-profiles-imported-text = Он выбран, но ещё не применён.
-profiles-imported-without =
-    { $count ->
-        [one] Профиль «{ $name }» импортирован без { $count } мода
-        [few] Профиль «{ $name }» импортирован без { $count } модов
-        [many] Профиль «{ $name }» импортирован без { $count } модов
-       *[other] Профиль «{ $name }» импортирован без { $count } мода
-    }
-profiles-imported-without-text = Он выбран, но ещё не применён. Недостающие моды можно добавить позже.
 profiles-imported-downloading =
     { $count ->
         [one] Профиль «{ $name }» импортирован. Скачивается { $count } мод

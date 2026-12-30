@@ -66,7 +66,6 @@
     consent = false;
     try {
       app.settings = await maintenance.chooseCatalog(false);
-      app.toast({ kind: 'info', title: t('settings-local-on'), text: t('settings-local-on-text') });
     } catch (error) {
       app.fail(error);
     }
@@ -80,6 +79,7 @@
       if (saved) {
         app.toast({
           kind: 'success',
+          event: 'image-host',
           title: t('settings-host-removed', { host }),
           text: t('settings-host-removed-text'),
           action: {

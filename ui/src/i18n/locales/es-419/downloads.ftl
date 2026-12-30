@@ -101,7 +101,6 @@ downloads-d4-list = Variantes de este archivo
 downloads-d4-list-meta = { $count } · elige una
 downloads-d4-hint = Las { $count } van a tu biblioteca. La que elijas se activa en el perfil «{ $profile }», al principio de la lista. Puedes cambiarla más tarde en la Biblioteca.
 downloads-d4-install = Instalar
-downloads-d4-installed = Variante «{ $variant }» · al principio del perfil «{ $profile }»
 downloads-cancel = Cancelar
 downloads-close-esc = Cerrar (Esc)
 downloads-open-folder = Abrir carpeta

@@ -195,14 +195,8 @@
 
   async function pick(choice: PendingChoice, files: string[], variant: string): Promise<void> {
     choosing = null;
-    const profile = app.library?.selected_profile ?? '';
-    if (await app.chooseVariant(choice.key, files, variant)) {
-      app.toast({
-        kind: 'success',
-        title: describe({ id: 'N2', args: { name: choice.name } }).what,
-        text: t('downloads-d4-installed', { variant, profile }),
-      });
-    }
+    // "Finished this session" shows what came of it.
+    await app.chooseVariant(choice.key, files, variant);
   }
 </script>
 
