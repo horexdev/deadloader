@@ -55,6 +55,8 @@ pub enum MessageId {
     E25,
     /// The camera of a skin could not be repaired (ADR 0010).
     E26,
+    /// A download's file isn't available on GameBanana right now: a page of the site came instead of it.
+    E27,
     Internal,
 }
 

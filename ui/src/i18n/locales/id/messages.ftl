@@ -67,6 +67,7 @@ e5 = GameBanana sedang sibuk.
         { $reason ->
             [rate_limited] Terlalu banyak permintaan dalam waktu singkat.
             [server] Server GameBanana melaporkan kesalahan.
+            [not_working] GameBanana sedang tidak berfungsi dengan baik.
            *[other] Terlalu banyak permintaan, atau terjadi kesalahan server.
         }
     .todo =
@@ -74,7 +75,11 @@ e5 = GameBanana sedang sibuk.
             [seconds] deadloader mencoba lagi dalam { $retry_in_s } detik.
            *[later] deadloader segera mencoba lagi.
         }
-e6 = Unduhan gagal.
+e6 =
+    { $reason ->
+        [gave_up] Mod tidak terunduh.
+       *[other] Unduhan gagal.
+    }
     .why =
         { $reason ->
             [local_mode] Mode lokal aktif dan deadloader tidak terhubung ke internet.
@@ -84,11 +89,13 @@ e6 = Unduhan gagal.
             [timeout] Server terlalu lama merespons.
             [connection_lost] Koneksi terputus.
             [http_status] Server merespons dengan kesalahan (HTTP { $status }).
+            [gave_up] { "" }
            *[other] Unduhan terhenti.
         }
     .todo =
         { $reason ->
             [local_mode] Nyalakan katalog di Pengaturan untuk mengunduh mod.
+            [gave_up] Periksa koneksi internet Anda, lalu coba lagi.
            *[other] Unduhan dilanjutkan dari titik terakhir.
         }
 e7 = File yang diunduh rusak.
@@ -235,6 +242,9 @@ e26 = Kamera skin ini tidak dapat diperbaiki.
            *[not_repaired] Salinan yang diperbaiki masih memiliki kamera lama, jadi deadloader membuangnya.
         }
     .todo = Perbarui mod jika pembuatnya punya versi yang lebih baru, atau biarkan nonaktif. File asli tidak diubah.
+e27 = Mod tidak terunduh.
+    .why = File ini sedang tidak tersedia di GameBanana.
+    .todo = Coba lagi nanti atau pilih file lain di halaman mod.
 internal = Terjadi kesalahan di dalam deadloader.
     .why = Ini bug di deadloader. Anda tidak melakukan kesalahan apa pun.
     .todo = Coba lagi. Jika terus terjadi, laporkan dan sertakan entri log dari Detail.

@@ -113,6 +113,7 @@ library-d5-confirm-map = これらのファイルを使う
 library-update-downloading = { $name }のアップデートをダウンロード中です。届き次第インストールされます。
 library-updated = { $name }を更新しました
 library-updated-text = 古いバージョンを使っていたすべてのプロファイルで有効です。古いバージョンは保存されており、MODの詳細から元に戻せます。
+library-update-already = このアップデートはすでにインストールされています
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name }：オン

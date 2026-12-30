@@ -87,6 +87,7 @@ e5 = GameBanana ist ausgelastet.
         { $reason ->
             [rate_limited] Zu viele Anfragen in kurzer Zeit.
             [server] Der Server von GameBanana hat einen Fehler gemeldet.
+            [not_working] GameBanana funktioniert gerade nicht richtig.
            *[other] Zu viele Anfragen oder ein Serverfehler.
         }
     .todo =
@@ -98,7 +99,11 @@ e5 = GameBanana ist ausgelastet.
                 }
            *[later] deadloader versucht es gleich erneut.
         }
-e6 = Download fehlgeschlagen.
+e6 =
+    { $reason ->
+        [gave_up] Die Mod wurde nicht heruntergeladen.
+       *[other] Download fehlgeschlagen.
+    }
     .why =
         { $reason ->
             [local_mode] Der lokale Modus ist an und deadloader geht nicht online.
@@ -108,11 +113,13 @@ e6 = Download fehlgeschlagen.
             [timeout] Der Server hat zu lange nicht geantwortet.
             [connection_lost] Die Verbindung wurde unterbrochen.
             [http_status] Der Server hat mit einem Fehler geantwortet (HTTP { $status }).
+            [gave_up] { "" }
            *[other] Der Download wurde unterbrochen.
         }
     .todo =
         { $reason ->
             [local_mode] Schalte den Katalog in den Einstellungen ein, um Mods herunterzuladen.
+            [gave_up] Prüfe deine Internetverbindung und versuche es erneut.
            *[other] Er läuft dort weiter, wo er angehalten hat.
         }
 e7 = Die heruntergeladene Datei ist beschädigt.
@@ -267,6 +274,9 @@ e26 = Die Kamera dieses Skins konnte nicht repariert werden.
            *[not_repaired] Die korrigierte Kopie hatte weiterhin die alte Kamera, deshalb hat deadloader sie verworfen.
         }
     .todo = Aktualisiere die Mod, falls es eine neuere Version gibt, oder lass sie ausgeschaltet. Die Originaldatei wurde nicht verändert.
+e27 = Die Mod wurde nicht heruntergeladen.
+    .why = Diese Datei ist auf GameBanana gerade nicht verfügbar.
+    .todo = Versuche es später erneut oder wähle eine andere Datei auf der Mod-Seite.
 internal = In deadloader ist etwas schiefgelaufen.
     .why = Das ist ein Fehler in deadloader. Du hast nichts falsch gemacht.
     .todo = Versuche es erneut. Wenn es weiter passiert, melde es und füge den Protokolleintrag aus den Details bei.

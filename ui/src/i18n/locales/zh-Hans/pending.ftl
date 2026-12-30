@@ -113,6 +113,7 @@ library-d5-confirm-map = 使用这些文件
 library-update-downloading = 正在下载 { $name } 的更新。下载完成后会安装。
 library-updated = 已更新 { $name }
 library-updated-text = 在所有使用旧版本的配置方案中生效。旧版本会保留，你可以在模组详情中切换回去。
+library-update-already = 此更新已安装
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name }：开

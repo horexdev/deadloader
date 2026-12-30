@@ -33,6 +33,7 @@ export const ERROR_IDS = [
   'E24',
   'E25',
   'E26',
+  'E27',
   'Internal',
 ] as const;
 
@@ -128,13 +129,17 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e5: {
     args: { retry_in_s: count, status: text, host: text },
     selectors: {
-      // The core sends the HTTP status rather than a reason: 429 is "too many requests", 5xx a server error.
+      // The core sends the HTTP status rather than a reason: 429 is "too many requests", 5xx a server error, a success
+      // means there was nothing in the answer.
       reason: {
-        values: ['rate_limited', 'server', 'other'],
+        values: ['rate_limited', 'server', 'not_working', 'other'],
         pick: (args) => {
           const status = Number(args.status);
           if (status === 429) {
             return 'rate_limited';
+          }
+          if (status >= 200 && status < 300) {
+            return 'not_working';
           }
           return status >= 500 && status < 600 ? 'server' : 'other';
         },
@@ -145,7 +150,7 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e6: {
     args: { status: text, host: text },
     selectors: {
-      reason: reason('local_mode', 'dns', 'connect', 'tls', 'timeout', 'connection_lost', 'http_status', 'other'),
+      reason: reason('local_mode', 'dns', 'connect', 'tls', 'timeout', 'connection_lost', 'http_status', 'gave_up', 'other'),
     },
   },
   e7: { args: { expected: text, actual: text }, selectors: { reason: reason('size', 'checksum') } },
@@ -225,6 +230,7 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e24: {},
   e25: { args: { status: text } },
   e26: { args: { model: text }, selectors: { reason: reason('unsupported', 'nothing', 'unreadable', 'not_repaired') } },
+  e27: {},
   internal: {},
 
   // Buttons the code names through these keys.

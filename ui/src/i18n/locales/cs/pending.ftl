@@ -113,6 +113,7 @@ library-d5-confirm-map = Použít tyto soubory
 library-update-downloading = Aktualizace { $name } se stahuje. Nainstaluje se, jakmile dorazí.
 library-updated = { $name } aktualizován
 library-updated-text = Aktivní v každém profilu, který používal starou verzi. Stará verze zůstává a můžete se k ní vrátit v podrobnostech modu.
+library-update-already = Tato aktualizace už je nainstalovaná
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name }: zapnuto

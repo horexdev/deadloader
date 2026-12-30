@@ -13,7 +13,7 @@ pub async fn updates_check(
     let reply = on_catalog(slot, move |c| {
         let catalog = c.wait()?;
         let manifest = backend.manifest()?;
-        Ok(crate::updates::check_all(
+        backend.updates_checked(crate::updates::ask_all(
             &manifest,
             &catalog,
             deadloader_catalog::Initiator::User,
@@ -75,6 +75,9 @@ pub async fn update_install(
                     } => started
                         .steps
                         .push(backend.update_with(&mod_id, replaced, new_files, None)?),
+                    crate::updates::PickPlan::Installed => {
+                        started.steps.push(backend.finish_update(&mod_id)?);
+                    }
                     crate::updates::PickPlan::Download { replaced, file } => {
                         let task = update_download(c, &target, replaced, file)?;
                         started.tasks.push(downloads.add(task).map_err(|e| {

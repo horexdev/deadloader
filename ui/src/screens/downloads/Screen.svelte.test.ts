@@ -124,6 +124,20 @@ describe('the Downloads screen (S6)', () => {
     expect(app.error?.actions[1]?.href).toBe('#/settings/downloads');
   });
 
+  it('leads to the mod page when the file isn’t available on GameBanana (E27)', async () => {
+    const app = await start('downloads');
+    app.tasks = app.tasks.map((task) =>
+      task.meta.mod_name === 'Dynamo — Neon Rider' ? { ...task, state: { state: 'failed', message: { id: 'E27', args: {} } } } : task,
+    );
+    const { target } = render(Screen, { app });
+    const row = rowNamed(target, 'Dynamo — Neon Rider');
+    expect(plain(one(row, '.error').textContent)).toContain('This file isn’t available on GameBanana right now.');
+    expect(all(row, '.error button').some((b) => b.textContent?.includes('Retry'))).toBe(true);
+    click(all(row, '.error button').find((b) => b.textContent?.includes('Show details')) as HTMLElement);
+    expect(app.error?.actions.map((a) => a.label)).toEqual(['Remove task', 'Open mod page']);
+    expect(app.error?.actions[1]?.href).toMatch(/^#\/catalog\//);
+  });
+
   it('shows the kept archive of a RAR that can’t be unpacked in File Explorer (E11)', async () => {
     const app = await start('downloads');
     const { target } = render(Screen, { app });

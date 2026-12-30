@@ -1,5 +1,5 @@
-//! The bits of HTTP a resumable download needs: `Content-Range` and the validators that tell whether the file on the
-//! server is still the one we started (RFC 9110 §8.8, §13.1.5, §14.4).
+//! The bits of HTTP a resumable download needs: `Content-Range`, the validators that tell whether the file on the
+//! server is still the one we started (RFC 9110 §8.8, §13.1.5, §14.4), and whether the answer is a file at all.
 
 use serde::{Deserialize, Serialize};
 
@@ -35,6 +35,14 @@ pub fn parse_content_range(value: &str) -> Option<ContentRange> {
         last,
         complete,
     })
+}
+
+/// Whether a `Content-Type` says "web page". Only HTML counts: servers label archives in many ways (octet-stream, a
+/// dozen names for RAR, `text/plain` for an extension they don't know, nothing at all), and the size and md5 check
+/// catches whatever else is not the file.
+pub fn is_web_page(content_type: &str) -> bool {
+    let kind = content_type.split(';').next().unwrap_or_default().trim();
+    kind.eq_ignore_ascii_case("text/html") || kind.eq_ignore_ascii_case("application/xhtml+xml")
 }
 
 /// What identifies the version of the file a `.part` holds the start of.
@@ -74,6 +82,30 @@ impl Validator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_html_is_a_web_page() {
+        for page in [
+            "text/html",
+            "text/html; charset=utf-8",
+            "Text/HTML;charset=UTF-8",
+            " text/html ; charset=utf-8",
+            "application/xhtml+xml",
+        ] {
+            assert!(is_web_page(page), "{page}");
+        }
+        for file in [
+            "",
+            "application/octet-stream",
+            "application/zip",
+            "application/x-rar-compressed",
+            "application/x-7z-compressed",
+            "text/plain",
+            "application/octet-stream; name=\"text/html\"",
+        ] {
+            assert!(!is_web_page(file), "{file}");
+        }
+    }
 
     #[test]
     fn content_ranges() {

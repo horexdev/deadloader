@@ -230,9 +230,14 @@ pub struct Backend {
     progress_timing: Mutex<(std::time::Duration, std::time::Duration)>,
     /// Where the last profile export of this session went.
     last_export: Mutex<Option<PathBuf>>,
+    /// The last mod update check: GameBanana's answers, and the report the UI has. Locked before the session.
+    update_check: Mutex<Option<(crate::updates::Answers, crate::updates::UpdateReport)>>,
+    /// Told when a change of the library changes that report.
+    updates_listener: Mutex<Option<UpdatesListener>>,
 }
 
 pub type SettingsListener = Box<dyn Fn(&Settings) + Send + Sync>;
+pub type UpdatesListener = Box<dyn Fn(&crate::updates::UpdateReport) + Send + Sync>;
 pub type ApplyListener = Box<dyn Fn(&crate::progress::Applying) + Send + Sync>;
 
 /// The result of a change in the library.
@@ -277,6 +282,9 @@ pub enum UpdateStep {
         proposals: Vec<deadloader_core::session::UpdateProposal>,
         version: Option<String>,
     },
+    /// The update was installed before: "Update" was pressed again. What of it still waited is in the game now, when
+    /// it can be.
+    AlreadyInstalled { mod_id: String, changed: Changed },
 }
 
 /// The game was closed and what changed while it ran went into its folder (N12).
@@ -327,6 +335,8 @@ impl Backend {
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
+                update_check: Mutex::new(None),
+                updates_listener: Mutex::new(None),
             },
             Err(e) => Self {
                 session: Mutex::new(None),
@@ -347,6 +357,8 @@ impl Backend {
                 apply_listener: Mutex::new(None),
                 progress_timing: Mutex::new((crate::progress::QUIET, crate::progress::EVERY)),
                 last_export: Mutex::new(None),
+                update_check: Mutex::new(None),
+                updates_listener: Mutex::new(None),
             },
         }
     }
@@ -808,7 +820,9 @@ impl Backend {
 
     /// "Hide" on "new files available" (168).
     pub fn dismiss_new_files(&self, mod_id: &str, file_ids: &[u64]) -> Result<(), UserMessage> {
-        self.with(|s| Ok(s.dismiss_new_files(mod_id, file_ids)?))
+        self.with(|s| Ok(s.dismiss_new_files(mod_id, file_ids)?))?;
+        self.updates_changed();
+        Ok(())
     }
 
     /// A copy of the library's manifest, for the update check.
@@ -894,6 +908,7 @@ impl Backend {
         hooks: &dyn deadloader_core::import::Hooks,
     ) -> Result<Installed, UserMessage> {
         let outcome = self.with(|s| Ok(s.import_download_with(archive, download, hooks)?))?;
+        self.updates_changed();
         let changed = if outcome.choices.is_empty() {
             Some(self.follow_up_edit()?)
         } else {
@@ -914,6 +929,7 @@ impl Backend {
     ) -> Result<UpdateStep, UserMessage> {
         // The library mod may be a local one linked to this GameBanana mod (F10), not `gb-<id>`.
         let imported = self.with(|s| Ok(s.import_update_file_with(archive, download, hooks)?))?;
+        self.updates_changed();
         self.update_with(
             &imported.mod_id,
             replaced,
@@ -970,7 +986,55 @@ impl Backend {
             mappings,
             version,
         };
-        self.change(|s| s.apply_update(&update))
+        self.with(|s| Ok(s.apply_update(&update)?))?;
+        // Before the game folder: the update is in the library even when that fails.
+        self.updates_changed();
+        self.follow_up_edit()
+    }
+
+    /// "Update" pressed for an update that is installed already: nothing changes in the library, and what still waits
+    /// goes into the game as after any edit (138).
+    pub fn finish_update(&self, mod_id: &str) -> Result<UpdateStep, UserMessage> {
+        Ok(UpdateStep::AlreadyInstalled {
+            mod_id: mod_id.to_owned(),
+            changed: self.follow_up()?,
+        })
+    }
+
+    /// `listener` hears the report of the last mod update check whenever a change of the library changes it.
+    pub fn on_updates(&self, listener: UpdatesListener) {
+        *lock(&self.updates_listener) = Some(listener);
+    }
+
+    /// A mod update check is done: its report about the library as it is now, which may have changed since the check
+    /// started.
+    pub fn updates_checked(
+        &self,
+        answers: crate::updates::Answers,
+    ) -> Result<crate::updates::UpdateReport, UserMessage> {
+        let mut check = lock(&self.update_check);
+        let report = answers.report(&self.manifest()?);
+        *check = Some((answers, report.clone()));
+        Ok(report)
+    }
+
+    /// The files of a mod changed: the last check's answers are looked at again, and the listener hears a new report.
+    fn updates_changed(&self) {
+        let mut check = lock(&self.update_check);
+        let Some((answers, last)) = check.as_mut() else {
+            return;
+        };
+        let Ok(manifest) = self.manifest() else {
+            return;
+        };
+        let report = answers.report(&manifest);
+        if report == *last {
+            return;
+        }
+        *last = report;
+        if let Some(listener) = lock(&self.updates_listener).as_ref() {
+            listener(last);
+        }
     }
 
     /// What deleting a mod (no `files`) or some of its files means, for D6.
@@ -995,7 +1059,7 @@ impl Backend {
         let target = target(mod_id, files);
         let running = self.game.running();
         let game = self.game.as_ref();
-        self.with(|s| {
+        let removed = self.with(|s| {
             let recycle = RecycleBin(game);
             let deleter: &dyn Delete = match deletion.unwrap_or(s.settings().library.deletion) {
                 Deletion::Permanent => &Permanently,
@@ -1024,7 +1088,9 @@ impl Backend {
                 }
                 other => Ok(other?),
             }
-        })
+        })?;
+        self.updates_changed();
+        Ok(removed)
     }
 
     pub fn rename_profile(&self, old: &str, new: &str) -> Result<Vec<String>, UserMessage> {

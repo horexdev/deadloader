@@ -123,7 +123,7 @@
     let primary: ErrorAction;
     if (message.id === 'E9') {
       primary = { label: t('downloads-open-settings'), place: 'primary', href: SETTINGS_HREF, icon: Settings };
-    } else if (message.id === 'E24' && href) {
+    } else if ((message.id === 'E24' || message.id === 'E27') && href) {
       primary = { label: t('downloads-open-mod-page'), place: 'primary', href };
     } else {
       primary = { label: t('downloads-retry'), place: 'primary', icon: RefreshCw, run: () => void control(task, 'retry') };
