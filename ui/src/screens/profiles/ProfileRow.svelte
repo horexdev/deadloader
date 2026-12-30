@@ -228,21 +228,37 @@
   }
 
   .pf-mods {
+    container-type: inline-size;
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 0;
   }
 
-  /* A picture there is no room for goes to a second line, which is cut off. */
   .pf-pictures {
-    flex: 0 1 auto;
+    flex: none;
     display: flex;
-    flex-wrap: wrap;
     gap: 6px;
-    height: 36px;
-    overflow: hidden;
     border-radius: var(--radius-xs);
+  }
+
+  /* In a narrow window the last pictures go, so that the count always has its place right after them. */
+  @container (width < 440px) {
+    .pf-pictures > :global(:nth-child(n + 5)) {
+      display: none;
+    }
+  }
+
+  @container (width < 370px) {
+    .pf-pictures > :global(:nth-child(n + 4)) {
+      display: none;
+    }
+  }
+
+  @container (width < 300px) {
+    .pf-pictures > :global(:nth-child(n + 3)) {
+      display: none;
+    }
   }
 
   .pf-pictures:focus-visible {
@@ -260,7 +276,9 @@
     justify-self: end;
   }
 
+  /* It takes the button's place, so the second click of a double click lands on it. */
   .pf-selected {
+    user-select: none;
     font: var(--type-body-sm);
     color: var(--ink-subtle);
     white-space: nowrap;

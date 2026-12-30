@@ -686,6 +686,16 @@ const handlers: Record<string, (args: Args) => unknown> = {
   },
   profile_names: () => [...state.profiles],
   select_profile: (args) => {
+    // Like the core: the profile that is left keeps its mods, the selected one brings its own.
+    const { info } = state.profileData;
+    const left = info[state.library.selected_profile];
+    if (left) {
+      left.mods = state.library.mods.filter((m) => m.enabled).map((m) => m.id);
+    }
+    const mods = info[String(args.name)]?.mods ?? [];
+    for (const m of state.library.mods) {
+      m.enabled = mods.includes(m.id);
+    }
     state.library.selected_profile = String(args.name);
     state.library.pending = state.library.selected_profile !== state.library.applied_profile;
     return structuredClone(state.library);
