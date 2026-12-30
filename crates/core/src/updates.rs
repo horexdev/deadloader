@@ -11,8 +11,7 @@
 use crate::library::{
     Manifest, Mod, ModFile, ModelError, Profile, ProfileEntry, Section, Source, Successor,
 };
-use crate::overlap::FileIndex;
-use crate::overlap::game_path;
+use crate::overlap::{FileIndex, game_path, stock_path};
 use crate::selection;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -493,38 +492,45 @@ pub enum OverlapOutcome {
 
 /// Proposes, for every old file, the downloaded new file that changes the same game files (paths compared as in
 /// [`crate::overlap`]): most shared paths first, then most identical files, which tells colour options apart when a
-/// texture stayed the same. Several old files may point to one new file.
+/// texture stayed the same. The engine's stock textures decide only between files that are equal otherwise: options
+/// built from addon folders of their own carry the folder's name in them. Several old files may point to one new file.
 pub fn match_by_overlap(old: &[FileIndex], new: &[FileIndex]) -> Vec<OverlapMatch> {
-    let game_files = |index: &FileIndex| -> HashMap<String, u32> {
+    type Files = HashMap<String, u32>;
+    let files = |index: &FileIndex, key: fn(&str) -> Option<String>| -> Files {
         index
             .entries
             .iter()
-            .filter_map(|(path, crc)| Some((game_path(path)?, *crc)))
+            .filter_map(|(path, crc)| Some((key(path)?, *crc)))
             .collect()
     };
-    let new: Vec<(&str, HashMap<String, u32>)> =
-        new.iter().map(|n| (n.id.as_str(), game_files(n))).collect();
+    let same = |ours: &Files, theirs: &Files| {
+        ours.iter()
+            .filter(|(p, crc)| theirs.get(*p) == Some(crc))
+            .count()
+    };
+    let new: Vec<(&str, Files, Files)> = new
+        .iter()
+        .map(|n| (n.id.as_str(), files(n, game_path), files(n, stock_path)))
+        .collect();
     old.iter()
         .map(|o| {
-            let ours = game_files(o);
-            let scores: Vec<(&str, (usize, usize))> = new
+            let ours = files(o, game_path);
+            let our_stock = files(o, stock_path);
+            let scores: Vec<(&str, (usize, usize, usize))> = new
                 .iter()
-                .map(|(id, theirs)| {
+                .map(|(id, theirs, stock)| {
                     let shared = ours.keys().filter(|p| theirs.contains_key(*p)).count();
-                    let identical = ours
-                        .iter()
-                        .filter(|(p, crc)| theirs.get(*p) == Some(crc))
-                        .count();
-                    (*id, (shared, identical))
+                    let score = (shared, same(&ours, theirs), same(&our_stock, stock));
+                    (*id, score)
                 })
                 .collect();
-            let best = scores.iter().map(|(_, s)| *s).max().unwrap_or((0, 0));
+            let best = scores.iter().map(|(_, s)| *s).max().unwrap_or_default();
             let top: Vec<&str> = scores
                 .iter()
                 .filter(|(_, s)| *s == best)
                 .map(|(id, _)| *id)
                 .collect();
-            let (shared_paths, identical) = best;
+            let (shared_paths, identical, _) = best;
             let outcome = match top.as_slice() {
                 _ if shared_paths == 0 => OverlapOutcome::NoOverlap,
                 [one] => OverlapOutcome::Match {
@@ -1414,6 +1420,30 @@ mod tests {
         assert_eq!(
             match_by_overlap(&old, &[])[0].outcome,
             OverlapOutcome::NoOverlap
+        );
+    }
+
+    #[test]
+    fn stock_textures_pair_nothing_by_themselves_but_break_a_tie() {
+        const STOCK: &str = "materials/default/default_mask_tga_1.vtex_c";
+        let old = [index("red", &[(BODY, 1), (STOCK, 5)])];
+        let other = index("sounds", &[("sounds/vo/a.vsnd_c", 2), (STOCK, 5)]);
+        assert_eq!(
+            match_by_overlap(&old, &[other])[0].outcome,
+            OverlapOutcome::NoOverlap
+        );
+        // Each colour was built from an addon folder of its own, and the stock textures carry its name.
+        let new = [
+            index("blue-2", &[(BODY, 2), (STOCK, 6)]),
+            index("red-2", &[(BODY, 2), (STOCK, 5)]),
+        ];
+        assert_eq!(
+            match_by_overlap(&old, &new)[0].outcome,
+            OverlapOutcome::Match {
+                new: "red-2".into(),
+                shared_paths: 1,
+                identical: 0
+            }
         );
     }
 

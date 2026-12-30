@@ -477,6 +477,29 @@ export class LibraryMock {
       case 'library-gameinfo-foreign':
         this.gameinfo = structuredClone(GAMEINFO_FOREIGN);
         break;
+      case 'library-parts': {
+        // A part that is off: of a mod without variants, and of one with them. And two parts of a mod not in use.
+        const unused = lib.mods.find((x) => x.id === 'gb-710008');
+        if (unused) {
+          const hat = vpkFile('gb-710008-hat', 'wraith_formal_hat.zip', 'pak02_dir.vpk', '1', 0.4 * MB);
+          unused.files.push(hat);
+          unused.bytes += hat.len;
+          unused.add_ons = unused.files.map((f) => [f.id, false]);
+        }
+        for (const id of ['gb-710003', 'gb-710004']) {
+          const m = lib.mods.find((x) => x.id === id);
+          if (id === 'gb-710003' && m) {
+            const props = vpkFile(`${id}-props`, 'celeste_coral_props.zip', 'pak03_dir.vpk', '1', 1.4 * MB);
+            m.files.push(props);
+            m.add_ons.push([props.id, false]);
+            m.bytes += props.len;
+          } else if (m) {
+            m.add_ons = m.add_ons.map(([f], i) => [f, i === 0]);
+          }
+        }
+        this.game = snapshotOf(lib.mods);
+        break;
+      }
       case 'library-updates':
         this.updates = updateReport(true);
         break;
@@ -537,9 +560,7 @@ export class LibraryMock {
     // The restore point is the library as the game had it.
     for (const m of restore) {
       m.enabled = this.game.order.includes(m.id);
-      for (const group of m.variant_groups) {
-        group.active = group.files.find((f) => this.game.files[m.id]?.includes(f)) ?? group.active;
-      }
+      this.takeFilesFromGame(m);
     }
     restore.sort((a, b) => {
       const ia = this.game.order.indexOf(a.id);
@@ -551,6 +572,18 @@ export class LibraryMock {
     this.undoing = null;
     this.refresh();
     this.host.push({ event: 'applied_after_game', data: { changes: changes.length, items: changes, library: structuredClone(this.host.library) } });
+  }
+
+  /** The mod's files are those the game has, like `core::pending`; a mod that isn't in the game keeps its own. */
+  private takeFilesFromGame(m: ModView): void {
+    const files = this.game.files[m.id];
+    if (!files) {
+      return;
+    }
+    for (const group of m.variant_groups) {
+      group.active = group.files.find((f) => files.includes(f)) ?? group.active;
+    }
+    m.add_ons = m.add_ons.map(([f]) => [f, files.includes(f)]);
   }
 
   private mod(id: unknown): ModView {
@@ -590,6 +623,24 @@ export class LibraryMock {
           }
         }
         m.add_ons = m.add_ons.map(([f, on]) => [f, f === args.file ? true : on]);
+        return this.changed();
+      },
+      switch_part: (args) => {
+        const m = this.mod(args.modId);
+        const used = m.variant_groups.some((g) => g.active) || m.add_ons.some(([, on]) => on);
+        if (args.on && !used) {
+          // A mod the profile doesn't use comes as a whole.
+          m.enabled = true;
+          for (const group of m.variant_groups) {
+            group.active = group.files[0] ?? null;
+          }
+          m.add_ons = m.add_ons.map(([f]) => [f, true]);
+        } else if (!args.on && activeFiles(m).every((f) => f === args.file)) {
+          // The last file goes off with the mod, which remembers it.
+          m.enabled = false;
+        } else {
+          m.add_ons = m.add_ons.map(([f, on]) => [f, f === args.file ? Boolean(args.on) : on]);
+        }
         return this.changed();
       },
       apply: () => {
@@ -636,9 +687,7 @@ export class LibraryMock {
         } else if (change?.kind === 'disable') {
           m.enabled = true;
         } else if (change?.kind === 'variant') {
-          for (const group of m.variant_groups) {
-            group.active = group.files.find((f) => this.game.files[m.id]?.includes(f)) ?? group.active;
-          }
+          this.takeFilesFromGame(m);
         } else if (change?.kind === 'order') {
           const target = this.game.order.indexOf(m.id);
           const after = this.game.order[target + 1];
@@ -671,9 +720,7 @@ export class LibraryMock {
         }
         for (const m of l.mods) {
           m.enabled = this.game.order.includes(m.id);
-          for (const group of m.variant_groups) {
-            group.active = group.files.find((f) => this.game.files[m.id]?.includes(f)) ?? group.active;
-          }
+          this.takeFilesFromGame(m);
         }
         l.mods.sort((a, b) => {
           const ia = this.game.order.indexOf(a.id);
