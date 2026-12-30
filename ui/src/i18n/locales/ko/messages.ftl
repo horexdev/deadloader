@@ -67,6 +67,7 @@ e5 = GameBanana가 혼잡합니다.
         { $reason ->
             [rate_limited] 짧은 시간에 요청이 너무 많습니다.
             [server] GameBanana 서버에서 오류가 발생했습니다.
+            [not_working] 지금 GameBanana가 제대로 작동하지 않습니다.
            *[other] 요청이 너무 많거나 서버 오류가 발생했습니다.
         }
     .todo =

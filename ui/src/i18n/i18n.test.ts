@@ -144,6 +144,10 @@ describe('a message from the core', () => {
     expect(busy.todo).toContain('12 seconds');
     expect(describeMessage({ id: 'E5', args: { status: '503' } }).why).toMatch(/server reported an error/);
     expect(describeMessage({ id: 'E5', args: {} }).todo).toMatch(/in a moment/);
+    // An answer with nothing in it: what it means for the user, without the technical cause.
+    const empty = describeMessage({ id: 'E5', args: { status: '200', retry_in_s: '30' } });
+    expect(empty.why).toBe('GameBanana isn’t working properly right now.');
+    expect(empty.todo).toContain('30 seconds');
   });
 
   it('says why a download failed, in the words of the downloads crate', () => {

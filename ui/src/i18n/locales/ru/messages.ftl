@@ -97,6 +97,7 @@ e5 = GameBanana перегружен.
         { $reason ->
             [rate_limited] Слишком много запросов за короткое время.
             [server] Сервер GameBanana сообщил об ошибке.
+            [not_working] GameBanana сейчас работает с перебоями.
            *[other] Слишком много запросов или ошибка сервера.
         }
     .todo =

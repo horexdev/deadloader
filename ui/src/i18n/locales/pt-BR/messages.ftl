@@ -87,6 +87,7 @@ e5 = O GameBanana está sobrecarregado.
         { $reason ->
             [rate_limited] Solicitações demais em pouco tempo.
             [server] O servidor do GameBanana informou um erro.
+            [not_working] O GameBanana não está funcionando direito agora.
            *[other] Solicitações demais ou um erro no servidor.
         }
     .todo =
