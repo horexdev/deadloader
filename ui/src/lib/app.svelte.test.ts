@@ -203,7 +203,7 @@ describe('the app state', () => {
       toast?.details?.onclick();
       expect(app.error?.message.id).toBe('E14');
       expect(app.error?.message.args).toEqual({
-        names: 'Night Shift (haze_nightshift.vpk), Ember Coat (geist.vpk)',
+        names: 'Night Shift (haze_nightshift.vpk)\nEmber Coat (geist.vpk)',
         log_id: 'app-7',
       });
       app.error = null;

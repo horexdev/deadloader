@@ -86,7 +86,6 @@ catalog-rate-retry = deadloader versucht es in { $seconds } s erneut. Die Mods u
 catalog-retry-now = Jetzt erneut versuchen
 catalog-try-again = Erneut versuchen
 catalog-check-update = Nach deadloader-Update suchen
-catalog-details = Details · Protokolleintrag
 catalog-copy-id = Protokoll-ID kopieren
 catalog-open-activity = In Aktivität öffnen
 catalog-offline-empty-title = Offline. Es ist nichts gespeichert

@@ -191,12 +191,16 @@ e15 = Odkaz se nepodařilo otevřít.
 e16 =
     { $reason ->
         [bad_address] GameBanana uvedl adresu, která nefunguje.
-       *[not_listed] deadloader se nepřipojil k neznámému webu.
+       *[not_listed]
+            { $site ->
+                [named] deadloader se nepřipojil k neznámému webu { $host }.
+               *[unnamed] deadloader se nepřipojil k neznámému webu.
+            }
     }
     .todo =
         { $reason ->
             [bad_address] Zkuste to později.
-           *[not_listed] Pokud mu důvěřujete, povolte ho v části Nastavení → Pokročilé. Jeho adresa je v záznamu protokolu.
+           *[not_listed] Pokud mu důvěřujete, povolte ho v části Nastavení → Pokročilé.
         }
 e17 = Profil se nepodařilo importovat.
     .why =

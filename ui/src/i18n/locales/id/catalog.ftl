@@ -78,7 +78,6 @@ catalog-rate-retry = deadloader mencoba lagi dalam { $seconds } dtk. Mod di bawa
 catalog-retry-now = Coba sekarang
 catalog-try-again = Coba lagi
 catalog-check-update = Periksa pembaruan deadloader
-catalog-details = Detail · entri log
 catalog-copy-id = Salin ID entri log
 catalog-open-activity = Buka di Aktivitas
 catalog-offline-empty-title = Offline. Tidak ada yang tersimpan untuk ditampilkan

@@ -7,8 +7,8 @@ import ErrorDialog from './ErrorDialog.svelte';
 const labels = {
   close: 'Close',
   closeEsc: 'Close (Esc)',
-  details: 'Details',
-  detailsLog: 'Details · log entry',
+  files: 'Files',
+  logEntry: 'Log entry',
   copy: 'Copy',
   copied: 'Copied',
   openActivity: 'Open in Activity',
@@ -38,7 +38,7 @@ describe('ErrorDialog (D12)', () => {
 
   it('shows extra content between why and what to do', () => {
     const extra = createRawSnippet(() => ({ render: () => '<table class="limits"></table>' }));
-    const { target } = render(ErrorDialog, { ...text, detail: 'x', labels, onclose: vi.fn(), children: extra });
+    const { target } = render(ErrorDialog, { ...text, files: ['x'], labels, onclose: vi.fn(), children: extra });
     const body = one(target, '.dl-dialog__body');
     expect([...body.children].map((c) => c.tagName)).toEqual(['P', 'TABLE', 'P', 'DIV']);
   });
@@ -54,7 +54,7 @@ describe('ErrorDialog (D12)', () => {
       onclose: vi.fn(),
     });
     const details = one(target, '.dl-dialog__details');
-    expect(details.textContent).toContain('Details · log entry');
+    expect(details.textContent).toContain('Log entry');
     expect(one(details, '.dl-mono').textContent).toBe('file-20261015-1411-0058');
     expect(one<HTMLAnchorElement>(details, 'a').getAttribute('href')).toBe('#/activity');
     click(one(details, 'button'));
@@ -65,27 +65,24 @@ describe('ErrorDialog (D12)', () => {
     });
   });
 
-  it('names what the error is about', () => {
-    const { target } = render(ErrorDialog, { ...text, detail: 'Night Shift (haze.vpk)', labels, onclose: vi.fn() });
-    const details = one(target, '.dl-dialog__details');
-    expect(details.textContent).toContain('Details');
-    expect(details.textContent).not.toContain('log entry');
-    expect(one(details, '.dl-mono').textContent).toBe('Night Shift (haze.vpk)');
-  });
-
-  it('names what the error is about and the log entry, both', () => {
+  it('lists the files the error is about, one per line, with the log entry below', () => {
+    const files = ['Night Shift (haze.vpk)', 'Ember Coat (geist.vpk)'];
     const { target } = render(ErrorDialog, {
       ...text,
-      detail: 'Night Shift (haze.vpk)',
+      files,
       logId: 'app-1',
       labels,
       activityHref: '#/activity/app-1',
       onclose: vi.fn(),
     });
-    const rows = all(target, '.dl-dialog__details');
-    expect(rows.map((row) => one(row, '.dl-mono').textContent)).toEqual(['Night Shift (haze.vpk)', 'app-1']);
-    expect(rows[0]?.querySelector('a')).toBeNull();
-    expect(rows[1]?.querySelector('a')).not.toBeNull();
+    const [first, second, ...more] = all(target, '.dl-dialog__details');
+    expect(more).toEqual([]);
+    expect(one(first as HTMLElement, 'span').textContent).toBe('Files');
+    expect(all(first as HTMLElement, 'li').map((li) => li.textContent)).toEqual(files);
+    // Only the id of the log entry is something to copy.
+    expect(first?.querySelector('button, a, .dl-mono')).toBeNull();
+    expect(one(second as HTMLElement, 'span').textContent).toBe('Log entry');
+    expect(one(second as HTMLElement, '.dl-mono').textContent).toBe('app-1');
   });
 
   it('leaves no gap for a reason that is not told', () => {

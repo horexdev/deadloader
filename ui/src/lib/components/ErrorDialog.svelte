@@ -1,6 +1,5 @@
 <!-- ErrorDialog, the D12 pattern (design: DownloadsScreen, board DownloadsD12): the title says what happened, the body
-     why and what to do, then Details with what it is about and the log entry, each with Copy, and the actions that
-     fit the error. The technical cause is in the log entry, never here. Opened by the user (e.g. "Show details" on a
+     why and what to do, then the files it is about, the log entry with Copy, and the actions that fit the error. The technical cause is in the log entry, never here. Opened by the user (e.g. "Show details" on a
      failed download), never by itself (decision 155). -->
 <script lang="ts" module>
   import type { IconComponent } from './types';
@@ -20,10 +19,10 @@
     close: string;
     /** The head's close button, e.g. "Close (Esc)". */
     closeEsc: string;
-    /** "Details" before what the error is about. */
-    details: string;
-    /** "Details · log entry" before a log entry id. */
-    detailsLog: string;
+    /** Before the files the error is about. */
+    files: string;
+    /** Before a log entry id. */
+    logEntry: string;
     copy: string;
     copied: string;
     openActivity: string;
@@ -44,8 +43,8 @@
     todo: string;
     /** The log entry of the failure, when known. */
     logId?: string | null;
-    /** What the error is about, in words the user knows: the mod, the file. */
-    detail?: string | null;
+    /** The files the error is about, in words the user knows: the mod and its file. */
+    files?: readonly string[];
     actions?: ErrorAction[];
     labels: ErrorDialogLabels;
     /** Where the log entry is shown. */
@@ -55,26 +54,26 @@
     children?: Snippet;
   }
 
-  const { what, why, todo, logId, detail, actions = [], labels, activityHref, onclose, children }: Props = $props();
+  const { what, why, todo, logId, files = [], actions = [], labels, activityHref, onclose, children }: Props = $props();
 
   const COPIED_MS = 2400;
   const start = $derived(actions.filter((a) => a.place === 'start'));
   const secondary = $derived(actions.filter((a) => (a.place ?? 'secondary') === 'secondary'));
   const primary = $derived(actions.filter((a) => a.place === 'primary'));
-  let copied = $state<string | null>(null);
+  let copied = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   onDestroy(() => clearTimeout(timer));
 
-  async function copy(value: string) {
+  async function copy(id: string) {
     try {
-      await navigator.clipboard.writeText(value);
+      await navigator.clipboard.writeText(id);
     } catch {
       return;
     }
-    copied = value;
+    copied = true;
     clearTimeout(timer);
-    timer = setTimeout(() => (copied = null), COPIED_MS);
+    timer = setTimeout(() => (copied = false), COPIED_MS);
   }
 
   function choose(action: ErrorAction) {
@@ -103,12 +102,6 @@
   {/if}
 {/snippet}
 
-{#snippet row(label: string, value: string)}
-  <span>{label}</span><span class="dl-mono value">{value}</span>
-  <Button variant="ghost" size="sm" icon={Copy} label={labels.copy} onclick={() => void copy(value)} />
-  {#if copied === value}<span class="copied" role="status">{labels.copied}</span>{/if}
-{/snippet}
-
 {#snippet footerStart()}
   {#each start as action (action.label)}{@render button(action, 'ghost')}{/each}
 {/snippet}
@@ -131,12 +124,21 @@
   {#if why}<p>{why}</p>{/if}
   {@render children?.()}
   <p class="todo">{todo}</p>
-  {#if detail}
-    <div class="dl-dialog__details details">{@render row(labels.details, detail)}</div>
+  {#if files.length > 0}
+    <div class="dl-dialog__details files">
+      <span>{labels.files}</span>
+      <ul>
+        {#each files as file, i (i)}<li>{file}</li>{/each}
+      </ul>
+    </div>
   {/if}
   {#if logId || activityHref}
     <div class="dl-dialog__details details">
-      {#if logId}{@render row(labels.detailsLog, logId)}{/if}
+      {#if logId}
+        <span>{labels.logEntry}</span><span class="dl-mono value">{logId}</span>
+        <Button variant="ghost" size="sm" icon={Copy} label={labels.copy} onclick={() => void copy(logId)} />
+        {#if copied}<span class="copied" role="status">{labels.copied}</span>{/if}
+      {/if}
       {#if activityHref}<a class="dl-link" href={activityHref} onclick={() => onclose()}>{labels.openActivity}</a>{/if}
     </div>
   {/if}
@@ -150,6 +152,20 @@
 
   .details {
     flex-wrap: wrap;
+  }
+
+  .files {
+    align-items: baseline;
+  }
+
+  .files ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+    font: var(--type-body);
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
 
   .value {

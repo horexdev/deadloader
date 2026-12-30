@@ -177,12 +177,16 @@ e15 = Bağlantı açılamadı.
 e16 =
     { $reason ->
         [bad_address] GameBanana çalışmayan bir adres verdi.
-       *[not_listed] deadloader tanımadığı bir siteye bağlanmadı.
+       *[not_listed]
+            { $site ->
+                [named] deadloader tanımadığı bir siteye bağlanmadı: { $host }.
+               *[unnamed] deadloader tanımadığı bir siteye bağlanmadı.
+            }
     }
     .todo =
         { $reason ->
             [bad_address] Daha sonra yeniden deneyin.
-           *[not_listed] Bu siteye güveniyorsanız Ayarlar → Gelişmiş bölümünden izin verin. Adresi günlük kaydında yazıyor.
+           *[not_listed] Bu siteye güveniyorsanız Ayarlar → Gelişmiş bölümünden izin verin.
         }
 e17 = Profil içe aktarılamadı.
     .why =

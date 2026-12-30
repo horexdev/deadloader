@@ -2,7 +2,8 @@
 errors-close = Zavřít
 errors-close-esc = Zavřít (Esc)
 errors-details = Podrobnosti
-errors-details-log = Podrobnosti · záznam protokolu
+errors-files = Soubory
+errors-log-entry = Záznam protokolu
 errors-copy = Kopírovat
 errors-copied = Zkopírováno
 errors-open-activity = Otevřít v Aktivitě

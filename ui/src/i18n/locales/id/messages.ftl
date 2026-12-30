@@ -149,12 +149,16 @@ e15 = Tautan tidak dapat dibuka.
 e16 =
     { $reason ->
         [bad_address] GameBanana memberikan alamat yang tidak berfungsi.
-       *[not_listed] deadloader tidak terhubung ke situs yang tidak dikenal.
+       *[not_listed]
+            { $site ->
+                [named] deadloader tidak terhubung ke situs yang tidak dikenal, { $host }.
+               *[unnamed] deadloader tidak terhubung ke situs yang tidak dikenal.
+            }
     }
     .todo =
         { $reason ->
             [bad_address] Coba lagi nanti.
-           *[not_listed] Jika Anda memercayainya, izinkan di Pengaturan → Lanjutan. Alamatnya ada di entri log.
+           *[not_listed] Jika Anda memercayainya, izinkan di Pengaturan → Lanjutan.
         }
 e17 = Profil tidak dapat diimpor.
     .why =

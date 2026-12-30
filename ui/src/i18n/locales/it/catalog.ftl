@@ -86,7 +86,6 @@ catalog-rate-retry = deadloader riprova tra { $seconds } s. Le mod qui sotto fun
 catalog-retry-now = Riprova ora
 catalog-try-again = Riprova
 catalog-check-update = Cerca un aggiornamento di deadloader
-catalog-details = Dettagli · voce del registro
 catalog-copy-id = Copia l’ID della voce
 catalog-open-activity = Apri in Attività
 catalog-offline-empty-title = Offline. Niente di salvato da mostrare

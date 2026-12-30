@@ -66,9 +66,13 @@ describe('the error dialog of the window (D12)', () => {
   it('names the mods and files an error is about, next to its log entry', () => {
     const app = new AppState();
     const { target } = render(ErrorHost, { app });
-    app.showError({ id: 'E14', args: { names: 'Night Shift (haze.vpk)', log_id: 'app-1' } });
+    app.showError({ id: 'E14', args: { names: 'Night Shift (haze.vpk)\nEmber Coat (geist.vpk)', log_id: 'app-1' } });
     flushSync();
-    expect(all(target, '.dl-dialog__details .dl-mono').map((e) => e.textContent)).toEqual(['Night Shift (haze.vpk)', 'app-1']);
+    expect(all(target, '.dl-dialog__details li').map((e) => e.textContent)).toEqual([
+      'Night Shift (haze.vpk)',
+      'Ember Coat (geist.vpk)',
+    ]);
+    expect(one(target, '.dl-dialog__details .dl-mono').textContent).toBe('app-1');
   });
 
   it('has no limits table for other errors', () => {

@@ -149,12 +149,16 @@ e15 = 링크를 열 수 없습니다.
 e16 =
     { $reason ->
         [bad_address] GameBanana가 알려 준 주소가 작동하지 않습니다.
-       *[not_listed] deadloader가 알 수 없는 사이트에 연결하지 않았습니다.
+       *[not_listed]
+            { $site ->
+                [named] deadloader가 알 수 없는 사이트({ $host })에 연결하지 않았습니다.
+               *[unnamed] deadloader가 알 수 없는 사이트에 연결하지 않았습니다.
+            }
     }
     .todo =
         { $reason ->
             [bad_address] 나중에 다시 시도하세요.
-           *[not_listed] 이 사이트를 신뢰한다면 설정 → 고급에서 허용하세요. 주소는 로그 항목에 있습니다.
+           *[not_listed] 이 사이트를 신뢰한다면 설정 → 고급에서 허용하세요.
         }
 e17 = 프로필을 가져올 수 없습니다.
     .why =

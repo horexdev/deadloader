@@ -78,7 +78,6 @@ catalog-rate-retry = deadloader가 { $seconds }초 후 다시 시도합니다. �
 catalog-retry-now = 지금 다시 시도
 catalog-try-again = 다시 시도
 catalog-check-update = deadloader 업데이트 확인
-catalog-details = 세부 정보 · 로그 항목
 catalog-copy-id = 로그 항목 ID 복사
 catalog-open-activity = 활동에서 열기
 catalog-offline-empty-title = 오프라인. 저장된 내용이 없습니다

@@ -2,7 +2,8 @@
 errors-close = Fermer
 errors-close-esc = Fermer (Échap)
 errors-details = Détails
-errors-details-log = Détails · entrée du journal
+errors-files = Fichiers
+errors-log-entry = Entrée du journal
 errors-copy = Copier
 errors-copied = Copié
 errors-open-activity = Ouvrir dans Activité

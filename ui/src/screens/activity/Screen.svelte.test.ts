@@ -120,9 +120,7 @@ describe('the Activity screen', () => {
   it('explains a blocked request named in the address, with the way to allow its host', async () => {
     const root = await open('activity-blocked', '#/activity/r-blocked');
     const aside = one(root, 'aside');
-    expect(text(aside)).toContain('deadloader didn’t connect to an unknown site.');
-    // The record below names the site.
-    expect(text(aside)).toContain('dl.fastmirror.example');
+    expect(text(aside)).toContain('deadloader didn’t connect to an unknown site, dl.fastmirror.example.');
     expect(text(aside)).toContain('Redirects · 2');
     expect(text(aside)).toContain('Open Settings → Advanced');
   });

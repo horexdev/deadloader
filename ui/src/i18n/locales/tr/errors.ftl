@@ -2,7 +2,8 @@
 errors-close = Kapat
 errors-close-esc = Kapat (Esc)
 errors-details = Ayrıntılar
-errors-details-log = Ayrıntılar · günlük kaydı
+errors-files = Dosyalar
+errors-log-entry = Günlük kaydı
 errors-copy = Kopyala
 errors-copied = Kopyalandı
 errors-open-activity = Etkinlik’te aç

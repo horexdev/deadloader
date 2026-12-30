@@ -78,7 +78,6 @@ catalog-rate-retry = deadloader 将在 { $seconds } 秒后重试。下方的模�
 catalog-retry-now = 立即重试
 catalog-try-again = 重试
 catalog-check-update = 检查 deadloader 更新
-catalog-details = 详细信息 · 日志条目
 catalog-copy-id = 复制日志条目 ID
 catalog-open-activity = 在“活动”中打开
 catalog-offline-empty-title = 离线。没有已保存的内容

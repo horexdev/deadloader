@@ -88,7 +88,6 @@ catalog-rate-retry = deadloader to zkusí znovu za { $seconds } s. Mody níže d
 catalog-retry-now = Zkusit hned
 catalog-try-again = Zkusit znovu
 catalog-check-update = Zkontrolovat aktualizaci programu deadloader
-catalog-details = Podrobnosti · záznam v protokolu
 catalog-copy-id = Kopírovat ID záznamu
 catalog-open-activity = Otevřít v Aktivitě
 catalog-offline-empty-title = Offline. Není uloženo nic k zobrazení

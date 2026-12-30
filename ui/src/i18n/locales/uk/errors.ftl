@@ -2,7 +2,8 @@
 errors-close = Закрити
 errors-close-esc = Закрити (Esc)
 errors-details = Подробиці
-errors-details-log = Подробиці · запис журналу
+errors-files = Файли
+errors-log-entry = Запис журналу
 errors-copy = Копіювати
 errors-copied = Скопійовано
 errors-open-activity = Відкрити в «Активності»

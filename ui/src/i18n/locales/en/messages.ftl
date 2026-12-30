@@ -177,12 +177,16 @@ e15 = Couldn’t open the link.
 e16 =
     { $reason ->
         [bad_address] GameBanana gave an address that doesn’t work.
-       *[not_listed] deadloader didn’t connect to an unknown site.
+       *[not_listed]
+            { $site ->
+                [named] deadloader didn’t connect to an unknown site, { $host }.
+               *[unnamed] deadloader didn’t connect to an unknown site.
+            }
     }
     .todo =
         { $reason ->
             [bad_address] Try again later.
-           *[not_listed] If you trust it, allow it in Settings → Advanced. Its address is in the log entry.
+           *[not_listed] If you trust it, allow it in Settings → Advanced.
         }
 e17 = Couldn’t import the profile.
     .why =

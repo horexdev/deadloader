@@ -149,12 +149,16 @@ e15 = リンクを開けませんでした。
 e16 =
     { $reason ->
         [bad_address] GameBananaから届いたアドレスが使えません。
-       *[not_listed] deadloaderは知らないサイトへの接続を見送りました。
+       *[not_listed]
+            { $site ->
+                [named] deadloaderは知らないサイト（{ $host }）への接続を見送りました。
+               *[unnamed] deadloaderは知らないサイトへの接続を見送りました。
+            }
     }
     .todo =
         { $reason ->
             [bad_address] しばらくしてからもう一度お試しください。
-           *[not_listed] このサイトを信頼できる場合は、設定 → 詳細で許可してください。アドレスはログエントリにあります。
+           *[not_listed] このサイトを信頼できる場合は、設定 → 詳細で許可してください。
         }
 e17 = プロファイルをインポートできませんでした。
     .why =

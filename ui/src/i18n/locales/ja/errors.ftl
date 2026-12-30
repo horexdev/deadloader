@@ -2,7 +2,8 @@
 errors-close = 閉じる
 errors-close-esc = 閉じる (Esc)
 errors-details = 詳細
-errors-details-log = 詳細 · ログエントリ
+errors-files = ファイル
+errors-log-entry = ログエントリ
 errors-copy = コピー
 errors-copied = コピーしました
 errors-open-activity = アクティビティで開く

@@ -144,6 +144,7 @@ describe('the catalog (S2)', () => {
     const alert = target.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain('The catalog can’t be shown.');
     expect(alert?.textContent).toContain('net-20261015-1742-0193');
+    expect(alert?.querySelector('.details span')?.textContent).toBe('Log entry');
     expect(alert?.querySelector('.details a')?.getAttribute('href')).toBe('#/activity/net-20261015-1742-0193');
     expect(target.querySelector<HTMLInputElement>('input[type="search"]')?.disabled).toBe(true);
   });

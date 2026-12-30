@@ -100,7 +100,10 @@ describe.each(LANGS)('the messages in %s', (lang) => {
   });
 
   it('show no value that only the log needs', () => {
-    const shown = messages.flatMap((m) => m.variables.filter((v) => LOG_ONLY.includes(v)).map((v) => `${m.where} $${v}`));
+    const shown = messages
+      .flatMap((m) => m.variables.filter((v) => LOG_ONLY.includes(v)).map((v) => `${m.where} $${v}`))
+      // The one exception: whether to allow this site is the user's decision, and they type its name into Settings.
+      .filter((found) => found !== 'e16 $host');
     expect(shown).toEqual([]);
   });
 

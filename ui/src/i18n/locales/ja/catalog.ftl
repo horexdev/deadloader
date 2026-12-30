@@ -78,7 +78,6 @@ catalog-rate-retry = deadloader は { $seconds } 秒後に再試行します。�
 catalog-retry-now = 今すぐ再試行
 catalog-try-again = 再試行
 catalog-check-update = deadloader の更新を確認
-catalog-details = 詳細 · ログエントリ
 catalog-copy-id = ログエントリの ID をコピー
 catalog-open-activity = アクティビティで開く
 catalog-offline-empty-title = オフライン。保存済みのデータがありません

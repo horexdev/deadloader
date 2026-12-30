@@ -86,7 +86,6 @@ catalog-rate-retry = deadloader { $seconds } sn içinde yeniden dener. Aşağıd
 catalog-retry-now = Şimdi yeniden dene
 catalog-try-again = Yeniden dene
 catalog-check-update = deadloader güncellemesini denetle
-catalog-details = Ayrıntılar · günlük kaydı
 catalog-copy-id = Kayıt kimliğini kopyala
 catalog-open-activity = Etkinlik’te aç
 catalog-offline-empty-title = Çevrimdışı. Gösterilecek kayıt yok

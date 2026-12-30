@@ -2,7 +2,8 @@
 errors-close = Close
 errors-close-esc = Close (Esc)
 errors-details = Details
-errors-details-log = Details · log entry
+errors-files = Files
+errors-log-entry = Log entry
 errors-copy = Copy
 errors-copied = Copied
 errors-open-activity = Open in Activity

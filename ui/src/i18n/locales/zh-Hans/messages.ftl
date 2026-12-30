@@ -149,12 +149,16 @@ e15 = 无法打开链接。
 e16 =
     { $reason ->
         [bad_address] GameBanana 给出的地址无法使用。
-       *[not_listed] deadloader 没有连接一个陌生的网站。
+       *[not_listed]
+            { $site ->
+                [named] deadloader 没有连接陌生的网站 { $host }。
+               *[unnamed] deadloader 没有连接一个陌生的网站。
+            }
     }
     .todo =
         { $reason ->
             [bad_address] 请稍后重试。
-           *[not_listed] 如果你信任该网站，请在“设置 → 高级”中允许它。它的地址在日志条目中。
+           *[not_listed] 如果你信任该网站，请在“设置 → 高级”中允许它。
         }
 e17 = 无法导入配置方案。
     .why =

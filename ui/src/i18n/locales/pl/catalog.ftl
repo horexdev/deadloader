@@ -88,7 +88,6 @@ catalog-rate-retry = deadloader spróbuje ponownie za { $seconds } s. Mody poni�
 catalog-retry-now = Ponów teraz
 catalog-try-again = Spróbuj ponownie
 catalog-check-update = Sprawdź aktualizację deadloadera
-catalog-details = Szczegóły · wpis w dzienniku
 catalog-copy-id = Kopiuj identyfikator wpisu
 catalog-open-activity = Otwórz w Aktywności
 catalog-offline-empty-title = Brak połączenia. Nie ma nic zapisanego do pokazania

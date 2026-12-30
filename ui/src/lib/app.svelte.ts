@@ -488,7 +488,7 @@ export class AppState {
         this.fail({
           id: 'E14',
           args: {
-            names: notice.files.map((f) => `${f.mod_name} (${f.archive_name})`).join(', '),
+            names: notice.files.map((f) => `${f.mod_name} (${f.archive_name})`).join('\n'),
             ...(notice.log_id === null ? {} : { log_id: notice.log_id }),
           },
         });

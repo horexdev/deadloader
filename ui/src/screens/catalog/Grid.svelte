@@ -418,7 +418,7 @@
         </div>
         {#if apiMessage?.args['log_id']}
           <div class="dl-dialog__details details">
-            <span>{t('catalog-details')}</span><span class="dl-mono log">{apiMessage.args['log_id']}</span>
+            <span>{t('errors-log-entry')}</span><span class="dl-mono log">{apiMessage.args['log_id']}</span>
             <Button
               label={t('catalog-copy-id')}
               title={t('catalog-copy-id')}
@@ -575,6 +575,11 @@
     min-width: 0;
     padding: 20px 24px 0;
     overflow: hidden;
+  }
+
+  /* It is as high as its text: its own minimum height would let the column squeeze it. */
+  .browse > :global(.dl-banner) {
+    flex: none;
   }
 
   .head {

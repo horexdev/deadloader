@@ -202,6 +202,7 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e14: {},
   e15: {},
   e16: {
+    args: { host: text },
     selectors: {
       // Without a reason (the catalog sends only the host) the site is simply not allowed. Everything else means that
       // GameBanana sent an address deadloader can't follow.
@@ -209,6 +210,7 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
         values: ['bad_address', 'not_listed'],
         pick: (args) => (BAD_ADDRESS.includes(String(args.reason ?? '')) ? 'bad_address' : 'not_listed'),
       },
+      site: { values: ['named', 'unnamed'], pick: (args) => (present(args, 'host') ? 'named' : 'unnamed') },
     },
     logged: BAD_ADDRESS,
   },

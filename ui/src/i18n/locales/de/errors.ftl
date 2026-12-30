@@ -2,7 +2,8 @@
 errors-close = Schließen
 errors-close-esc = Schließen (Esc)
 errors-details = Details
-errors-details-log = Details · Protokolleintrag
+errors-files = Dateien
+errors-log-entry = Protokolleintrag
 errors-copy = Kopieren
 errors-copied = Kopiert
 errors-open-activity = In Aktivität öffnen

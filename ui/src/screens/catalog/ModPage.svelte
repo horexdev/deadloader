@@ -648,6 +648,11 @@
     overflow-y: auto;
   }
 
+  /* It is as high as its text: its own minimum height would let the column squeeze it. */
+  .page > :global(.dl-banner) {
+    flex: none;
+  }
+
   .crumbs {
     display: flex;
     align-items: center;

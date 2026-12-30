@@ -86,7 +86,6 @@ catalog-rate-retry = deadloader tries again in { $seconds } s. The mods below st
 catalog-retry-now = Retry now
 catalog-try-again = Try again
 catalog-check-update = Check for deadloader update
-catalog-details = Details · log entry
 catalog-copy-id = Copy log entry id
 catalog-open-activity = Open in Activity
 catalog-offline-empty-title = Offline. Nothing saved to show

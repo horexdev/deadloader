@@ -2,7 +2,8 @@
 errors-close = Tutup
 errors-close-esc = Tutup (Esc)
 errors-details = Detail
-errors-details-log = Detail · entri log
+errors-files = File
+errors-log-entry = Entri log
 errors-copy = Salin
 errors-copied = Disalin
 errors-open-activity = Buka di Aktivitas

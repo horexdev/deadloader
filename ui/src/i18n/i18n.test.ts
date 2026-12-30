@@ -112,7 +112,7 @@ describe('a message from the core', () => {
       what: 'Changes can’t be applied while Deadlock is running.',
       why: '',
       todo: 'Close Deadlock. deadloader applies the changes right after.',
-      detail: null,
+      files: [],
     });
   });
 
@@ -123,10 +123,10 @@ describe('a message from the core', () => {
     expect(denied.why).not.toBe(inUse.why);
   });
 
-  it('names what it is about in the details, never the technical cause', () => {
-    const named = describeMessage({ id: 'E14', args: { names: 'Night Shift (haze.vpk)', detail: 'os error 32' } });
-    expect(named.detail).toBe('Night Shift (haze.vpk)');
-    expect(describeMessage({ id: 'E18', args: { detail: 'os error 32' } }).detail).toBeNull();
+  it('names the files it is about, never the technical cause', () => {
+    const named = describeMessage({ id: 'E14', args: { names: 'Night Shift (haze.vpk)\nEmber Coat (geist.vpk)', detail: 'os error 32' } });
+    expect(named.files).toEqual(['Night Shift (haze.vpk)', 'Ember Coat (geist.vpk)']);
+    expect(describeMessage({ id: 'E18', args: { detail: 'os error 32' } }).files).toEqual([]);
   });
 
   it('falls back to the general "why" for a missing or unknown reason', () => {
@@ -158,7 +158,7 @@ describe('a message from the core', () => {
       what: 'The mod didn’t download.',
       why: '',
       todo: 'Check your internet connection and try again.',
-      detail: null,
+      files: [],
     });
     for (const reason of ['dns', 'connect', 'tls', 'timeout', 'connection_lost', 'http_status']) {
       expect(describeMessage({ id: 'E6', args: { reason, status: '404', host: 'files.gamebanana.com' } }), reason).toEqual(stopped);
@@ -181,10 +181,12 @@ describe('a message from the core', () => {
 
   it('tells a site that is not allowed from an address that does not work', () => {
     const plain = describeMessage({ id: 'E16', args: { host: 'x.example' } });
-    expect(plain.what).toBe('deadloader didn’t connect to an unknown site.');
-    expect(plain.todo).toMatch(/Settings → Advanced/);
+    // The user decides whether to trust the site and types it into Settings, so its name is what they need.
+    expect(plain.what).toBe('deadloader didn’t connect to an unknown site, x.example.');
+    expect(plain.todo).toBe('If you trust it, allow it in Settings → Advanced.');
     expect(describeMessage({ id: 'E16', args: { reason: 'not_listed', host: 'x.example' } })).toEqual(plain);
-    const insecure = describeMessage({ id: 'E16', args: { reason: 'not_https', from: 'gamebanana.com' } });
+    expect(describeMessage({ id: 'E16', args: {} }).what).toBe('deadloader didn’t connect to an unknown site.');
+    const insecure = describeMessage({ id: 'E16', args: { reason: 'not_https', host: 'gamebanana.com' } });
     expect(insecure.what).toBe('GameBanana gave an address that doesn’t work.');
     expect(insecure.todo).not.toMatch(/Settings → Advanced/);
     for (const reason of ['bad_redirect', 'too_many_redirects']) {
@@ -313,7 +315,7 @@ describe('notifications', () => {
       what: 'Deadlock is running',
       why: 'Your changes are applied when you close the game.',
       todo: null,
-      detail: null,
+      files: [],
     });
     expect(describeMessage({ id: 'N9', args: { version: '1.3.0' } }).why).toBeNull();
   });

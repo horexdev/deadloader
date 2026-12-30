@@ -86,7 +86,6 @@ catalog-rate-retry = deadloader vuelve a intentarlo en { $seconds } s. Los mods 
 catalog-retry-now = Reintentar ahora
 catalog-try-again = Reintentar
 catalog-check-update = Buscar actualización de deadloader
-catalog-details = Detalles · entrada del registro
 catalog-copy-id = Copiar el identificador de la entrada
 catalog-open-activity = Abrir en Actividad
 catalog-offline-empty-title = Sin conexión. No hay nada guardado que mostrar
