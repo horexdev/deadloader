@@ -1,7 +1,7 @@
 // One press starts the work once: a double click is one press, and so is a press while the work still runs.
 
 /** Windows' own double-click time. */
-const DOUBLE_CLICK_MS = 500;
+export const DOUBLE_CLICK_MS = 500;
 
 /**
  * `work` for a button. A press does nothing while an earlier one still runs, and nothing within a double click of it:

@@ -68,7 +68,7 @@ describe('a small window at a large zoom', () => {
   });
 
   it('scrolls the sidebar as a whole, so the navigation stays reachable', () => {
-    const rule = /@media \(max-height: 460px\)\s*\{([^@]*)\}/.exec(read('theme', 'components.css'))?.[1] ?? '';
+    const rule = /@media \(max-height: 599px\)\s*\{([^@]*)\}/.exec(read('theme', 'components.css'))?.[1] ?? '';
     expect(rule).toMatch(/\.dl-sidebar\s*\{[^}]*overflow-y:\s*auto/);
     expect(rule).toMatch(/\.dl-sidebar__nav\s*\{[^}]*overflow:\s*visible/);
   });

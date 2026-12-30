@@ -602,10 +602,11 @@
 /* A low window: everything fits, with both buttons of the profile, when the items are as high as the rail's. */
 @media (max-height: 680px) {
   .dl-sidebar .dl-nav-item { min-height: 36px; }
+  .dl-sidebar__foot { padding-block: var(--space-2); }
 }
 /* A small window at a large zoom (decision 217): the whole sidebar scrolls, so every item stays reachable. */
 @media (max-height: 599px) {
-  .dl-sidebar { overflow: hidden auto; scrollbar-width: thin; }
+  .dl-sidebar { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
   .dl-sidebar__nav { flex: none; overflow: visible; }
 }
 /* A narrow window at a large zoom: the name of a mod matters more than its badges, which would push it out. */

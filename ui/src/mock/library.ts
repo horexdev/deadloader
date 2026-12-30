@@ -429,6 +429,7 @@ export class LibraryMock {
       case 'library-local':
         lib.mods = [];
         lib.conflicts = [];
+        this.game = snapshotOf(lib.mods);
         this.updates = { checks: [], available: 0, stopped: null };
         break;
       case 'library-game-missing':

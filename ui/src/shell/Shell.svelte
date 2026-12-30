@@ -7,6 +7,7 @@
   import { api } from '../lib/api';
   import type { AppState } from '../lib/app.svelte';
   import { SIDEBAR_AUTO_COLLAPSE_PX } from '../lib/layout';
+  import { DOUBLE_CLICK_MS, once } from '../lib/once';
   import type { Router } from '../lib/router.svelte';
   import { formatNumber, t } from '../i18n';
   import ErrorHost from './ErrorHost.svelte';
@@ -27,8 +28,6 @@
 
   /** Below this sidebar height the rail moves its expand button into the head (design: Sidebar). */
   const COMPACT_RAIL_PX = 640;
-  /** Windows' own double-click time. */
-  const DOUBLE_CLICK_MS = 500;
 
   let width = $state(window.innerWidth);
   let height = $state(window.innerHeight);
@@ -37,6 +36,7 @@
   let switcher: HTMLElement | null = $state(null);
   /** When Apply in the sidebar was pressed last. */
   let appliedAt = -Infinity;
+  const pressApply = once(() => app.apply());
   let content: HTMLElement | undefined = $state();
   let body: HTMLElement | undefined = $state();
   /** F6: between the sidebar (the overlay while it is open) and the screen (decision 224). */
@@ -196,7 +196,7 @@
     },
     onapply: () => {
       appliedAt = performance.now();
-      void app.apply();
+      void pressApply();
     },
     onprofile: (event?: MouseEvent) => {
       // After a quick apply the profile stands where Apply was: the second half of a double click is not for it.
