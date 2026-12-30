@@ -169,6 +169,7 @@ function applyScenario(s: State): State {
     case 'switched':
       s.library.selected_profile = 'Evening';
       s.library.pending = true;
+      s.library.pending_count = 1;
       break;
     case 'running':
       s.gameRunning = true;
@@ -680,6 +681,7 @@ const handlers: Record<string, (args: Args) => unknown> = {
   },
   apply: () => {
     state.library.pending = false;
+    state.library.pending_count = 0;
     state.library.applied_profile = state.library.selected_profile;
     profilesPreview.markApplied(state.profileData, state.library.selected_profile);
     return { library: structuredClone(state.library), changed: true, gameinfo_foreign: false };
@@ -698,6 +700,7 @@ const handlers: Record<string, (args: Args) => unknown> = {
     }
     state.library.selected_profile = String(args.name);
     state.library.pending = state.library.selected_profile !== state.library.applied_profile;
+    state.library.pending_count = state.library.pending ? 1 : 0;
     return structuredClone(state.library);
   },
   create_profile: (args) => {
@@ -755,6 +758,7 @@ const handlers: Record<string, (args: Args) => unknown> = {
       throw { id: 'E13', args: {} };
     }
     state.library.pending = false;
+    state.library.pending_count = 0;
     state.library.applied_profile = state.library.selected_profile;
     profilesPreview.markApplied(state.profileData, state.library.selected_profile);
     state.gameRunning = true;

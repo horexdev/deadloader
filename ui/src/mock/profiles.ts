@@ -162,6 +162,7 @@ export function handlers(host: Host): Record<string, (args: Record<string, unkno
         library.selected_profile = host.names().find((n) => n === 'Default') ?? host.names()[0] ?? 'Default';
       }
       library.pending = library.selected_profile !== library.applied_profile;
+      library.pending_count = library.pending ? 1 : 0;
       return host.names();
     },
     // The path the user picked in the save dialog; `profiles-export-cancelled`: the dialog was cancelled.
@@ -197,6 +198,7 @@ export function handlers(host: Host): Record<string, (args: Record<string, unkno
       host.data().info[name] = { root: null, last: null, mods: library.mods.slice(0, 5).map((m) => m.id) };
       library.selected_profile = name;
       library.pending = true;
+      library.pending_count = 1;
       return {
         name,
         listed: missing ? 8 : 5,

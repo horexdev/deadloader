@@ -6,26 +6,33 @@ nav-profiles = Профілі
 nav-downloads = Завантаження
 nav-activity = Активність
 nav-settings = Налаштування
-nav-pending = Зміни в очікуванні
-nav-pending-count = Зміни в очікуванні: { $count }
 nav-downloads-count = Завантаження · { $count }
 sidebar-collapse = Згорнути бічну панель
 sidebar-collapse-hint = Згорнути бічну панель. F6 перемикає між панеллю і сторінкою
 sidebar-expand = Розгорнути бічну панель
 sidebar-close = Закрити бічну панель
-profile-applied = Застосовано в грі
-profile-not-applied = Вибрано · не застосовано
+profile-applied = У грі
+profile-not-applied = Ще не в грі
 profile-button = Профіль { $name } · { $state }
+profile-see-changes =
+    { $count ->
+        [one] Переглянути { $count } зміну
+        [few] Переглянути { $count } зміни
+        [many] Переглянути { $count } змін
+       *[other] Переглянути { $count } зміни
+    }
 game-found = Deadlock знайдено
 game-running = Deadlock запущено
 game-missing = Deadlock не знайдено
-game-on-drive = { $status } · { $drive }
+game-on-drive = Deadlock на { $drive }
 game-at-path = { $status } · { $path }
-network-online = У мережі
+game-title = { $what }. Натисніть, щоб відкрити «Налаштування → Гра»
+# The line "Deadlock on D:, online": the game, the separator, the network.
+status-separator = {", "}
+status-online = у мережі
+status-offline = немає мережі
+status-local = локальний режим
 network-offline = Немає мережі
-network-offline-detail = збережений каталог від { $time }
-network-local = Локальний режим
-network-local-detail = без запитів
 network-title-online = У мережі. Натисніть, щоб відкрити «Активність»
 network-title-running =
     У мережі. { $count ->

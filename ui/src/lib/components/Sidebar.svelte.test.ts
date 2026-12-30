@@ -1,4 +1,4 @@
-import { flushSync, type ComponentProps } from 'svelte';
+import { flushSync, tick, type ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { all, click, destroy, hoverTooltip, keydown, one, render } from '../test/render';
 import Sidebar from './Sidebar.svelte';
@@ -13,11 +13,11 @@ const labels = {
   downloads: 'Downloads',
   activity: 'Activity',
   settings: 'Settings',
-  pending: 'Pending changes',
   collapse: 'Collapse sidebar',
   expand: 'Expand sidebar',
   close: 'Close sidebar',
   appName: 'deadloader',
+  statusSeparator: ', ',
 };
 
 const base: SidebarProps = {
@@ -25,12 +25,17 @@ const base: SidebarProps = {
   current: 'catalog',
   labels,
   libraryMeta: '11',
-  pending: { count: '3', label: 'Pending changes: 3' },
-  profile: { name: 'Evening', state: 'Applied to the game', pending: false, label: 'Profile Evening · Applied to the game' },
-  game: { state: 'found', text: 'Deadlock found · D:', title: 'Deadlock found — D:\\SteamLibrary\\steamapps\\common\\Deadlock' },
-  network: { state: 'online', active: false, label: 'Online', title: 'Online. Click to open Activity' },
+  profile: { name: 'Evening', state: 'In the game', pending: false, label: 'Profile Evening · In the game' },
+  game: { state: 'found', text: 'Deadlock on D:', title: 'Deadlock found · D:\\SteamLibrary. Click to open Settings → Game' },
+  network: { state: 'online', text: 'online', title: 'Online. Click to open Activity' },
   play: { label: 'Play', title: 'Play' },
 };
+
+/** Four changes wait. */
+const waiting = {
+  profile: { name: 'Evening', state: 'Not in the game yet', pending: true, label: 'Profile Evening · Not in the game yet' },
+  waiting: { count: '4', see: 'See 4 changes', apply: { label: 'Apply' } },
+} satisfies Partial<SidebarProps>;
 
 function setup(extra: Partial<SidebarProps> = {}) {
   const props: SidebarProps = $state({ ...base, ...extra });
@@ -91,67 +96,132 @@ describe('Sidebar', () => {
     expect(one(downloads, '.dl-count.dl-count--muted').textContent).toBe('2');
   });
 
-  it('has the foot: pending changes with their count, profile, game status, network and Play', () => {
-    const onpending = vi.fn();
+  it('has the foot: the profile, one status line and Play, and nothing else while nothing waits', () => {
     const onprofile = vi.fn();
     const onplay = vi.fn();
-    const { nav } = setup({ onpending, onprofile, onplay, pending: { count: '3', label: 'Pending changes: 3', open: true } });
+    const { nav } = setup({ onprofile, onplay });
     const foot = one(nav, '.dl-sidebar__foot');
-    const pending = one(foot, 'button.dl-nav-item[aria-haspopup="dialog"]');
-    expect(pending.getAttribute('aria-label')).toBe('Pending changes: 3');
-    expect(pending.getAttribute('aria-expanded')).toBe('true');
-    expect(one(pending, '.dl-count').className).toBe('dl-count');
-    click(pending);
-    expect(onpending).toHaveBeenCalledOnce();
     const profile = one(foot, 'button.dl-profile');
-    expect(profile.getAttribute('aria-label')).toBe('Profile Evening · Applied to the game');
+    expect(profile.getAttribute('aria-label')).toBe('Profile Evening · In the game');
     expect(one(profile, '.dl-profile__name').textContent).toBe('Evening');
-    expect(one(profile, '.dl-profile__state').textContent).toBe('Applied to the game');
+    expect(one(profile, '.dl-profile__state').textContent).toBe('In the game');
+    expect(one(profile, '.dl-profile__state').classList).not.toContain('dl-profile__state--pending');
     click(profile);
     expect(onprofile).toHaveBeenCalledOnce();
-    expect(one(foot, '.dl-game-status').textContent).toBe('Deadlock found · D:');
-    const net = one<HTMLAnchorElement>(foot, 'a.dl-net');
-    expect(net.getAttribute('href')).toBe('#/activity');
-    expect(net.getAttribute('aria-label')).toBe('Online. Click to open Activity');
-    const play = one(foot, 'button.dl-btn--play');
-    click(play);
+    click(one(foot, 'button.dl-btn--play'));
     expect(onplay).toHaveBeenCalledOnce();
+    expect(all(foot, 'button')).toHaveLength(2);
+    expect(all(foot, 'a')).toHaveLength(2);
   });
 
-  it('hides the pending count when there is nothing pending and marks a pending profile switch', () => {
-    const { nav } = setup({
-      pending: { label: 'Pending changes: 0' },
-      profile: { name: 'Evening', state: 'Selected · not applied', pending: true, label: 'x' },
-    });
-    expect(nav.querySelector('.dl-sidebar__foot .dl-count')).toBeNull();
+  it('shows two buttons under the profile while something waits', () => {
+    const onpending = vi.fn();
+    const onapply = vi.fn();
+    const { nav, props } = setup({ ...waiting, onpending, onapply });
+    expect(one(nav, '.dl-profile__state').textContent).toBe('Not in the game yet');
     expect(one(nav, '.dl-profile__state').classList).toContain('dl-profile__state--pending');
+    const see = one(nav, 'button[aria-haspopup="dialog"]');
+    expect(see.textContent?.trim()).toBe('See 4 changes');
+    expect(see.getAttribute('aria-expanded')).toBe('false');
+    click(see);
+    expect(onpending).toHaveBeenCalledOnce();
+    props.waiting = { ...waiting.waiting, open: true };
+    flushSync();
+    expect(see.getAttribute('aria-expanded')).toBe('true');
+    const apply = one(nav, '.dl-btn--primary');
+    expect(apply.textContent?.trim()).toBe('Apply');
+    click(apply);
+    expect(onapply).toHaveBeenCalledOnce();
+    // From top to bottom, so Tab goes the way the eye does.
+    expect(all(nav, '.dl-sidebar__foot :is(a, button)').map((e) => e.textContent?.trim())).toEqual([
+      'Evening Not in the game yet',
+      'See 4 changes',
+      'Apply',
+      'Deadlock on D:',
+      'online',
+      'Play',
+    ]);
+  });
+
+  it('says why Apply can’t be pressed, and keeps it reachable', () => {
+    const onapply = vi.fn();
+    const reason = 'Close Deadlock to apply the changes';
+    const { nav } = setup({ ...waiting, onapply, waiting: { ...waiting.waiting, apply: { label: 'Apply', reason, unavailable: true } } });
+    const apply = one<HTMLButtonElement>(nav, '.dl-btn--primary');
+    expect(apply.getAttribute('aria-disabled')).toBe('true');
+    expect(apply.disabled).toBe(false);
+    expect(hoverTooltip(apply)).toBe(reason);
+    click(apply);
+    expect(onapply).not.toHaveBeenCalled();
+  });
+
+  it.each(['expanded', 'rail'] as const)('keeps the focus when the buttons go after Apply (%s)', async (mode) => {
+    const { nav, props } = setup({ ...waiting, mode });
+    one(nav, '.dl-btn--primary').focus();
+    props.waiting = undefined;
+    flushSync();
+    await tick();
+    expect(nav.querySelector('.dl-btn--primary')).toBeNull();
+    expect(document.activeElement).toBe(one(nav, 'button[aria-haspopup="listbox"]'));
+  });
+
+  it('leaves the focus alone when it was elsewhere', async () => {
+    const { nav, props } = setup(waiting);
+    const library = items(nav)[1] as HTMLElement;
+    library.focus();
+    props.waiting = undefined;
+    flushSync();
+    await tick();
+    expect(document.activeElement).toBe(library);
+  });
+
+  it('shows no state while there is none to claim', () => {
+    const { nav } = setup({ profile: { name: 'Evening', pending: false, label: 'Profile Evening · Deadlock not found' } });
+    expect(nav.querySelector('.dl-profile__state')).toBeNull();
+  });
+
+  it('has one status line whose parts lead to the game’s settings and to Activity', () => {
+    const onnavigate = vi.fn((...args: [string, MouseEvent]) => args[1].preventDefault());
+    const { nav } = setup({ onnavigate });
+    const line = one(nav, '.dl-status');
+    expect(line.textContent?.trim()).toBe('Deadlock on D:, online');
+    const [game, network] = all<HTMLAnchorElement>(line, 'a') as [HTMLAnchorElement, HTMLAnchorElement];
+    expect(game.getAttribute('href')).toBe('#/settings/game');
+    expect(hoverTooltip(game)).toBe(base.game.title);
+    expect(network.getAttribute('href')).toBe('#/activity');
+    expect(hoverTooltip(network)).toBe('Online. Click to open Activity');
+    click(network);
+    expect(onnavigate).toHaveBeenCalledWith('activity', expect.any(MouseEvent));
+  });
+
+  it('marks what is wrong in the status line', () => {
+    const { nav } = setup({
+      game: { state: 'missing', text: 'Deadlock not found', title: 'x' },
+      network: { state: 'offline', text: 'offline', title: 'x' },
+    });
+    const parts = all(nav, '.dl-status a');
+    expect(parts.map((part) => part.dataset['state'])).toEqual(['missing', 'offline']);
   });
 
   it.each([
-    ['running', 'dl-game-status--running'],
-    ['missing', 'dl-game-status--missing'],
-  ] as const)('shows the %s game state', (state, cls) => {
-    const { nav } = setup({ game: { state, text: 'x', title: 'x' } });
-    expect(one(nav, '.dl-game-status').classList).toContain(cls);
-  });
-
-  it('shows the network states: requests running, offline and local mode', () => {
-    const { nav, props } = setup({
-      network: { state: 'online', active: true, count: '3', label: 'Online', title: 'Online · 3 requests running' },
+    ['found', 'online', 'lucide-wifi', '#/activity'],
+    ['found', 'offline', 'lucide-wifi-off', '#/activity'],
+    ['found', 'local', 'lucide-unplug', '#/activity'],
+    ['running', 'online', 'lucide-gamepad-2', '#/settings/game'],
+    ['running', 'offline', 'lucide-wifi-off', '#/activity'],
+    ['missing', 'offline', 'lucide-gamepad-2', '#/settings/game'],
+  ] as const)('has one status icon in the rail, for what matters most: %s, %s', (game, network, icon, href) => {
+    const { nav } = setup({
+      mode: 'rail',
+      game: { state: game, text: 'the game', title: 'To the game' },
+      network: { state: network, text: 'the network', title: 'To Activity' },
     });
-    const net = () => one(nav, '.dl-net');
-    expect(net().dataset['active']).toBe('true');
-    expect(one(net(), '.dl-net__activity').textContent).toBe('3');
-    props.network = { state: 'offline', active: false, label: 'Offline', detail: 'saved catalog from 14:20', title: 'x' };
-    flushSync();
-    expect(net().classList).toContain('dl-net--offline');
-    expect(one(net(), '.dl-net__label b').textContent).toBe('Offline');
-    expect(one(net(), '.dl-net__label').textContent).toBe('Offline · saved catalog from 14:20');
-    expect(net().querySelector('.dl-net__activity')).toBeNull();
-    props.network = { state: 'local', active: false, label: 'Local mode', detail: 'no requests', title: 'x' };
-    flushSync();
-    expect(net().classList).toContain('dl-net--local');
-    expect(one(net(), 'svg').classList).toContain('lucide-unplug');
+    const status = one<HTMLAnchorElement>(nav, '.dl-sidebar__foot a');
+    expect(all(nav, '.dl-sidebar__foot a')).toHaveLength(1);
+    expect(one(status, 'svg').classList).toContain(icon);
+    expect(status.getAttribute('href')).toBe(href);
+    expect(status.getAttribute('aria-label')).toBe('the game, the network');
+    expect(hoverTooltip(status)).toBe(`the game, the network${href === '#/activity' ? 'To Activity' : 'To the game'}`);
   });
 
   it('shows Play busy or unavailable with its reason', () => {
@@ -170,14 +240,35 @@ describe('Sidebar', () => {
     expect(nav.querySelector('.dl-sidebar__lockup')).toBeNull();
     expect(one<HTMLImageElement>(nav, '.dl-sidebar__head img.dl-sidebar__appicon').alt).toBe('deadloader');
     expect(nav.querySelector('.dl-profile')).toBeNull();
-    expect(one(nav, '.dl-sidebar__foot button[aria-label="Profile Evening · Applied to the game"]')).toBeTruthy();
-    expect(one(nav, '.dl-sidebar__foot .dl-game-status[role="img"]').getAttribute('aria-label')).toBe(base.game.title);
+    const profile = one(nav, '.dl-sidebar__foot button[aria-label="Profile Evening · In the game"]');
+    expect(profile.dataset['state']).toBe('applied');
+    expect(hoverTooltip(profile)).toBe('Profile Evening · In the game');
     click(one(nav, '.dl-sidebar__foot button[aria-label="Expand sidebar"]'));
     expect(ontoggle).toHaveBeenCalledOnce();
     const library = items(nav)[1] as HTMLElement;
     library.focus();
     flushSync();
     expect(document.querySelector('body > .dl-tooltip')?.textContent).toBe('Library');
+  });
+
+  it('shows in the rail that something waits, with See and Apply as icons', () => {
+    const onpending = vi.fn();
+    const onapply = vi.fn();
+    const reason = 'Close Deadlock to apply the changes';
+    const { nav, props } = setup({ ...waiting, mode: 'rail', onpending, onapply });
+    expect(one(nav, 'button[aria-haspopup="listbox"]').dataset['state']).toBe('pending');
+    const see = one(nav, 'button[aria-label="See 4 changes"][aria-haspopup="dialog"]');
+    expect(one(see, '.dl-count').textContent).toBe('4');
+    expect(hoverTooltip(see)).toBe('See 4 changes');
+    click(see);
+    expect(onpending).toHaveBeenCalledOnce();
+    const apply = one(nav, 'button[aria-label="Apply"]');
+    expect(hoverTooltip(apply)).toBe('Apply');
+    click(apply);
+    expect(onapply).toHaveBeenCalledOnce();
+    props.waiting = { ...waiting.waiting, apply: { label: 'Apply', reason, unavailable: true } };
+    flushSync();
+    expect(hoverTooltip(apply)).toBe(reason);
   });
 
   it('moves the expand button into the head on short windows', () => {
