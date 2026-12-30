@@ -595,6 +595,119 @@ mod tests {
         assert!(!told.load(Ordering::Relaxed), "asked after the commit");
     }
 
+    /// Runs `task` while the game folder is away, then again with the folder back, with a restart of the app between
+    /// when asked. Returns the backend of the second run and what it told the UI.
+    fn fail_and_retry(
+        f: &Fixture,
+        backend: Backend,
+        game: &FakeGame,
+        archive: &Path,
+        task: &TaskInfo,
+        restart: bool,
+    ) -> (Arc<Backend>, Vec<UiEvent>) {
+        let run = |backend: &Arc<Backend>| {
+            let outbox = Arc::new(Outbox::new());
+            let ui = Recorder::default();
+            outbox.connect(Box::new(ui.clone()));
+            let hook = Install {
+                backend: Arc::downgrade(backend),
+                outbox,
+            };
+            let result = hook.downloaded(archive, task, &Cancel::never());
+            (result, ui.take())
+        };
+        let (there, away) = (f.dir.join("Deadlock"), f.dir.join("away"));
+        std::fs::rename(&there, &away).expect("away");
+        let mut backend = Arc::new(backend);
+        run(&backend).0.expect_err("no game folder");
+        if restart {
+            drop(backend);
+            backend = Arc::new(f.backend(game));
+        }
+        std::fs::rename(&away, &there).expect("back");
+        let (result, events) = run(&backend);
+        result.expect("Retry finishes it");
+        (backend, events)
+    }
+
+    /// The Haze mod installed from GameBanana file 1480331 and in the game.
+    fn with_haze(f: &Fixture, game: &FakeGame) -> Backend {
+        let backend = Arc::new(f.backend(game));
+        let hook = Install {
+            backend: Arc::downgrade(&backend),
+            outbox: Arc::new(Outbox::new()),
+        };
+        hook.downloaded(
+            &f.mod_file("1.bin", "models/haze/body.vmdl_c"),
+            &info(&task_for(&haze_file(), &haze())),
+            &Cancel::never(),
+        )
+        .expect("installed");
+        backend.apply().expect("applied");
+        Arc::into_inner(backend).expect("ours alone")
+    }
+
+    #[test]
+    fn retry_finishes_an_install_with_the_files_that_are_in_the_library() {
+        for restart in [false, true] {
+            let f = Fixture::new("hookretry");
+            let game = FakeGame {
+                installs: vec![f.game()],
+                ..FakeGame::default()
+            };
+            let backend = with_haze(&f, &game);
+            let mut hat = haze_file();
+            hat.id = 1_480_332;
+            let task = info(&task_for(&hat, &haze()));
+            let archive = f.mod_file("2.bin", "models/haze/hat.vmdl_c");
+            let (backend, events) = fail_and_retry(&f, backend, &game, &archive, &task, restart);
+            assert!(
+                matches!(&events[..], [UiEvent::Installed { .. }]),
+                "{events:?}"
+            );
+            let library = backend.library().expect("library");
+            assert_eq!(library.mods[0].files.len(), 2, "restart: {restart}");
+            assert!(!library.pending, "it is in the game");
+            assert!(f.addons().join("pak02_dir.vpk").exists());
+        }
+    }
+
+    #[test]
+    fn retry_finishes_an_update_with_the_files_that_are_in_the_library() {
+        for restart in [false, true] {
+            let f = Fixture::new("hookupdateretry");
+            let game = FakeGame {
+                installs: vec![f.game()],
+                ..FakeGame::default()
+            };
+            let backend = with_haze(&f, &game);
+            let mut v2 = haze_file();
+            v2.id = 1_480_400;
+            let task = info(&update_task_for(&v2, &haze(), 1_480_331));
+            let archive = f.mod_file("2.bin", "models/haze/body.vmdl_c");
+            let (backend, events) = fail_and_retry(&f, backend, &game, &archive, &task, restart);
+            assert!(
+                matches!(
+                    &events[..],
+                    [UiEvent::UpdateStep {
+                        step: crate::backend::UpdateStep::Applied { .. },
+                        ..
+                    }]
+                ),
+                "{events:?}"
+            );
+            let library = backend.library().expect("library");
+            let haze = &library.mods[0];
+            assert_eq!(haze.files.len(), 2, "v1 and v2; restart: {restart}");
+            assert_eq!(
+                haze.variant_groups[0].active.as_deref(),
+                Some(haze.files[1].id.as_str()),
+                "v2 is on"
+            );
+            assert!(!library.pending, "it is in the game");
+        }
+    }
+
     #[test]
     fn a_cancelled_install_leaves_the_library_and_the_game_as_they_were() {
         let f = Fixture::new("hookcancel");
