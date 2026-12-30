@@ -230,14 +230,12 @@
     min-height: 84px;
     padding: 12px 12px 12px 16px;
     box-sizing: border-box;
-    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
   }
 
   .pf-row.is-sel {
-    background: var(--gradient-selected);
-    border-color: var(--accent-line);
+    background: var(--surface-raised);
   }
 
   .pf-row.is-menu {
@@ -257,8 +255,7 @@
   }
 
   .pf-row.is-sel .pf-tile {
-    color: var(--accent-text);
-    border-color: var(--accent-line);
+    color: var(--ink);
   }
 
   .pf-main {
@@ -302,18 +299,18 @@
   }
 
   .pf-mark--sel {
-    color: var(--accent-text);
-    background: var(--accent-soft);
+    color: var(--ink-muted);
+    background: var(--surface-raised);
   }
 
   .pf-mark--app {
-    color: var(--success);
-    background: var(--success-soft);
+    color: var(--active-text);
+    background: var(--surface-raised);
   }
 
   .pf-mark--pend {
     color: var(--warning);
-    background: var(--warning-soft);
+    background: var(--surface-raised);
   }
 
   .pf-meta {

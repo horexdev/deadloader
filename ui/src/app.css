@@ -14,15 +14,3 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-
-/* The product name inside UI text (decision 193): set apart by colour only. */
-.dl-brand {
-  color: var(--accent-text);
-}
-
-/* On a filled button the pink name would sit on pink (or red): it keeps the button's text colour there. */
-.dl-btn--primary .dl-brand,
-.dl-btn--danger .dl-brand,
-.dl-btn--play .dl-brand {
-  color: inherit;
-}

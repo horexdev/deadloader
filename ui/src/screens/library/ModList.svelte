@@ -232,7 +232,7 @@
     return badges(mod, ctx).map((kind) => {
       const variant: RowBadge['variant'] =
         kind === 'update'
-          ? 'info'
+          ? 'strong'
           : kind === 'wins' || kind === 'loses' || kind === 'camera'
             ? 'warning'
             : kind === 'damaged'
@@ -577,8 +577,8 @@
     align-items: center;
     gap: var(--space-2);
     min-height: 28px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-line);
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
     border-radius: var(--radius-md);
     color: var(--ink);
   }

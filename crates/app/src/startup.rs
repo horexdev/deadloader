@@ -617,7 +617,7 @@ fn main_window(app: &App, profile: PathBuf) -> WebviewWindowBuilder<'_, tauri::W
         .decorations(false)
         .shadow(true)
         // `--bg-app`, so the window is not white before the page paints.
-        .background_color(tauri::window::Color(0x14, 0x12, 0x18, 0xff))
+        .background_color(tauri::window::Color(0x12, 0x14, 0x11, 0xff))
         .additional_browser_args(&webview::browser_args())
         .data_directory(profile)
         // A secure origin (`https://tauri.localhost`): plain-http subresources are blocked as mixed content.

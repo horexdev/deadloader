@@ -2,7 +2,6 @@
      the installed ones (picked by name and size before anything is downloaded), Install / Later. When an update
      arrived without a clear partner for every old file, the same dialog asks the user to map them. -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import { tooltip } from '../../lib/components/tooltip';
   import CircleArrowUp from '@lucide/svelte/icons/circle-arrow-up';
   import Download from '@lucide/svelte/icons/download';
@@ -92,7 +91,7 @@
   </div>
 
   {#if status}
-    <p><Text value={changedSet ? t('library-d5-changed') : t('library-d5-same')} /></p>
+    <p>{changedSet ? t('library-d5-changed') : t('library-d5-same')}</p>
     <div class="table" role="table" aria-label={t('library-d5-map-label')}>
       <div class="row header" role="row">
         <span role="columnheader">{t('library-d5-col-old')}</span><span></span><span role="columnheader">{t('library-d5-col-new')}</span>
@@ -125,14 +124,14 @@
           <span aria-hidden="true" class="arrow">→</span>
           <span role="cell" class="cell">
             <span class="dl-mono new-file" {@attach tooltip({ text: f.file_name ?? '' })}>{f.file_name}</span>
-            <span class="dl-badge dl-badge--info tag">{t('library-d5-tag-new')}</span>
+            <span class="dl-badge dl-badge--strong tag">{t('library-d5-tag-new')}</span>
           </span>
         </div>
       {/each}
     </div>
     <p class="caption">{t('library-d5-profiles', { old: modVersion(mod) ?? '', new: newVersion ?? '' })}</p>
   {:else if step}
-    <p><Text value={t('library-d5-map-text')} /></p>
+    <p>{t('library-d5-map-text')}</p>
     <div class="table" role="table" aria-label={t('library-d5-map-label')}>
       <div class="row header" role="row">
         <span role="columnheader">{t('library-d5-col-old')}</span><span></span><span role="columnheader">{t('library-d5-col-new')}</span>
@@ -214,8 +213,7 @@
   }
 
   .card.new {
-    background: var(--accent-soft);
-    border-color: var(--accent-line);
+    background: var(--surface-raised);
   }
 
   .card strong {

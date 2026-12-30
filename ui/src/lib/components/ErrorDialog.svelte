@@ -30,7 +30,6 @@
 </script>
 
 <script lang="ts">
-  import Text from './Text.svelte';
   import CircleX from '@lucide/svelte/icons/circle-x';
   import Copy from '@lucide/svelte/icons/copy';
   import { onDestroy, type Snippet } from 'svelte';
@@ -91,7 +90,7 @@
       class={['dl-btn', variant !== 'secondary' && `dl-btn--${variant}`, 'link']}
       href={action.href}
       data-autofocus={variant === 'primary' ? '' : undefined}
-      onclick={() => onclose()}>{#if Icon}<Icon class="dl-icon" />{/if}<span class="dl-btn__label"><Text value={action.label} /></span></a
+      onclick={() => onclose()}>{#if Icon}<Icon class="dl-icon" />{/if}<span class="dl-btn__label">{action.label}</span></a
     >
   {:else}
     <Button
@@ -123,9 +122,9 @@
   {footer}
   footerStart={start.length > 0 ? footerStart : undefined}
 >
-  <p><Text value={why} /></p>
+  <p>{why}</p>
   {@render children?.()}
-  <p class="todo"><Text value={todo} /></p>
+  <p class="todo">{todo}</p>
   {#if copyText || activityHref}
     <div class="dl-dialog__details details">
       {#if copyText}
