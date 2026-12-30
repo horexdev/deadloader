@@ -158,8 +158,8 @@
 .dl-switch:hover .dl-switch__track, .dl-switch.is-hover .dl-switch__track { border-color: var(--ink-subtle); }
 .dl-switch:hover .dl-switch__thumb, .dl-switch.is-hover .dl-switch__thumb { background: var(--ink); }
 .dl-switch__input:checked + .dl-switch__track { background: var(--active); border-color: var(--active); }
-.dl-switch:hover .dl-switch__input:checked + .dl-switch__track, .dl-switch.is-hover .dl-switch__input:checked + .dl-switch__track { background: var(--active-hover); border-color: var(--active-hover); }
-.dl-switch:active .dl-switch__input:checked + .dl-switch__track, .dl-switch.is-active .dl-switch__input:checked + .dl-switch__track { background: var(--active-pressed); border-color: var(--active-pressed); }
+.dl-switch:hover .dl-switch__input:checked:enabled + .dl-switch__track, .dl-switch.is-hover .dl-switch__input:checked:enabled + .dl-switch__track { background: var(--active-hover); }
+.dl-switch:active .dl-switch__input:checked:enabled + .dl-switch__track, .dl-switch.is-active .dl-switch__input:checked:enabled + .dl-switch__track { background: var(--active-pressed); }
 .dl-switch__input:checked + .dl-switch__track .dl-switch__thumb { transform: translateX(16px); background: var(--ink); }
 .dl-switch__input:focus-visible + .dl-switch__track, .dl-switch.is-focus .dl-switch__track { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dl-switch:active .dl-switch__thumb, .dl-switch.is-active .dl-switch__thumb { width: 18px; }

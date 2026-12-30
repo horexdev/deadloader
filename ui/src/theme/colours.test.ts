@@ -152,6 +152,12 @@ describe('what a colour means', () => {
     expect(rule('.dl-variant__radio:checked + .dl-variant__dot::after')).toMatch(/background: var\(--on-primary\)/);
   });
 
+  it('a switch that can’t be used stays grey under the pointer', () => {
+    const lively = [...components.matchAll(/^(\.dl-switch:(?:hover|active) \S*checked\S* .*)\{[^}]*--active/gm)].map((match) => match[1] ?? '');
+    expect(lively).toHaveLength(2);
+    expect(lively.filter((selectors) => selectors.split(',').some((one) => !one.includes(':checked:enabled')))).toEqual([]);
+  });
+
   it.each([
     ['the page in the sidebar', '.dl-nav-item[aria-current="page"]', components],
     ['a library row', '.dl-row.is-selected', components],
