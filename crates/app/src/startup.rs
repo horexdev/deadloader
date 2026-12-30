@@ -157,6 +157,7 @@ pub fn run() -> Result<(), StartError> {
             commands::library::mod_link,
             commands::library::mod_link_files,
             commands::library::mod_rename,
+            commands::library::mod_pictures,
             commands::library::camera_repair,
             commands::library::camera_repair_undo,
             commands::library::pending,

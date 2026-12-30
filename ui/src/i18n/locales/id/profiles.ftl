@@ -1,13 +1,7 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profil
-profiles-count =
-    { $count ->
-       *[other] { $count } profil
-    }
-profiles-in-game = Di game sekarang: { $list }
-profiles-in-game-item = “{ $name }” di { $drive }
-profiles-in-game-none = Tidak ada profil di game saat ini.
-profiles-import = Impor…
+profiles-lead = Profil mengingat mod mana yang aktif dan urutannya
+profiles-import = Dari file
 profiles-import-title = Impor profil dari file .json
 profiles-import-dialog = Impor profil
 profiles-export-dialog = Ekspor profil
@@ -15,10 +9,7 @@ profiles-file-filter = Profil deadloader
 profiles-new = Profil baru
 profiles-selected = Dipilih
 profiles-applied = Diterapkan
-profiles-not-applied = Belum diterapkan
 profiles-selected-title = Profil yang Anda ubah di Pustaka dan mainkan
-profiles-pending-title = Terapkan atau Main memasukkannya ke folder game
-profiles-applied-title = File-nya sekarang ada di folder game di { $drive }
 profiles-select = Pilih
 profiles-select-of = Pilih “{ $name }”
 profiles-more-of = Tindakan lain untuk “{ $name }”
@@ -39,12 +30,20 @@ profiles-mods =
        *[other] { $count } mod aktif
     }
 profiles-mods-none = Tidak ada mod aktif
-profiles-applied-when = Diterapkan { $when }
-profiles-last-applied = Terakhir diterapkan { $when }
-profiles-never-applied = Belum pernah diterapkan
+profiles-mod-count =
+    { $count ->
+       *[other] { $count } mod
+    }
+profiles-mod-count-none = Belum ada mod
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = Ada di game
+profiles-state-now-on = Ada di game di { $drive }
+profiles-state-waiting = Belum ada di game
+profiles-state-waiting-on = Belum ada di game di { $drive }
+profiles-state-was = Terakhir di game { $when }
+profiles-state-was-on = Terakhir di game di { $drive } { $when }
+profiles-applied-at = Diterapkan: { $when }
 profiles-just-now = baru saja
-profiles-preview-empty = Pilih profil ini, lalu aktifkan mod untuknya di Pustaka.
-profiles-footnote = Profil adalah daftar mod aktif beserta urutan, varian, dan versinya. Memilihnya tidak mengunduh atau menghapus apa pun. Terapkan hanya mengubah file yang berbeda.
 profiles-copy-name = { $name } (salinan)
 profiles-copy-name-n = { $name } (salinan { $number })
 profiles-new-title = Profil baru

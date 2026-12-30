@@ -88,7 +88,7 @@ describe('the colours', () => {
         return [...css.matchAll(/^.*:.*(?:#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\().*$/gim)].map(([line]) => `${file}: ${line.trim()}`);
       })
       .filter((line) => !line.includes('mask-image'));
-    expect(found).toEqual(['theme/components.css: .dl-card__badges .dl-badge { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }']);
+    expect(found).toEqual([]);
   });
 
   it('are used by names that exist', () => {

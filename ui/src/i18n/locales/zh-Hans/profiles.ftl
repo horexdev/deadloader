@@ -1,13 +1,7 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = 配置方案
-profiles-count =
-    { $count ->
-       *[other] { $count } 个配置方案
-    }
-profiles-in-game = 当前在游戏中：{ $list }
-profiles-in-game-item = { $drive } 上的“{ $name }”
-profiles-in-game-none = 当前没有配置方案在游戏中。
-profiles-import = 导入…
+profiles-lead = 配置方案会记住启用了哪些模组以及它们的顺序
+profiles-import = 从文件导入
 profiles-import-title = 从 .json 文件导入配置方案
 profiles-import-dialog = 导入配置方案
 profiles-export-dialog = 导出配置方案
@@ -15,10 +9,7 @@ profiles-file-filter = deadloader 配置方案
 profiles-new = 新建配置方案
 profiles-selected = 已选择
 profiles-applied = 已应用
-profiles-not-applied = 尚未应用
 profiles-selected-title = 你在库中编辑并用来游玩的配置方案
-profiles-pending-title = 点击“应用”或“开始游戏”会将它放入游戏文件夹
-profiles-applied-title = 它的文件现在位于 { $drive } 上的游戏文件夹中
 profiles-select = 选择
 profiles-select-of = 选择“{ $name }”
 profiles-more-of = “{ $name }”的更多操作
@@ -39,12 +30,20 @@ profiles-mods =
        *[other] 已启用 { $count } 个模组
     }
 profiles-mods-none = 未启用模组
-profiles-applied-when = { $when }应用
-profiles-last-applied = 上次应用：{ $when }
-profiles-never-applied = 从未应用
+profiles-mod-count =
+    { $count ->
+       *[other] { $count } 个模组
+    }
+profiles-mod-count-none = 还没有模组
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = 在游戏中
+profiles-state-now-on = 在 { $drive } 的游戏中
+profiles-state-waiting = 尚未进入游戏
+profiles-state-waiting-on = 尚未进入 { $drive } 的游戏
+profiles-state-was = { $when }在游戏中
+profiles-state-was-on = { $when }在 { $drive } 的游戏中
+profiles-applied-at = 应用时间：{ $when }
 profiles-just-now = 刚刚
-profiles-preview-empty = 选择此配置方案，然后在库中为它启用模组。
-profiles-footnote = 配置方案是已启用模组及其顺序、变体和版本的列表。选择它不会下载或删除任何内容。“应用”只会更改不同的文件。
 profiles-copy-name = { $name }（副本）
 profiles-copy-name-n = { $name }（副本 { $number }）
 profiles-new-title = 新建配置方案

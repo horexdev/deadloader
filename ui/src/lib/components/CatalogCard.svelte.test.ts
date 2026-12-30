@@ -1,5 +1,3 @@
-import Check from '@lucide/svelte/icons/check';
-import CircleArrowUp from '@lucide/svelte/icons/circle-arrow-up';
 import { flushSync, type ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { all, click, fire, hoverTooltip, one, render } from '../test/render';
@@ -11,7 +9,7 @@ type CardProps = ComponentProps<typeof CatalogCard>;
 const base: CardProps = {
   href: '#/mod/652300',
   title: 'Faun Celeste (QUALITY UPDATE)',
-  byline: 'basilisken · Skins → Celeste',
+  byline: 'basilisken, Skins → Celeste',
   thumb: 'thumbs/00.jpg',
   likes: '221',
   likesLabel: '221 likes',
@@ -36,7 +34,7 @@ describe('CatalogCard', () => {
     expect(link.getAttribute('href')).toBe('#/mod/652300');
     expect(link.textContent).toBe('Faun Celeste (QUALITY UPDATE)');
     expect(link.hasAttribute('data-grid-focus')).toBe(true);
-    expect(one(card, '.dl-card__author').textContent).toBe('basilisken · Skins → Celeste');
+    expect(one(card, '.dl-card__author').textContent).toBe('basilisken, Skins → Celeste');
     const meta = one(card, '.dl-card__meta');
     expect(meta.textContent).toContain('221 likes');
     const date = all(meta, ':scope > span')[1];
@@ -86,16 +84,30 @@ describe('CatalogCard', () => {
     expect(onthumberror).toHaveBeenCalledTimes(1);
   });
 
-  it('shows state badges on the thumbnail', () => {
-    const { card } = setup({
-      badges: [
-        { icon: Check, label: 'v2', variant: 'active' },
-        { icon: CircleArrowUp, label: 'Update', variant: 'strong' },
-      ],
-    });
-    const badges = all(card, '.dl-card__badges .dl-badge');
-    expect(badges.map((b) => b.textContent)).toEqual(['v2', 'Update']);
-    expect(badges[1]?.classList).toContain('dl-badge--strong');
+  it('says in words at the end of the last line that the mod is installed, instead of the date', () => {
+    const { card, props } = setup({ status: { kind: 'installed', label: 'Installed' } });
+    const status = one(card, '.dl-card__meta .dl-card__status');
+    expect(status.textContent).toBe('Installed');
+    expect(status.classList).toContain('is-installed');
+    expect(one(card, '.dl-card__meta').textContent).not.toContain('3 days ago');
+    // The picture carries no labels.
+    expect(card.querySelector('.dl-card__thumb .dl-badge')).toBeNull();
+    props.status = { kind: 'update', label: 'Update available' };
+    flushSync();
+    expect(one(card, '.dl-card__status').textContent).toBe('Update available');
+    expect(one(card, '.dl-card__status').classList).not.toContain('is-installed');
+    props.status = undefined;
+    flushSync();
+    expect(one(card, '.dl-card__meta').textContent).toContain('3 days ago');
+  });
+
+  it('keeps the title on one line and shows the whole one in a tooltip when it doesn’t fit', () => {
+    const { card } = setup();
+    const link = one(card, '.dl-card__link');
+    expect(hoverTooltip(link)).toBeNull();
+    Object.defineProperty(link, 'scrollWidth', { value: 400 });
+    Object.defineProperty(link, 'clientWidth', { value: 196 });
+    expect(hoverTooltip(link)).toBe('Faun Celeste (QUALITY UPDATE)');
   });
 
   it('toggles the favourite as a pressed button', () => {
@@ -121,7 +133,7 @@ describe('CatalogCard', () => {
     click(button);
     expect(oninstall).toHaveBeenCalledOnce();
     props.quickInstall = { label: 'Installing, 62 %', busy: true };
-    props.progressText = 'Installing · 62 %';
+    props.status = { kind: 'busy', label: 'Installing · 62 %' };
     flushSync();
     expect(one(card, '.dl-card__quick').getAttribute('aria-busy')).toBe('true');
     expect(one(card, '.dl-card__meta').textContent).toContain('Installing · 62 %');

@@ -112,10 +112,9 @@ describe('Skeleton', () => {
     const card = one(target, '.dl-card');
     expect(card.getAttribute('aria-hidden')).toBe('true');
     expect(card.querySelector('.dl-skel--thumb')).not.toBeNull();
-    // The second pattern has a one-line title: the second title bar is kept for height but hidden.
-    const titles = all(card, '.dl-skel--title');
-    expect(titles).toHaveLength(2);
-    expect(titles[1]?.classList).toContain('dl-skel--hidden');
+    // One line for the title, one for the author, one for the likes: like the card.
+    expect(all(card, '.dl-card__body > *')).toHaveLength(3);
+    expect(all(card, '.dl-skel--title')).toHaveLength(1);
   });
 
   it('builds a library row placeholder', () => {

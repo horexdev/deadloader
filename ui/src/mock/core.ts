@@ -270,6 +270,11 @@ export function resetMock(): void {
   activated.clear();
   // Profiles (S5): a fourth profile on a second installation (153).
   state.profiles = [...state.profiles, 'Sasha'];
+  if (currentScenario() === 'profiles-many') {
+    state.profiles.push(...profilesPreview.MANY);
+    state.library.mods = [0, 1, 2, 3, 4, 5, 6, 8, 9].map((i) => libraryMod(i, i !== 2, i === 3));
+    state.library.conflicts = [];
+  }
   state.profileData = profilesPreview.fresh(state.profiles, state.library);
 }
 

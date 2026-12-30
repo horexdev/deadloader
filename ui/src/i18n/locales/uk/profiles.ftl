@@ -1,16 +1,7 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Профілі
-profiles-count =
-    { $count ->
-        [one] { $count } профіль
-        [few] { $count } профілі
-        [many] { $count } профілів
-       *[other] { $count } профілю
-    }
-profiles-in-game = Зараз у грі: { $list }
-profiles-in-game-item = «{ $name }» на { $drive }
-profiles-in-game-none = Зараз у грі немає жодного профілю.
-profiles-import = Імпорт…
+profiles-lead = Профіль пам’ятає, які моди ввімкнено і в якому порядку
+profiles-import = З файлу
 profiles-import-title = Імпортувати профіль із файлу .json
 profiles-import-dialog = Імпорт профілю
 profiles-export-dialog = Експорт профілю
@@ -18,10 +9,7 @@ profiles-file-filter = Профілі deadloader
 profiles-new = Новий профіль
 profiles-selected = Вибраний
 profiles-applied = Застосований
-profiles-not-applied = Ще не застосований
 profiles-selected-title = Профіль, який ви редагуєте в бібліотеці й з яким граєте
-profiles-pending-title = «Застосувати» або «Грати» переносить його в теку гри
-profiles-applied-title = Його файли зараз у теці гри на { $drive }
 profiles-select = Вибрати
 profiles-select-of = Вибрати «{ $name }»
 profiles-more-of = Інші дії для «{ $name }»
@@ -45,12 +33,23 @@ profiles-mods =
        *[other] { $count } мода ввімкнено
     }
 profiles-mods-none = Моди не ввімкнено
-profiles-applied-when = Застосовано { $when }
-profiles-last-applied = Востаннє застосовано { $when }
-profiles-never-applied = Ще жодного разу не застосовано
+profiles-mod-count =
+    { $count ->
+        [one] { $count } мод
+        [few] { $count } моди
+        [many] { $count } модів
+       *[other] { $count } мода
+    }
+profiles-mod-count-none = Модів поки немає
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = У грі
+profiles-state-now-on = У грі на { $drive }
+profiles-state-waiting = Ще не в грі
+profiles-state-waiting-on = Ще не в грі на { $drive }
+profiles-state-was = Був у грі { $when }
+profiles-state-was-on = Був у грі на { $drive } { $when }
+profiles-applied-at = Застосовано: { $when }
 profiles-just-now = щойно
-profiles-preview-empty = Виберіть цей профіль, а потім увімкніть для нього моди в бібліотеці.
-profiles-footnote = Профіль зберігає список увімкнених модів із їхнім порядком, варіантами й версіями. Вибір профілю нічого не завантажує й не видаляє. «Застосувати» змінює лише ті файли, що відрізняються.
 profiles-copy-name = { $name } (копія)
 profiles-copy-name-n = { $name } (копія { $number })
 profiles-new-title = Новий профіль

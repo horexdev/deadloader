@@ -1,13 +1,7 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = 프로필
-profiles-count =
-    { $count ->
-       *[other] 프로필 { $count }개
-    }
-profiles-in-game = 지금 게임에 적용됨: { $list }
-profiles-in-game-item = { $drive }의 “{ $name }”
-profiles-in-game-none = 지금 게임에 적용된 프로필이 없습니다.
-profiles-import = 가져오기…
+profiles-lead = 프로필은 켜 둔 모드와 그 순서를 기억합니다
+profiles-import = 파일에서
 profiles-import-title = .json 파일에서 프로필 가져오기
 profiles-import-dialog = 프로필 가져오기
 profiles-export-dialog = 프로필 내보내기
@@ -15,10 +9,7 @@ profiles-file-filter = deadloader 프로필
 profiles-new = 새 프로필
 profiles-selected = 선택됨
 profiles-applied = 적용됨
-profiles-not-applied = 아직 적용 안 됨
 profiles-selected-title = 라이브러리에서 편집하고 플레이하는 프로필
-profiles-pending-title = 적용 또는 플레이를 누르면 게임 폴더에 들어갑니다
-profiles-applied-title = 이 프로필의 파일이 지금 { $drive }의 게임 폴더에 있습니다
 profiles-select = 선택
 profiles-select-of = “{ $name }” 선택
 profiles-more-of = “{ $name }”의 다른 작업
@@ -39,12 +30,20 @@ profiles-mods =
        *[other] 모드 { $count }개 켜짐
     }
 profiles-mods-none = 켜진 모드 없음
-profiles-applied-when = { $when } 적용됨
-profiles-last-applied = 마지막 적용: { $when }
-profiles-never-applied = 적용한 적 없음
+profiles-mod-count =
+    { $count ->
+       *[other] 모드 { $count }개
+    }
+profiles-mod-count-none = 아직 모드 없음
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = 게임에 적용됨
+profiles-state-now-on = { $drive }의 게임에 적용됨
+profiles-state-waiting = 아직 게임에 적용되지 않음
+profiles-state-waiting-on = 아직 { $drive }의 게임에 적용되지 않음
+profiles-state-was = 마지막 사용: { $when }
+profiles-state-was-on = { $drive }에서 마지막 사용: { $when }
+profiles-applied-at = 적용: { $when }
 profiles-just-now = 방금
-profiles-preview-empty = 이 프로필을 선택한 다음 라이브러리에서 모드를 켜세요.
-profiles-footnote = 프로필은 켜진 모드와 그 순서, 변형, 버전의 목록입니다. 선택해도 아무것도 다운로드하거나 삭제하지 않습니다. 적용하면 다른 파일만 바뀝니다.
 profiles-copy-name = { $name } (사본)
 profiles-copy-name-n = { $name } (사본 { $number })
 profiles-new-title = 새 프로필

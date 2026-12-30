@@ -502,7 +502,9 @@ pub struct ProfileOverview {
     pub game_root: Option<String>,
     /// Enabled mods (that the library has).
     pub mods: usize,
-    /// Their names, in priority order.
+    /// Their ids, in priority order.
+    pub mod_ids: Vec<String>,
+    /// Their names, in the same order.
     pub mod_names: Vec<String>,
     /// Its files are in its game folder now ("applied" is per installation, 153).
     pub applied: bool,
@@ -1771,13 +1773,13 @@ impl Session {
                         .is_some_and(|n| same(n, &p.name))
                         && p.game_root.as_ref().is_none_or(|r| *r == i.game_root)
                 });
-                let mod_names: Vec<String> = p
+                let (mod_ids, mod_names): (Vec<String>, Vec<String>) = p
                     .entries
                     .iter()
                     .filter(|e| e.enabled)
                     .filter_map(|e| self.manifest.mods.iter().find(|m| m.id == e.mod_id))
-                    .map(|m| m.name.clone())
-                    .collect();
+                    .map(|m| (m.id.clone(), m.name.clone()))
+                    .unzip();
                 let last_applied = self
                     .manifest
                     .last_applied
@@ -1790,7 +1792,8 @@ impl Session {
                         .game_root
                         .clone()
                         .or_else(|| applied_in.map(|i| i.game_root.clone())),
-                    mods: mod_names.len(),
+                    mods: mod_ids.len(),
+                    mod_ids,
                     mod_names,
                     applied: applied_in.is_some(),
                     last_applied_unix_ms: last_applied,
@@ -5279,6 +5282,8 @@ mod tests {
             (default.mods, default.mod_names.clone()),
             (1, vec!["Haze".to_owned()])
         );
+        let haze = s.library().mods.into_iter().find(|m| m.name == "Haze");
+        assert_eq!(default.mod_ids, [haze.expect("in the library").id]);
         assert!(!default.applied);
         assert_eq!(default.last_applied_unix_ms, None);
         assert_eq!(default.game_root, None);
