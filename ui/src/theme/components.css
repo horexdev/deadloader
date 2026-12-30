@@ -387,7 +387,8 @@
   padding: var(--space-3) var(--space-5); background: var(--surface); border-top: 1px solid var(--line);
 }
 .dl-dialog__foot .dl-dialog__foot-start { margin-right: auto; display: flex; align-items: center; }
-.dl-dialog__icon { color: var(--warning); margin-top: 2px; }
+.dl-dialog__icon { color: var(--ink-muted); margin-top: 2px; }
+.dl-dialog--warning .dl-dialog__icon { color: var(--warning); }
 .dl-dialog--danger .dl-dialog__icon { color: var(--danger); }
 .dl-url { padding: var(--space-2) var(--space-3); font: var(--type-mono); color: var(--ink-muted); background: var(--surface-sunken); border: 1px solid var(--line); border-radius: var(--radius-sm); word-break: break-all; }
 .dl-url b { color: var(--ink); font-weight: 600; }
@@ -615,7 +616,7 @@
 .dl-profile:hover { background: var(--surface-hover); }
 .dl-profile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dl-profile__name { font: var(--type-body-strong); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dl-profile__state { grid-column: 1; font: var(--type-caption); color: var(--ink-subtle); }
+.dl-profile__state { grid-column: 1; font: var(--type-caption); color: var(--active-text); }
 .dl-profile__state--pending { color: var(--warning); }
 .dl-profile .dl-icon { grid-row: 1 / 3; grid-column: 2; color: var(--ink-muted); }
 .dl-game-status { display: flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--ink-muted); padding: 0 var(--space-1); }

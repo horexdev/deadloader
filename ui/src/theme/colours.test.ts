@@ -168,6 +168,17 @@ describe('what a colour means', () => {
     expect(css).not.toContain(`${selector}::after`);
   });
 
+  it('the icon of a dialog is yellow only when it warns and red only when it deletes', () => {
+    expect(rule('.dl-dialog__icon')).toMatch(/color: var\(--ink-muted\)/);
+    expect(rule('.dl-dialog--warning .dl-dialog__icon')).toMatch(/color: var\(--warning\)/);
+    expect(rule('.dl-dialog--danger .dl-dialog__icon')).toMatch(/color: var\(--danger\)/);
+  });
+
+  it('the profile that is in the game says so in green, one that is not yet in yellow', () => {
+    expect(rule('.dl-profile__state')).toMatch(/color: var\(--active-text\)/);
+    expect(rule('.dl-profile__state--pending')).toMatch(/color: var\(--warning\)/);
+  });
+
   it('a badge is never a tinted pill: only its text takes the colour', () => {
     const badges = [...components.matchAll(/\.dl-badge[\w-]*\s*\{([^}]*)\}/g)].map((match) => match[1] ?? '').join('\n');
     expect(badges).toContain('--badge-bg: var(--surface-raised)');

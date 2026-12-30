@@ -42,6 +42,7 @@
 
 <Dialog
   title={t('profiles-d9-title', { count, name: imported.name })}
+  kind="warning"
   size="md"
   icon={TriangleAlert}
   closeLabel={t('profiles-close-esc')}

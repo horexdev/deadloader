@@ -49,7 +49,7 @@
   });
 </script>
 
-<Dialog title={t('library-d10-title')} size="lg" role="alertdialog" icon={TriangleAlert} {oncancel}>
+<Dialog title={t('library-d10-title')} kind="warning" size="lg" role="alertdialog" icon={TriangleAlert} {oncancel}>
   {#if waiting}
     <p class="ink">{t('library-d10-wait-title')}</p>
     <p>{t('library-d10-wait-text')}</p>

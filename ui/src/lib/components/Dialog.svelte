@@ -8,17 +8,17 @@
   import { initialFocus, trapTab } from './focus';
   import type { IconComponent } from './types';
 
-  export type DialogKind = 'default' | 'danger';
+  export type DialogKind = 'default' | 'warning' | 'danger';
   export type DialogSize = 'sm' | 'md' | 'lg';
 
   interface Props {
     /** The question or what happened, never just "Warning". */
     title: string;
-    /** `danger` tints the head icon and defaults the role to alertdialog. */
+    /** Colours the head icon; `danger` also defaults the role to alertdialog. */
     kind?: DialogKind;
     size?: DialogSize;
     role?: 'dialog' | 'alertdialog';
-    /** Head icon (warning-tinted, or danger with `kind="danger"`). */
+    /** Head icon: quiet, unless `kind` says it warns or deletes. */
     icon?: IconComponent;
     /** Esc cancels; turn it off while an action cannot be interrupted (D8 while deleting). */
     closeOnEscape?: boolean;
@@ -84,7 +84,7 @@
 <div class="layer">
   <div
     bind:this={dialog}
-    class={['dl-dialog', size !== 'sm' && `dl-dialog--${size}`, kind === 'danger' && 'dl-dialog--danger']}
+    class={['dl-dialog', size !== 'sm' && `dl-dialog--${size}`, kind !== 'default' && `dl-dialog--${kind}`]}
     role={role ?? (kind === 'danger' ? 'alertdialog' : 'dialog')}
     aria-modal="true"
     aria-labelledby={titleId}

@@ -476,6 +476,8 @@
     background: var(--surface-sunken);
     border: 1px solid var(--line);
     border-radius: 6px;
+    /* The fill of the chosen variant follows the round corners. */
+    overflow: hidden;
   }
 
   .file {
