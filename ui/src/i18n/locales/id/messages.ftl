@@ -67,6 +67,7 @@ e5 = GameBanana sedang sibuk.
         { $reason ->
             [rate_limited] Terlalu banyak permintaan dalam waktu singkat.
             [server] Server GameBanana melaporkan kesalahan.
+            [not_working] GameBanana sedang tidak berfungsi dengan baik.
            *[other] Terlalu banyak permintaan, atau terjadi kesalahan server.
         }
     .todo =
