@@ -389,6 +389,7 @@ settings-d8-hint = 输入的词一致后，删除按钮才会解锁。
 settings-d8-hint-ok = 已确认。此操作无法撤销。
 settings-d8-type-first = 请先输入“{ $word }”
 settings-d8-deleting = 正在删除…
+settings-still-working = 仍在进行。完成后会自动关闭。
 settings-d8-confirm = 删除并关闭
 settings-d8-confirm-rollback = 回滚、删除并关闭
 

@@ -333,6 +333,39 @@ describe('the app state', () => {
     expect(app.game?.running).toBe(true);
   });
 
+  it('plays once when Play is pressed twice while a profile switch is looked at', async () => {
+    const { shell } = await import('./api');
+    // The switch takes nothing out of the game, so Play goes on without asking.
+    const preview = vi.spyOn(shell, 'applyPreview').mockResolvedValue({ turned_on: [], turned_off: [] } as never);
+    const play = vi.spyOn(shell, 'play');
+    await invoke('select_profile', { name: 'Evening' });
+    app.library = await invoke('library');
+    await Promise.all([app.requestPlay(), app.requestPlay()]);
+    expect(preview).toHaveBeenCalled();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays once when the question about the switch is answered twice (D13)', async () => {
+    const { shell } = await import('./api');
+    const play = vi.spyOn(shell, 'play');
+    await invoke('select_profile', { name: 'Evening' });
+    app.library = await invoke('library');
+    await app.requestPlay();
+    await Promise.all([app.confirmPlay(), app.confirmPlay()]);
+    expect(play).toHaveBeenCalledTimes(1);
+    app.game = { running: false, root: 'D:', installations: 1 };
+    await app.confirmPlay();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs the action of a toast once on a double click', () => {
+    const undo = vi.fn();
+    app.toast({ title: 'Deleted', action: { label: 'Undo', onclick: undo } });
+    app.toasts.at(-1)?.action?.onclick();
+    app.toasts.at(-1)?.action?.onclick();
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
   it('names the changes applied when the game was closed (N12)', async () => {
     const library = app.library as LibraryView;
     const [first, second] = library.mods;

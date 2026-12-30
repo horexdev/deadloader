@@ -27,6 +27,7 @@
   import { gridGeometry } from '../../lib/components/virtual';
   import { catalog, imageUrl, isUserMessage, type Card, type Section, type Sort } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
   import { describe, formatNumber, t } from '../../i18n';
   import Filters from './Filters.svelte';
@@ -178,6 +179,8 @@
       search?.focus();
     }
   }
+
+  const pressRetry = once(retry);
 
   async function retry(): Promise<void> {
     await catalog.retryNow().catch(() => undefined);
@@ -406,7 +409,7 @@
         <p class="dl-empty__text">{text.why}</p>
         <p class="dl-empty__text">{text.todo}</p>
         <div class="dl-empty__actions">
-          <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
+          <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           <Button label={t('catalog-check-update')} icon={CircleArrowUp} onclick={() => router.open('settings', 'about')} />
         </div>
         {#if apiMessage?.args['log_id']}
@@ -431,14 +434,14 @@
       {@const text = describe(network.message)}
       <Banner kind="warning" title={text.what} text={`${text.why ?? ''} ${t('catalog-rate-retry', { seconds: waitSeconds })}`}>
         {#snippet actions()}
-          <Button label={t('catalog-retry-now')} size="sm" icon={RefreshCw} onclick={() => void retry()} />
+          <Button label={t('catalog-retry-now')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
         {/snippet}
       </Banner>
     {:else if savedAt !== null && offline}
       {@const text = describe({ id: 'N7', args: { saved: savedAt } })}
       <Banner kind="neutral" icon={WifiOff} title={text.what} text={text.why ?? undefined}>
         {#snippet actions()}
-          <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void retry()} />
+          <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
         {/snippet}
       </Banner>
     {/if}
@@ -453,7 +456,7 @@
       <div class="state" role="alert">
         <EmptyState icon={offline ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
           {#snippet actions()}
-            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
+            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           {/snippet}
         </EmptyState>
       </div>

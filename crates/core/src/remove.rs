@@ -3,8 +3,13 @@
 //! The manifest is saved before any file is deleted: a crash in between leaves files nobody refers to, which
 //! [`sweep`] removes on the next start, instead of a manifest pointing at files that are gone. Files deadloader has put
 //! into a game folder are never removed; the profile is applied without them first.
+//!
+//! Removing a version that replaced an older one brings the older one back: it is the current file again, in the
+//! library and in the profiles that used the removed one.
 
-use crate::library::{Manifest, Profile};
+use crate::library::{Manifest, Mod, ModFile, Profile, Successor};
+use crate::overlap::Grouping;
+use crate::selection;
 use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -174,7 +179,11 @@ pub fn remove(
         for f in m.files.iter().filter(|f| chosen.contains(f.id.as_str())) {
             paths.push(disk_path(data_dir, &f.library_path));
         }
+        let before = m.clone();
         m.files.retain(|f| !chosen.contains(f.id.as_str()));
+        for f in &mut m.files {
+            f.successor = successor_left(&before, f, &chosen);
+        }
     }
     if plan.removes_mod {
         updated.mods.retain(|m| m.id != plan.mod_id);
@@ -196,6 +205,72 @@ pub fn remove(
         files: plan.files,
         leftovers,
     })
+}
+
+/// What replaced `f` once the `removed` files of `m` are gone: the next version that stays. `None` when every newer
+/// one goes, also when the last of them was kept without a replacement: that choice was not made for `f`.
+fn successor_left(m: &Mod, f: &ModFile, removed: &HashSet<&str>) -> Option<Successor> {
+    let mut successor = f.successor.as_ref();
+    // The manifest refuses successor loops; the bound only guards against a damaged one.
+    for _ in 0..m.files.len() {
+        match successor {
+            Some(Successor::File(next)) if removed.contains(next.as_str()) => {
+                successor = m
+                    .files
+                    .iter()
+                    .find(|x| &x.id == next)
+                    .and_then(|x| x.successor.as_ref())
+                    .filter(|s| **s != Successor::None);
+            }
+            _ => break,
+        }
+    }
+    successor.cloned()
+}
+
+/// The versions `file` replaced that stay when the `removed` files of `m` go: the closest one, or several when one
+/// new file replaced several old ones. In library order.
+fn older_left(m: &Mod, file: &str, removed: &[String]) -> Vec<String> {
+    m.files
+        .iter()
+        .filter(|f| matches!(&f.successor, Some(Successor::File(next)) if next == file))
+        .flat_map(|f| {
+            if removed.contains(&f.id) {
+                older_left(m, &f.id, removed)
+            } else {
+                vec![f.id.clone()]
+            }
+        })
+        .collect()
+}
+
+/// Before the `removed` files of `m` go: where `profile` uses one of them, it uses the version before it again.
+/// `left` is the grouping of the files that stay. Files without an older version are left to [`forget_missing`].
+pub fn use_older(profile: &mut Profile, m: &Mod, removed: &[String], left: &Grouping) {
+    for entry in profile.entries.iter_mut().filter(|e| e.mod_id == m.id) {
+        let mut found = false;
+        for list in [&mut entry.variants, &mut entry.add_ons] {
+            *list = std::mem::take(list)
+                .into_iter()
+                .flat_map(|file| {
+                    let older = if removed.contains(&file) {
+                        older_left(m, &file, removed)
+                    } else {
+                        Vec::new()
+                    };
+                    if older.is_empty() {
+                        vec![file]
+                    } else {
+                        found = true;
+                        older
+                    }
+                })
+                .collect();
+        }
+        if found {
+            selection::normalise(entry, left);
+        }
+    }
 }
 
 /// Drops from `profile` the mods and files `manifest` no longer has; whether anything changed.
@@ -281,6 +356,7 @@ mod tests {
     use super::*;
     use crate::library::{
         AppliedRecord, InstallationState, Manifest, Mod, ModFile, Profile, ProfileEntry, Source,
+        Successor,
     };
     use std::cell::RefCell;
     use std::io;
@@ -550,6 +626,26 @@ mod tests {
                 .join("1.vpk")
                 .exists()
         );
+        cleanup(&data);
+    }
+
+    #[test]
+    fn a_kept_file_becomes_current_when_the_version_kept_without_a_replacement_goes() {
+        // "Keep this one, it has no replacement" was said about the newer version, not about the one before it.
+        let data = temp_dir("noreplacement");
+        let mut m = library();
+        m.mods[0].files[0].successor = Some(Successor::File("skin-2-0".into()));
+        m.mods[0].files[1].successor = Some(Successor::None);
+        m.mods[0].files[2].successor = Some(Successor::None);
+        let target = Target::Files(vec!["skin-2-0".into()]);
+        remove(&data, &mut m, &target, &Permanently, |_| Ok(())).expect("removed");
+        let left: Vec<_> = m.mods[0].files.iter().map(|f| &f.successor).collect();
+        assert_eq!(
+            left,
+            [&None, &Some(Successor::None)],
+            "only what it replaced"
+        );
+        m.validate().expect("a whole library");
         cleanup(&data);
     }
 

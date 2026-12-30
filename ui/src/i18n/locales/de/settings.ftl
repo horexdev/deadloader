@@ -396,6 +396,7 @@ settings-d8-hint = Die Schaltfläche wird frei, sobald das Wort stimmt.
 settings-d8-hint-ok = Bestätigt. Das lässt sich nicht rückgängig machen.
 settings-d8-type-first = Zuerst „{ $word }“ eingeben
 settings-d8-deleting = Wird gelöscht…
+settings-still-working = Läuft noch. Schließt von allein.
 settings-d8-confirm = Löschen und schließen
 settings-d8-confirm-rollback = Zurücksetzen, löschen, schließen
 

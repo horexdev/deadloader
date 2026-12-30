@@ -119,6 +119,17 @@
     place-items: center;
   }
 
+  .dl-dialog__foot {
+    align-items: center;
+  }
+
+  /* Takes the room the buttons leave. A sentence in it wraps; buttons in it can't get narrower than their labels, so
+     the foot wraps for them as before. */
+  .dl-dialog__foot-start {
+    flex: 1 1 0;
+    min-width: min-content;
+  }
+
   .dl-dialog:focus {
     outline: none;
   }

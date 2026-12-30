@@ -33,6 +33,7 @@
   import LoadFailed from '../../shell/LoadFailed.svelte';
   import { Banner, Button, Count, EmptyState, PathTooltip, ProgressBar, SearchField, Tabs } from '../../lib/components';
   import { layerOpen } from '../../lib/components/focus';
+  import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
   import { formatDate, formatNumber, formatSize, formatTime, t } from '../../i18n';
   import Conflicts, { type Done } from './Conflicts.svelte';
@@ -265,9 +266,9 @@
     });
   }
 
-  function revert(change: PendingChange): void {
+  function revert(change: PendingChange): Promise<void> {
     const aspect = change.kind === 'enable' || change.kind === 'disable' ? 'enabled' : change.kind === 'order' ? 'order' : 'files';
-    void pendingEdit(() => libraryApi.revert(change.mod_id, aspect));
+    return pendingEdit(() => libraryApi.revert(change.mod_id, aspect));
   }
 
   // ---- D5
@@ -521,6 +522,23 @@
     done = [];
   }
 
+  /** What the buttons start: a double click starts it once. */
+  const press = {
+    add: once(addFromDisk),
+    check: once(() => app.checkUpdates()),
+    fix: once(() => app.fixGameinfo()),
+    leave: once(leave),
+    verify: once(verify),
+    revert: once(revert),
+    discard: once(discardAll),
+    apply: once(() => app.apply()),
+    undoAll: once(() => app.undoApplied()),
+    remove: once(askDelete),
+    variant: once(variant, (mod, file) => `${mod.id}/${file}`),
+    // Undo appears where the button of the change was: together they are one press.
+    conflict: once((work: () => void) => work()),
+  };
+
   const tabs = $derived(
     FILTERS.map((id) => ({ id, label: t(`library-tab-${id}`), count: formatNumber(tally[id]) })),
   );
@@ -552,14 +570,14 @@
       </div>
       {#if mods.length > 0}
         <div class="buttons">
-          <Button icon={FolderPlus} label={t('library-add-disk')} onclick={() => void addFromDisk()} />
+          <Button icon={FolderPlus} label={t('library-add-disk')} onclick={() => void press.add()} />
           {#if !local}
             <Button
               icon={RefreshCw}
               label={app.checking ? t('library-checking') : t('library-check')}
               busy={app.checking}
               title={checkedText}
-              onclick={() => void app.checkUpdates()}
+              onclick={() => void press.check()}
             />
           {/if}
           <Button
@@ -586,7 +604,7 @@
     {#if app.gameinfoReset && !running}
       <Banner kind="warning" title={t('library-gameinfo-reset-title')} text={t('library-gameinfo-reset-text')}>
         {#snippet actions()}
-          <Button variant="primary" size="sm" label={t('library-gameinfo-fix-now')} onclick={() => void app.fixGameinfo()} />
+          <Button variant="primary" size="sm" label={t('library-gameinfo-fix-now')} onclick={() => void press.fix()} />
         {/snippet}
       </Banner>
     {/if}
@@ -654,7 +672,7 @@
               variant={local ? 'primary' : 'secondary'}
               icon={FolderPlus}
               label={t('library-add-disk')}
-              onclick={() => void addFromDisk()}
+              onclick={() => void press.add()}
             />
           {/snippet}
         </EmptyState>
@@ -688,14 +706,14 @@
           ontoggle={toggle}
           onmove={move}
           onopen={open}
-          onvariant={variant}
+          onvariant={(mod, file) => void press.variant(mod, file)}
           onpart={part}
-          onremovefile={(mod, file) => void askDelete(mod, [file])}
+          onremovefile={(mod, file) => void press.remove(mod, [file])}
         />
       {/if}
     {/if}
     {#if foreign.length > 0}
-      <Foreign items={foreign} ontake={(item) => (taking = item)} onleave={(item) => void leave(item)} onfolder={foreignFolder} />
+      <Foreign items={foreign} ontake={(item) => (taking = item)} onleave={(item) => void press.leave(item)} onfolder={foreignFolder} />
     {/if}
   </div>
 
@@ -712,9 +730,9 @@
       toggleDisabled={missing}
       ontoggle={(on) => toggle(details, on)}
       onmove={(index) => move(details, index)}
-      onvariant={(file) => variant(details, file)}
+      onvariant={(file) => void press.variant(details, file)}
       onclose={closeDetails}
-      ondelete={(files) => void askDelete(details, files)}
+      ondelete={(files) => void press.remove(details, files)}
       onfolder={() => showFolder(details)}
       onmodpage={() => modPage(details)}
       onconflicts={() => {
@@ -735,10 +753,10 @@
       {ctx}
       {done}
       onclose={() => (conflictsClosed = true)}
-      onmove={conflictMove}
-      ondisable={conflictDisable}
+      onmove={(pair) => void press.conflict(() => conflictMove(pair))}
+      ondisable={(pair) => void press.conflict(() => conflictDisable(pair))}
       onvariant={open}
-      onundo={conflictUndo}
+      onundo={(d) => void press.conflict(() => conflictUndo(d))}
     />
   {/if}
   {#if app.pendingOpen}
@@ -751,10 +769,10 @@
       {missing}
       applying={app.applying}
       onclose={() => (app.pendingOpen = false)}
-      onrevert={revert}
-      ondiscard={() => void discardAll()}
-      onapply={() => void app.apply()}
-      onundoall={() => void app.undoApplied()}
+      onrevert={(change) => void press.revert(change)}
+      ondiscard={() => void press.discard()}
+      onapply={() => void press.apply()}
+      onundoall={() => void press.undoAll()}
     />
   {/if}
 </div>
@@ -767,7 +785,7 @@
     status={gameinfo}
     waiting={d10.waiting}
     checking={checkingGameinfo}
-    onverify={() => void verify()}
+    onverify={() => void press.verify()}
     oncheck={() => void checkGameinfo(true)}
     onfile={() => gameinfoFile(true)}
     onfolder={() => gameinfoFile(false)}
