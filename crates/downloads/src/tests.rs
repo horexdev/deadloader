@@ -143,7 +143,7 @@ impl CompletionHook for Hook {
         if let Some(gate) = hold {
             gate.pass().expect("gate");
         }
-        if cancel.requested() && !self.commits.load(std::sync::atomic::Ordering::SeqCst) {
+        if !self.commits.load(std::sync::atomic::Ordering::SeqCst) && cancel.requested() {
             return Err(UserMessage::new(MessageId::Internal).arg("detail", "cancelled"));
         }
         match self.fail_next.lock().expect("lock").take() {
@@ -874,7 +874,8 @@ fn an_install_can_be_cancelled_and_leaves_no_files() {
     let gate = Gate::new();
     *h.hook.hold.lock().expect("lock") = Some(Arc::clone(&gate));
     let id = h.add(1, &content(5000, 38));
-    h.events.wait("installing", state_is(id, "installing"));
+    // Not the "installing" event: it comes before the hook runs.
+    gate.wait_reached();
     h.dl()
         .cancel(id)
         .expect("an install that is running can be cancelled");
@@ -913,7 +914,7 @@ fn a_cancel_that_comes_after_the_install_committed_leaves_it_installed() {
         .commits
         .store(true, std::sync::atomic::Ordering::SeqCst);
     let id = h.add(1, &content(5000, 39));
-    h.events.wait("installing", state_is(id, "installing"));
+    gate.wait_reached();
     h.dl().cancel(id).expect("asked");
     gate.open();
     h.events.wait("removed", removed(id));
@@ -923,6 +924,57 @@ fn a_cancel_that_comes_after_the_install_committed_leaves_it_installed() {
         "the mod is in the library: done, honestly"
     );
     assert!(!h.data().join("1.zip").exists());
+}
+
+#[test]
+fn a_cancel_that_comes_before_the_install_begins_never_starts_it() {
+    let mut h = Harness::new("cancelearly");
+    h.config.keep_archives = true;
+    h.open();
+    // After the last look at the request while verifying, before the task shows "installing".
+    let gate = Gate::new();
+    *h.log.hold.lock().expect("lock") = Some(("verified a download", Arc::clone(&gate)));
+    let id = h.add(1, &content(5000, 47));
+    gate.wait_reached();
+    h.dl().cancel(id).expect("cancel");
+    gate.open();
+    h.events.wait("removed", removed(id));
+    assert_eq!(
+        h.events.states(id),
+        ["downloading", "verifying", "installing"],
+        "neither failed nor done"
+    );
+    assert!(h.hook.contents().is_empty(), "nothing went to the library");
+    assert!(!h.data().join("1.zip").exists());
+    assert!(!h.part(id).exists());
+    assert_eq!(h.queue_json()["tasks"], serde_json::json!([]));
+}
+
+#[test]
+fn an_install_that_fails_past_its_commit_is_a_failure_even_after_a_cancel() {
+    // The mod is in the library, then the game folder can't be written: "cancelled" would hide both.
+    let mut h = Harness::new("cancellatefail");
+    h.open();
+    let gate = Gate::new();
+    *h.hook.hold.lock().expect("lock") = Some(Arc::clone(&gate));
+    h.hook
+        .commits
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    *h.hook.fail_next.lock().expect("lock") = Some(UserMessage::new(MessageId::E18));
+    let id = h.add(1, &content(5000, 48));
+    gate.wait_reached();
+    h.dl().cancel(id).expect("asked");
+    gate.open();
+    h.events
+        .wait("an end", |e| removed(id)(e) || state_is(id, "failed")(e));
+    let state = h.events.last_state(id);
+    assert!(matches!(state, Some(TaskState::Failed { .. })), "{state:?}");
+    assert_eq!(message_of(state).id, MessageId::E18);
+    assert!(h.data().join("1.zip").exists(), "Retry needs it");
+    // The late cancel is spent: Retry installs.
+    h.dl().retry(id).expect("retry");
+    h.events.wait("done", removed(id));
+    assert_eq!(h.events.states(id).last().map(String::as_str), Some("done"));
 }
 
 #[test]
@@ -937,15 +989,7 @@ fn a_kept_archive_being_checked_again_can_be_cancelled() {
     let gate = Gate::new();
     *h.hook.hold.lock().expect("lock") = Some(Arc::clone(&gate));
     h.dl().retry(id).expect("retry");
-    h.events.wait("installing again", |events| {
-        events
-            .iter()
-            .filter(
-                |e| matches!(e, Event::State { id: i, state: TaskState::Installing } if *i == id),
-            )
-            .count()
-            == 2
-    });
+    gate.wait_reached();
     let states = h.events.states(id);
     assert_eq!(
         &states[states.len() - 3..],

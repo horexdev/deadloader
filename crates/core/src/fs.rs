@@ -74,7 +74,16 @@ pub fn md5_hex(bytes: &[u8]) -> String {
 
 /// [`md5_hex`] of a file, read in chunks.
 pub fn md5_file(path: &Path) -> io::Result<String> {
-    let mut hasher = md5::Md5::new();
+    Ok(lower_hex(&digest_file::<md5::Md5>(path)?))
+}
+
+/// [`sha256`] of a file, read in chunks.
+pub fn sha256_file(path: &Path) -> io::Result<[u8; 32]> {
+    Ok(digest_file::<Sha256>(path)?.into())
+}
+
+fn digest_file<D: Digest>(path: &Path) -> io::Result<sha2::digest::Output<D>> {
+    let mut hasher = D::new();
     let mut file = std::fs::File::open(path)?;
     let mut buf = vec![0u8; 64 * 1024];
     loop {
@@ -84,7 +93,7 @@ pub fn md5_file(path: &Path) -> io::Result<String> {
         }
         hasher.update(&buf[..n]);
     }
-    Ok(lower_hex(&hasher.finalize()))
+    Ok(hasher.finalize())
 }
 
 fn lower_hex(bytes: &[u8]) -> String {
