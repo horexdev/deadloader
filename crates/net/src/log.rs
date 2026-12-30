@@ -10,7 +10,7 @@ pub struct HopRecord {
     pub request_id: u64,
     /// 0 = the requested URL, 1.. = redirect targets.
     pub hop: u32,
-    /// 1 = first try of this hop, 2.. = retries after 429/5xx.
+    /// 1 = first try of this hop, 2.. = retries after 429/5xx or an empty answer.
     pub attempt: u32,
     pub purpose: Purpose,
     pub initiator: Initiator,
@@ -34,6 +34,8 @@ pub enum HopOutcome {
         location: Option<String>,
         /// Set when this response will be retried after the given wait.
         retry_in: Option<Duration>,
+        /// A success with nothing in it, although the request needs a body ([`crate::Request::body_required`]).
+        empty: bool,
     },
     /// Refused without contacting the host.
     Blocked(BlockReason),

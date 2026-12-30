@@ -86,6 +86,7 @@ impl NetLog for HopLog {
                 content_length,
                 location,
                 retry_in,
+                empty,
             } => {
                 let msg = if retry_in.is_some() {
                     core_log::RETRYING_MSG
@@ -94,7 +95,8 @@ impl NetLog for HopLog {
                 } else {
                     "response"
                 };
-                (msg, Some(*status), *content_length, None, None)
+                let error = empty.then(|| "the answer was empty".to_owned());
+                (msg, Some(*status), *content_length, error, None)
             }
             HopOutcome::Blocked(reason) => (
                 "request blocked",
@@ -389,6 +391,7 @@ mod tests {
             content_length: Some(10),
             location: location.map(str::to_owned),
             retry_in: None,
+            empty: false,
         }
     }
 
@@ -462,10 +465,22 @@ mod tests {
                 content_length: None,
                 location: None,
                 retry_in: Some(Duration::from_secs(1)),
+                empty: false,
             },
         );
         retried.attempt = 2;
         hops.record(&retried);
+        hops.record(&record(
+            4,
+            0,
+            HopOutcome::Response {
+                status: 200,
+                content_length: None,
+                location: None,
+                retry_in: None,
+                empty: true,
+            },
+        ));
         let got = lines.take();
         assert_eq!(got[0].0, "request blocked");
         assert_eq!(got[0].1.blocked.as_deref(), Some("host-not-listed"));
@@ -474,6 +489,9 @@ mod tests {
         assert_eq!(got[1].1.error.as_deref(), Some("timed out"));
         assert_eq!(got[2].0, "response; retrying");
         assert_eq!(got[2].1.attempt, 2);
+        assert_eq!(got[2].1.error, None);
+        assert_eq!(got[3].1.status, Some(200));
+        assert_eq!(got[3].1.error.as_deref(), Some("the answer was empty"));
     }
 
     #[test]

@@ -620,7 +620,7 @@ impl FileLog for MemFileLog {
     }
 }
 
-/// `msg` of a network line whose response will be retried (429/5xx): not the request's last word.
+/// `msg` of a network line whose response will be retried (429/5xx, an empty answer): not the request's last word.
 pub const RETRYING_MSG: &str = "response; retrying";
 
 /// Told the log of every line written, for the Activity screen's live view. Called while the logger is locked, so it
