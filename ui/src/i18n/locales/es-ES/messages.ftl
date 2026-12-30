@@ -98,7 +98,11 @@ e5 = GameBanana está saturado.
                 }
            *[later] deadloader vuelve a intentarlo en un momento.
         }
-e6 = Error en la descarga.
+e6 =
+    { $reason ->
+        [gave_up] El mod no se ha descargado.
+       *[other] Error en la descarga.
+    }
     .why =
         { $reason ->
             [local_mode] El modo local está activado y deadloader no se conecta a Internet.
@@ -108,11 +112,13 @@ e6 = Error en la descarga.
             [timeout] El servidor ha tardado demasiado en responder.
             [connection_lost] Se ha perdido la conexión.
             [http_status] El servidor ha respondido con un error (HTTP { $status }).
+            [gave_up] { "" }
            *[other] La descarga se ha interrumpido.
         }
     .todo =
         { $reason ->
             [local_mode] Activa el catálogo en Configuración para descargar mods.
+            [gave_up] Comprueba tu conexión a Internet y vuelve a intentarlo.
            *[other] Se reanuda desde donde se quedó.
         }
 e7 = El archivo descargado está dañado.
@@ -267,6 +273,9 @@ e26 = No se ha podido reparar la cámara de este aspecto.
            *[not_repaired] La copia corregida seguía teniendo la cámara antigua, así que deadloader la ha descartado.
         }
     .todo = Actualiza el mod si su autor tiene una versión más reciente, o déjalo desactivado. El archivo original no se ha modificado.
+e27 = El mod no se ha descargado.
+    .why = Este archivo no está disponible en GameBanana ahora mismo.
+    .todo = Vuelve a intentarlo más tarde o elige otro archivo en la página del mod.
 internal = Algo ha fallado dentro de deadloader.
     .why = Es un error de deadloader. No has hecho nada mal.
     .todo = Vuelve a intentarlo. Si sigue ocurriendo, infórmalo e incluye la entrada del registro de Detalles.

@@ -242,6 +242,16 @@ impl Harness {
         }
     }
 
+    /// Moves the clock and lets the scheduler see it. The clock moves under the queue's lock: a scheduler that has read
+    /// the old time but doesn't wait yet would miss the wake-up.
+    fn pass(&self, time: Duration) {
+        let shared = self.dl().shared();
+        let state = shared.lock();
+        self.clock.advance(time);
+        drop(state);
+        shared.notify();
+    }
+
     fn data(&self) -> &Path {
         &self.config.dir
     }
@@ -452,8 +462,7 @@ fn offline_tasks_retry_on_their_own() {
         }
         other => panic!("{other:?}"),
     }
-    h.clock.advance(Duration::from_secs(5));
-    h.dl().shared().notify();
+    h.pass(Duration::from_secs(5));
     h.events.wait("done", removed(id));
 }
 
@@ -1038,6 +1047,253 @@ fn a_missing_file_fails_with_its_status() {
         (MessageId::E24, Some("404")),
         "gone from GameBanana, not \"it will resume\" (173)"
     );
+}
+
+/// Where GameBanana sent a real download instead of to a file mirror: the mod's download page.
+const PAGE: &str = "https://gamebanana.com/mods/download/616161";
+
+#[test]
+fn a_web_page_instead_of_the_file_fails_at_once_and_is_not_asked_for_again() {
+    let mut h = Harness::new("page");
+    h.open();
+    h.server.serve(PAGE, Served::page(49_522));
+    for _ in 0..3 {
+        h.server.fault(&url(1), Fault::Redirect(PAGE.into()));
+    }
+    let id = h.add(1, &content(198_772, 40));
+    h.events.wait("an end", |e| {
+        state_is(id, "failed")(e) || state_is(id, "waiting")(e)
+    });
+    let state = h.events.last_state(id);
+    assert!(matches!(state, Some(TaskState::Failed { .. })), "{state:?}");
+    let message = message_of(state);
+    assert_eq!(message.id, MessageId::E27);
+    let entry = failure_entry(&h);
+    let error = entry["error"].as_str().expect("text");
+    for part in [PAGE, "text/html; charset=utf-8", "HTTP 200"] {
+        assert!(error.contains(part), "the log says {part}: {error}");
+    }
+    assert_eq!(entry["message"], "E27");
+    assert_eq!(entry["bytes"], 0);
+    assert_eq!(entry["total"], 198_772);
+    assert_eq!(entry["failures"], 1);
+    assert_eq!(h.events.max_bytes(id), 0, "no byte counted as the file");
+    assert_eq!(std::fs::metadata(h.part(id)).map_or(0, |m| m.len()), 0);
+
+    h.pass(Duration::from_secs(24 * 3600));
+    h.dl().shared().wait_idle();
+    assert_eq!(h.server.calls().len(), 2, "the link and the page, once");
+}
+
+#[test]
+fn a_web_page_in_the_middle_of_a_download_keeps_what_arrived() {
+    let mut h = Harness::new("page-resume");
+    h.open();
+    h.server.serve(PAGE, Served::page(49_522));
+    h.server.fault(&url(1), Fault::CutAfter(70_000));
+    h.server.fault(&url(1), Fault::Redirect(PAGE.into()));
+    let bytes = content(150_000, 41);
+    let id = h.add(1, &bytes);
+    h.events.wait("waiting", state_is(id, "waiting"));
+    h.dl().retry(id).expect("retry");
+    h.events.wait("failed", state_is(id, "failed"));
+    assert_eq!(
+        message_of(h.events.last_state(id)).id,
+        MessageId::E27,
+        "a page, not a new version of the file"
+    );
+    assert_eq!(h.queue_json()["tasks"][0]["checkpoint"], 70_000);
+
+    h.dl().retry(id).expect("retry");
+    h.events.wait("done", removed(id));
+    assert_eq!(h.hook.contents(), [bytes]);
+    let last = h.calls_to(1).pop().expect("call");
+    assert_eq!(last.header("range"), Some("bytes=70000-"));
+}
+
+#[test]
+fn an_archive_is_accepted_whatever_type_the_server_gives_it() {
+    let mut h = Harness::new("types");
+    h.open();
+    for (n, kind) in [
+        None,
+        Some(""),
+        Some("application/octet-stream"),
+        Some("application/zip"),
+        Some("application/x-7z-compressed"),
+        Some("application/x-rar-compressed"),
+        Some("application/vnd.rar"),
+        Some("binary/octet-stream"),
+        // What nginx says about an extension it doesn't know, unless told otherwise.
+        Some("text/plain"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let n = n as u32 + 1;
+        let bytes = content(3000, 50 + n);
+        let mut served = Served::new(bytes.clone(), "v1");
+        served.content_type = kind.map(str::to_owned);
+        h.server.serve(&url(n), served);
+        let id = h
+            .dl()
+            .add(NewTask::new(url(n), "f.zip").md5(md5_hex(&bytes)))
+            .expect("add");
+        h.events.wait("an end", |e| {
+            removed(id)(e) || state_is(id, "failed")(e) || state_is(id, "waiting")(e)
+        });
+        assert_eq!(h.hook.contents().last(), Some(&bytes), "{kind:?}");
+    }
+}
+
+/// Lets a task run into its next failure and returns its state then; `seen` counts the failures so far. A wait that
+/// is over is skipped by moving the clock.
+fn next_failure(h: &Harness, id: TaskId, seen: &mut usize) -> TaskState {
+    if let Some(TaskState::Waiting {
+        retry_in_s: Some(s),
+        ..
+    }) = h.events.last_state(id)
+    {
+        h.dl().shared().wait_idle();
+        h.pass(Duration::from_secs(s));
+    }
+    *seen += 1;
+    let wanted = *seen;
+    h.events.wait("the next failure", |events| {
+        events
+            .iter()
+            .filter(|e| {
+                matches!(e, Event::State { id: i, state: TaskState::Waiting { .. } | TaskState::Failed { .. } } if *i == id)
+            })
+            .count()
+            >= wanted
+    });
+    h.events.last_state(id).expect("state")
+}
+
+/// The app log's entry of the last failed attempt.
+fn failure_entry(h: &Harness) -> serde_json::Map<String, serde_json::Value> {
+    let lines = h.log.app.lock().expect("lock");
+    let line = lines.iter().rev().find(|(_, m, _)| m == "download failed");
+    line.expect("a line for the failure").2.clone()
+}
+
+fn wait_of(state: &TaskState) -> Option<u64> {
+    match state {
+        TaskState::Waiting { retry_in_s, .. } => *retry_in_s,
+        _ => None,
+    }
+}
+
+#[test]
+fn breaking_off_at_the_same_byte_waits_longer_each_time_and_then_stops() {
+    // Without range support every attempt starts from zero, so bytes keep coming in and nothing is gained.
+    let mut h = Harness::new("same-byte");
+    h.open();
+    let bytes = content(150_000, 42);
+    for _ in 0..10 {
+        h.server.fault(&url(1), Fault::CutAfter(50_000));
+    }
+    let id = h.add(1, &bytes);
+    let mut served = Served::new(bytes.clone(), "v1");
+    served.ranges = false;
+    h.server.serve(&url(1), served);
+    let mut seen = 0;
+    let waits: Vec<_> = (0..9)
+        .map(|_| wait_of(&next_failure(&h, id, &mut seen)))
+        .collect();
+    assert_eq!(
+        waits,
+        [5, 10, 20, 40, 80, 160, 300, 300, 300].map(Some),
+        "the wait grows"
+    );
+    let last = next_failure(&h, id, &mut seen);
+    assert!(matches!(last, TaskState::Failed { .. }), "{last:?}");
+    let message = message_of(Some(last));
+    assert_eq!(
+        (message.id, arg(&message, "reason")),
+        (MessageId::E6, Some("gave_up"))
+    );
+    let entry = failure_entry(&h);
+    let error = entry["error"].as_str().expect("text");
+    assert!(
+        error.contains("10 attempts") && error.contains("connection broke"),
+        "the log says how often and why: {error}"
+    );
+    assert_eq!(entry["failures"], 10);
+    assert_eq!(entry["bytes"], 50_000);
+    assert_eq!(entry["total"], 150_000);
+    assert_eq!(h.queue_json()["tasks"][0]["state"], "failed");
+
+    h.dl().retry(id).expect("retry");
+    h.events.wait("done", removed(id));
+    assert_eq!(h.hook.contents(), [bytes]);
+    assert_eq!(h.calls_to(1).len(), 11);
+}
+
+#[test]
+fn a_download_that_gets_further_each_time_never_gives_up() {
+    let mut h = Harness::new("bad-line");
+    h.open();
+    let bytes = content(150_000, 43);
+    for _ in 0..30 {
+        h.server.fault(&url(1), Fault::CutAfter(3_000));
+    }
+    let id = h.add(1, &bytes);
+    let mut seen = 0;
+    for n in 1..=30 {
+        let state = next_failure(&h, id, &mut seen);
+        assert_eq!(wait_of(&state), Some(5), "attempt {n}");
+    }
+    h.dl().retry(id).expect("retry");
+    h.events.wait("done", removed(id));
+    assert_eq!(h.hook.contents(), [bytes]);
+}
+
+#[test]
+fn a_new_try_by_the_user_gets_all_attempts_again() {
+    let mut h = Harness::new("fresh");
+    h.open();
+    let bytes = content(150_000, 44);
+    for _ in 0..22 {
+        h.server.fault(&url(1), Fault::CutAfter(0));
+    }
+    let id = h.add(1, &bytes);
+    let mut seen = 0;
+    for _ in 0..9 {
+        assert!(wait_of(&next_failure(&h, id, &mut seen)).is_some());
+    }
+    assert_eq!(wait_of(&next_failure(&h, id, &mut seen)), None);
+    h.dl().retry(id).expect("retry");
+    assert_eq!(wait_of(&next_failure(&h, id, &mut seen)), Some(5));
+
+    // Pausing and going on is the user's wish as well.
+    h.dl().shared().wait_idle();
+    h.dl().pause(id).expect("pause");
+    h.dl().resume(id).expect("resume");
+    assert_eq!(wait_of(&next_failure(&h, id, &mut seen)), Some(5));
+}
+
+#[test]
+fn being_offline_waits_for_as_long_as_it_takes() {
+    let mut h = Harness::new("offline-long");
+    h.open();
+    let bytes = content(5000, 45);
+    for _ in 0..30 {
+        h.server
+            .fault(&url(1), Fault::Fail(TransportErrorKind::Dns));
+    }
+    // One broken connection after a night without network is the first failure of its kind, not the last straw.
+    h.server.fault(&url(1), Fault::CutAfter(0));
+    let id = h.add(1, &bytes);
+    let mut seen = 0;
+    for n in 1..=31 {
+        let state = next_failure(&h, id, &mut seen);
+        assert!(wait_of(&state).is_some(), "attempt {n}: {state:?}");
+    }
+    h.dl().retry(id).expect("retry");
+    h.events.wait("done", removed(id));
+    assert_eq!(h.hook.contents(), [bytes]);
 }
 
 #[test]

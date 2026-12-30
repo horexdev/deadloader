@@ -123,7 +123,7 @@
   {footer}
   footerStart={start.length > 0 ? footerStart : undefined}
 >
-  <p><Text value={why} /></p>
+  {#if why}<p><Text value={why} /></p>{/if}
   {@render children?.()}
   <p class="todo"><Text value={todo} /></p>
   {#if copyText || activityHref}

@@ -246,7 +246,7 @@ export interface MessageInput {
 
 export interface MessageText {
   readonly what: string;
-  /** Always set for errors; set for notifications that explain more. */
+  /** Set for notifications that explain more; empty for an error whose cause wouldn't help the user. */
   readonly why: string | null;
   /** Always set for errors. */
   readonly todo: string | null;

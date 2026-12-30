@@ -74,7 +74,11 @@ e5 = GameBanana 繁忙。
             [seconds] deadloader 将在 { $retry_in_s } 秒后重试。
            *[later] deadloader 稍后会重试。
         }
-e6 = 下载失败。
+e6 =
+    { $reason ->
+        [gave_up] 模组未能下载。
+       *[other] 下载失败。
+    }
     .why =
         { $reason ->
             [local_mode] 本地模式已开启，deadloader 不会联网。
@@ -84,11 +88,13 @@ e6 = 下载失败。
             [timeout] 服务器响应超时。
             [connection_lost] 连接已断开。
             [http_status] 服务器返回了错误（HTTP { $status }）。
+            [gave_up] { "" }
            *[other] 下载已中断。
         }
     .todo =
         { $reason ->
             [local_mode] 请在“设置”中开启目录以下载模组。
+            [gave_up] 请检查网络连接，然后重试。
            *[other] 下载会从中断处继续。
         }
 e7 = 下载的文件已损坏。
@@ -235,6 +241,9 @@ e26 = 无法修复此皮肤的镜头。
            *[not_repaired] 修正后的副本仍是旧镜头，因此 deadloader 已将其丢弃。
         }
     .todo = 如果作者提供了更新的版本，请更新模组，或保持关闭。原始文件未被更改。
+e27 = 模组未能下载。
+    .why = 该文件目前在 GameBanana 上不可用。
+    .todo = 请稍后重试，或在模组页面选择其他文件。
 internal = deadloader 内部出现了问题。
     .why = 这是 deadloader 的错误。你没有做错任何事。
     .todo = 请重试。如果问题持续出现，请报告并附上“详细信息”中的日志条目。
