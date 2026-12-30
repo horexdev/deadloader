@@ -72,15 +72,15 @@ function chosen(mod: ModView): string[] {
 
 /**
  * The main files and the add-ons: with variants, the chosen variants are the main files and every standalone file is
- * an add-on; without, the first standalone file is the main one (LibraryRow.md "Main files").
+ * an add-on; without, the first standalone file that is on is the main one (LibraryRow.md "Main files").
  */
 export function parts(mod: ModView): { main: string[]; addOns: [string, boolean][] } {
   const variants = chosen(mod);
   if (variants.length > 0) {
     return { main: variants, addOns: mod.add_ons };
   }
-  const [first, ...rest] = mod.add_ons;
-  return { main: first ? [first[0]] : [], addOns: rest };
+  const main = mod.add_ons.find(([, on]) => on) ?? mod.add_ons[0];
+  return { main: main ? [main[0]] : [], addOns: mod.add_ons.filter((part) => part !== main) };
 }
 
 export function file(mod: ModView, id: string): FileView | undefined {

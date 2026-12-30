@@ -876,6 +876,8 @@ export const api = {
   setEnabled: (modId: string, enabled: boolean) => call<Changed>('set_enabled', { modId, enabled }),
   moveMod: (modId: string, index: number) => call<Changed>('move_mod', { modId, index }),
   switchVariant: (modId: string, file: string) => call<Changed>('switch_variant', { modId, file }),
+  /** Switches one of a mod's parts (`add_ons`) on or off. */
+  switchPart: (modId: string, file: string, on: boolean) => call<Changed>('switch_part', { modId, file, on }),
   /** Makes a repaired copy of a file with the old camera and puts it to use; the original is kept. */
   cameraRepair: (file: string) => call<Changed>('camera_repair', { file }),
   /** Takes a camera repair back: the original file is in use again. */

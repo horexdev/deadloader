@@ -353,6 +353,13 @@
     });
   }
 
+  function part(mod: ModView, file: string, on: boolean): void {
+    void edit(mod.id, () => api.switchPart(mod.id, file, on), {
+      title: t(on ? 'library-toast-enabled' : 'library-toast-disabled', { name: fileLabel(mod, file) }),
+      undo: () => void edit(mod.id, () => api.switchPart(mod.id, file, !on)),
+    });
+  }
+
   /** ADR 0010: a repaired copy of `file` becomes the version in use; the toast can take it back. */
   async function repairCamera(mod: ModView, file: string): Promise<void> {
     busy = [...busy, mod.id];
@@ -668,6 +675,7 @@
           onmove={move}
           onopen={open}
           onvariant={variant}
+          onpart={part}
           onremovefile={(mod, file) => void askDelete(mod, [file])}
         />
       {/if}

@@ -133,6 +133,19 @@ describe('library model', () => {
     expect(partsKind(withAddOn)).toBe('addons');
   });
 
+  it('takes the first part that is on for the main file, and the rest can be switched', () => {
+    const m = mod('m', {
+      add_ons: [
+        ['m-1', false],
+        ['m-2', true],
+        ['m-3', false],
+      ],
+    });
+    expect(parts(m)).toEqual({ main: ['m-2'], addOns: [['m-1', false], ['m-3', false]] });
+    const unused = mod('m', { add_ons: [['m-1', false], ['m-2', false]] });
+    expect(parts(unused).main).toEqual(['m-1']);
+  });
+
   it('lists badges by importance; conflicts only for enabled mods', () => {
     const b = mod('b', { pending: true, in_game: { copied: true, bytes: 10 } });
     expect(badges(b, ctx)).toEqual(['pending', 'update', 'loses', 'copied']);
