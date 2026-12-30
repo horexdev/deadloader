@@ -481,7 +481,7 @@ export class AppState {
           kind: 'warning',
           title: t('notice-broken-profiles', { names: notice.names.join(', ') }),
           text: t('notice-broken-profiles-text'),
-          action: { label: t('notice-open-profiles'), onclick: () => router.go('profiles') },
+          action: { label: t('notice-open-profiles'), onclick: () => router.go('profiles'), stays: true },
         });
         break;
       case 'damaged_files':
@@ -492,7 +492,7 @@ export class AppState {
           kind: 'warning',
           title: t('notice-settings-corrected'),
           text: t('notice-settings-corrected-text', { fields: notice.fields.join(', ') }),
-          action: { label: t('notice-open-settings'), onclick: () => router.go('settings') },
+          action: { label: t('notice-open-settings'), onclick: () => router.go('settings'), stays: true },
         });
         break;
       case 'settings_unreadable':
@@ -712,12 +712,16 @@ export class AppState {
   /** Says something in the strip under the content. Only what the screen doesn't show already (decision 236). */
   toast(toast: Omit<ToastData, 'id'>): void {
     this.#toastId += 1;
+    const id = String(this.#toastId);
     const { action } = toast;
-    this.toasts = withNotice(this.toasts, {
-      ...toast,
-      ...(action ? { action: { ...action, onclick: once(action.onclick) } } : {}),
-      id: String(this.#toastId),
-    });
+    // Pressed, it has answered what the notice asked, and the notice goes; a failure comes as a notice of its own.
+    const press = (): unknown => {
+      if (!action?.stays) {
+        this.dismiss(id);
+      }
+      return action?.onclick();
+    };
+    this.toasts = withNotice(this.toasts, { ...toast, ...(action ? { action: { ...action, onclick: once(press) } } : {}), id });
   }
 
   dismiss(id: string): void {

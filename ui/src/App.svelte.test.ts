@@ -183,7 +183,8 @@ describe('the app', () => {
     flushSync();
   });
 
-  describe('the notices', () => {
+  // Several screens are loaded here for the first time.
+  describe('the notices', { timeout: 20_000 }, () => {
     async function open(route: 'downloads' | 'library' | 'settings'): Promise<HTMLElement> {
       history.replaceState(null, '', `/#/${route}`);
       resetMock();

@@ -16,6 +16,8 @@
     label: string;
     icon?: IconComponent;
     onclick: () => void;
+    /** The notice stays after the press: it names what the screen that opens doesn't, e.g. which profiles are broken. */
+    stays?: boolean;
   }
 
   export interface ToastDetails {

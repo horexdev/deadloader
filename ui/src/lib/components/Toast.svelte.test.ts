@@ -220,6 +220,46 @@ describe('ToastStack', () => {
     });
   });
 
+  describe('pressed twice in a row', () => {
+    const press = (element: Element, x = 100) => {
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: 700 }));
+      flushSync();
+    };
+
+    /** Something of the page that comes under the pointer when the strip gets lower. */
+    function under() {
+      const row = document.createElement('button');
+      const pressed = vi.fn();
+      row.addEventListener('click', pressed);
+      document.body.append(row);
+      return { row, pressed };
+    }
+
+    it('gives the second click neither to the next notice nor to the page under it', () => {
+      const { row, pressed } = under();
+      const { target } = strip(toasts.slice(2));
+      press(close(visible(target)[1]));
+      press(close(visible(target)[0]));
+      press(row);
+      expect(visible(target)).toHaveLength(1);
+      expect(pressed).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(500);
+      press(row);
+      expect(pressed).toHaveBeenCalledOnce();
+    });
+
+    it('lets a click somewhere else through at once, also when the strip went with its screen', () => {
+      const { row, pressed } = under();
+      const { target, instance } = strip(toasts.slice(3));
+      press(close(visible(target)[0]));
+      destroy(instance);
+      press(row);
+      expect(pressed).not.toHaveBeenCalled();
+      press(row, 300);
+      expect(pressed).toHaveBeenCalledOnce();
+    });
+  });
+
   it('does not put the focus on the next notice after a click: it would never leave then', () => {
     const { target } = strip([
       { id: 'a', title: 'a' },

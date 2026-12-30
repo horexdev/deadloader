@@ -7,6 +7,7 @@
 
 <script lang="ts">
   import Toast, { type ToastAction, type ToastDetails, type ToastKind } from './Toast.svelte';
+  import { guardDoubleClick } from '../once';
   import { shownNotices, type NoticeEvent } from './notices';
   import type { IconComponent } from './types';
 
@@ -61,7 +62,9 @@
   // stop that notice's time for good.
   $effect(() => {
     void shown;
-    if (held < 0 || holder() >= 0) {
+    // Gone with the notice, or left in one that is hidden now; a screen that opened may have taken it already.
+    const { activeElement: active } = document;
+    if (held < 0 || holder() >= 0 || (active && active !== document.body && !strip?.contains(active))) {
       return;
     }
     const notices = visible();
@@ -85,6 +88,7 @@
   onfocusin={focusin}
   onkeydown={() => (byKey = true)}
   onpointerdown={() => (byKey = false)}
+  onclickcapture={guardDoubleClick}
 >
   {#each toasts as toast (toast.id)}
     <Toast

@@ -373,6 +373,40 @@ describe('the app state', () => {
     expect(undo).toHaveBeenCalledTimes(1);
   });
 
+  it('takes a notice away when its action was pressed: its question is answered', () => {
+    const seen: string[][] = [];
+    app.toasts = [];
+    app.toast({ title: 'Other' });
+    app.toast({ title: 'Deleted', action: { label: 'Undo', onclick: () => seen.push(app.toasts.map((toast) => toast.title)) } });
+    app.toasts.at(-1)?.action?.onclick();
+    // Gone before the work starts, so a notice about its failure can't be the one that goes.
+    expect(seen).toEqual([['Other']]);
+    expect(app.toasts.map((toast) => toast.title)).toEqual(['Other']);
+  });
+
+  it('says in a notice of its own that the action failed', async () => {
+    app.toasts = [];
+    const { library } = await import('./api');
+    vi.spyOn(library, 'gameinfo').mockRejectedValueOnce({ id: 'E2', args: {} });
+    app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
+    expect(app.toasts.map((toast) => toast.kind)).toEqual(['warning']);
+    app.toasts.at(-1)?.action?.onclick();
+    await vi.waitFor(() => expect(app.toasts.map((toast) => toast.kind)).toEqual(['error']));
+    app.toasts = [];
+  });
+
+  it.each([
+    { kind: 'broken_profiles' as const, names: ['Evening', 'Ranked'] },
+    { kind: 'settings_corrected' as const, fields: ['network.proxy'] },
+  ])('keeps the notice whose button opens a screen that does not say what it names: $kind', (notice) => {
+    app.toasts = [];
+    app.handle({ event: 'notice', data: notice });
+    app.toasts.at(-1)?.action?.onclick();
+    expect(app.toasts).toHaveLength(1);
+    app.toasts = [];
+    router.go('catalog');
+  });
+
   it('names the changes applied when the game was closed (N12)', async () => {
     const library = app.library as LibraryView;
     const [first, second] = library.mods;
