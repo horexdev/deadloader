@@ -2,7 +2,9 @@
 // at start and kept current by the core's pushes (`subscribe`); screens read it and call `api` for their own data.
 
 import type { ErrorAction } from './components/ErrorDialog.svelte';
+import { withNotice } from './components/notices';
 import type { ToastData } from './components/ToastStack.svelte';
+import { once } from './once';
 import { router } from './router.svelte';
 import Undo2 from '@lucide/svelte/icons/undo-2';
 import { describe, t } from '../i18n';
@@ -295,11 +297,14 @@ export class AppState {
     }
     this.remember(finished(task, 'installed'));
     // N2, once the mod is in the game. While Deadlock runs it only waits, and N4 says so.
-    if (installed.changed?.applied) {
+    if (installed.changed?.applied && !inView(task.meta.section, task.meta.mod_id)) {
       this.toast({
         kind: 'success',
+        event: 'installed',
         title: describe({ id: 'N2', args: { name: nameOf(task) } }).what,
-        action: { label: t('downloads-show-in-library'), onclick: () => router.go('library') },
+        ...(router.current === 'library'
+          ? {}
+          : { action: { label: t('downloads-show-in-library'), onclick: () => router.go('library') } }),
       });
     }
   }
@@ -359,7 +364,7 @@ export class AppState {
   imported(outcomes: ImportResult[]): void {
     const added = outcomes.filter((o) => 'Ok' in o).length;
     if (added > 0) {
-      this.toast({ kind: 'success', title: t('library-added', { count: added }) });
+      this.toast({ kind: 'success', event: 'library-added', title: t('library-added', { count: added }) });
     }
     for (const outcome of outcomes) {
       if ('Err' in outcome) {
@@ -378,8 +383,13 @@ export class AppState {
       const result = await api.apply();
       this.applied(result);
       const enabled = result.library.mods.filter((m) => m.enabled).length;
+      // The open list of changes, now empty, says it.
+      if (this.changesInView) {
+        return;
+      }
       this.toast({
         kind: 'success',
+        event: 'applied',
         title: describe({ id: 'N8', args: { name: result.library.selected_profile, count: enabled } }).what,
       });
     } catch (error) {
@@ -396,6 +406,10 @@ export class AppState {
     this.tellCopied(result.library);
     if (result.gameinfo_foreign) {
       this.gameinfoForeign = true;
+      if (router.current === 'library') {
+        // D10 opens there by itself.
+        return;
+      }
       const text = describe({ id: 'E3', args: {} });
       this.toast({
         kind: 'warning',
@@ -425,11 +439,19 @@ export class AppState {
   updateStep(step: UpdateStep): void {
     if (step.kind === 'applied') {
       this.library = step.changed.library;
-      const name = step.changed.library.mods.find((m) => m.id === step.mod_id)?.name ?? step.mod_id;
-      this.toast({ kind: 'success', title: t('library-updated', { name }), text: t('library-updated-text') });
+      const mod = step.changed.library.mods.find((m) => m.id === step.mod_id);
+      if (mod?.source.kind === 'gamebanana' ? inView(mod.source.section, mod.source.mod_id) : inView()) {
+        return;
+      }
+      this.toast({
+        kind: 'success',
+        event: 'updated',
+        title: t('library-updated', { name: mod?.name ?? step.mod_id }),
+        text: t('library-updated-text'),
+      });
     } else if (step.kind === 'already_installed') {
       this.library = step.changed.library;
-      this.toast({ kind: 'info', title: t('library-update-already') });
+      this.toast({ kind: 'info', event: 'updated', title: t('library-update-already') });
     } else {
       this.mapping = step;
       router.open('library', step.mod_id);
@@ -459,7 +481,7 @@ export class AppState {
           kind: 'warning',
           title: t('notice-broken-profiles', { names: notice.names.join(', ') }),
           text: t('notice-broken-profiles-text'),
-          action: { label: t('notice-open-profiles'), onclick: () => router.go('profiles') },
+          action: { label: t('notice-open-profiles'), onclick: () => router.go('profiles'), stays: true },
         });
         break;
       case 'damaged_files':
@@ -470,7 +492,7 @@ export class AppState {
           kind: 'warning',
           title: t('notice-settings-corrected'),
           text: t('notice-settings-corrected-text', { fields: notice.fields.join(', ') }),
-          action: { label: t('notice-open-settings'), onclick: () => router.go('settings') },
+          action: { label: t('notice-open-settings'), onclick: () => router.go('settings'), stays: true },
         });
         break;
       case 'settings_unreadable':
@@ -498,10 +520,12 @@ export class AppState {
     this.gameinfoReset = !fixed;
     if (fixed) {
       const text = describe({ id: 'N1', args: {} });
-      this.toast({ kind: 'success', title: text.what, ...(text.why ? { text: text.why } : {}) });
-    } else {
+      this.toast({ kind: 'success', event: 'game-updated', title: text.what, ...(text.why ? { text: text.why } : {}) });
+    } else if (router.current !== 'library') {
+      // The Library has a banner with the same button.
       this.toast({
         kind: 'warning',
+        event: 'game-updated',
         title: t('library-gameinfo-reset-title'),
         text: t('library-gameinfo-reset-text'),
         action: { label: t('library-gameinfo-fix-now'), onclick: () => void this.fixGameinfo() },
@@ -550,10 +574,11 @@ export class AppState {
     }
   }
 
-  /** N3, after a check at start as after one the user asked for. */
+  /** N3, after a check at start as after one the user asked for. The Library counts them on "Update all" and in its
+   *  tabs. */
   private updatesFound(count: number): void {
-    if (count > 0) {
-      this.toast({ kind: 'info', title: describe({ id: 'N3', args: { count } }).what });
+    if (count > 0 && router.current !== 'library') {
+      this.toast({ kind: 'info', event: 'update-check', title: describe({ id: 'N3', args: { count } }).what });
     }
   }
 
@@ -561,10 +586,10 @@ export class AppState {
   private checkStopped(stopped: CatalogError): void {
     switch (stopped.kind) {
       case 'local_mode':
-        this.toast({ kind: 'info', title: t('catalog-local-title'), text: t('catalog-local-do') });
+        this.toast({ kind: 'info', event: 'update-check', title: t('catalog-local-title'), text: t('catalog-local-do') });
         break;
       case 'offline':
-        this.toast({ kind: 'info', title: t('network-offline'), text: t('library-not-checked') });
+        this.toast({ kind: 'info', event: 'update-check', title: t('network-offline'), text: t('library-not-checked') });
         break;
       case 'rate_limited':
       case 'api_changed':
@@ -580,10 +605,15 @@ export class AppState {
 
   /** N12: the toast names what went in; the words come with the Library's code, loaded when first needed. */
   private async appliedAfterGame(edits: number, items: PendingChange[], library: LibraryView): Promise<void> {
+    // The open list of changes lists them, with the same Undo.
+    if (this.changesInView) {
+      return;
+    }
     const { appliedSummary } = await import('../screens/library/applied');
     const text = appliedSummary(items, library.mods);
     this.toast({
       kind: 'success',
+      event: 'applied',
       title: describe({ id: 'N12', args: { count: items.length > 0 ? items.length : Math.max(edits, 1) } }).what,
       ...(text ? { text } : {}),
       action: { label: t('library-undo'), icon: Undo2, onclick: () => void this.undoApplied() },
@@ -624,8 +654,11 @@ export class AppState {
     return this.#messageOf(error);
   }
 
-  /** Play: D13 first when a profile switch would take mods out of the game (146), otherwise at once. */
-  async requestPlay(): Promise<void> {
+  /** Play: D13 first when a profile switch would take mods out of the game (146), otherwise at once. Pressed again
+   *  while it looks at the switch, it does nothing. */
+  readonly requestPlay = once(() => this.#askAndPlay());
+
+  async #askAndPlay(): Promise<void> {
     if (this.playing || this.game?.running) {
       return;
     }
@@ -647,11 +680,17 @@ export class AppState {
   }
 
   async confirmPlay(): Promise<void> {
+    if (!this.confirm) {
+      return;
+    }
     this.confirm = null;
     await this.play();
   }
 
   async play(): Promise<void> {
+    if (this.playing) {
+      return;
+    }
     this.playing = true;
     try {
       const result = await shell.play();
@@ -665,16 +704,31 @@ export class AppState {
     }
   }
 
+  /** S9 is on screen: what was applied is in front of the user. */
+  private get changesInView(): boolean {
+    return this.pendingOpen && router.current === 'library';
+  }
+
+  /** Says something in the strip under the content. Only what the screen doesn't show already (decision 236). */
   toast(toast: Omit<ToastData, 'id'>): void {
     this.#toastId += 1;
-    this.toasts = [...this.toasts, { ...toast, id: String(this.#toastId) }];
+    const id = String(this.#toastId);
+    const { action } = toast;
+    // Pressed, it has answered what the notice asked, and the notice goes; a failure comes as a notice of its own.
+    const press = (): unknown => {
+      if (!action?.stays) {
+        this.dismiss(id);
+      }
+      return action?.onclick();
+    };
+    this.toasts = withNotice(this.toasts, { ...toast, ...(action ? { action: { ...action, onclick: once(press) } } : {}), id });
   }
 
   dismiss(id: string): void {
     this.toasts = this.toasts.filter((t) => t.id !== id);
   }
 
-  /** A core message as an error toast with what happened and what to do; its "Details" opens D12 (155), which links
+  /** A core message as an error notice with what happened and what to do; its "Details" opens D12 (155), which links
    *  to the failure's log entry in Activity. */
   fail(error: unknown): void {
     let message = this.#messageOf(error, (logged) => {
@@ -685,7 +739,7 @@ export class AppState {
       kind: 'error',
       title: text.what,
       text: [text.why, text.todo].filter(Boolean).join(' '),
-      action: { label: t('errors-details'), onclick: () => this.showError(message) },
+      details: { label: t('errors-details'), onclick: () => this.showError(message) },
     });
   }
 
@@ -727,6 +781,12 @@ export class AppState {
   closeError(): void {
     this.error = null;
   }
+}
+
+/** Downloads, or the page of this very mod, is open: what happened to the mod is in front of the user there. */
+function inView(section?: string, modId?: string | number): boolean {
+  const { current, path } = router;
+  return current === 'downloads' || (current === 'catalog' && path[0] === section && path[1] === String(modId));
 }
 
 /** Something thrown, as text for D12's Details and the log: an Error's name and message, else what it holds. */

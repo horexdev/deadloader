@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
@@ -48,6 +50,14 @@ describe('Dialog', () => {
     expect(dialog.classList).toContain('dl-dialog--danger');
     expect(dialog.classList).toContain('dl-dialog--md');
     expect(one(dialog, '.dl-dialog__head svg.dl-dialog__icon').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('marks a warning by its kind; a plain question has no colour of its own', () => {
+    const warning = render(Dialog, { title: 'Changed', kind: 'warning', role: 'alertdialog', icon: TriangleAlert, children: body, oncancel: vi.fn() });
+    expect(one(warning.target, '.dl-dialog').classList).toContain('dl-dialog--warning');
+    expect(one(warning.target, '.dl-dialog').getAttribute('role')).toBe('alertdialog');
+    const plain = render(Dialog, { title: 'New profile', icon: TriangleAlert, children: body, oncancel: vi.fn() });
+    expect(one(plain.target, '.dl-dialog').className).not.toContain('dl-dialog--');
   });
 
   it('focuses the element marked data-autofocus, else the first focusable one', () => {
@@ -119,5 +129,13 @@ describe('Dialog', () => {
     const footerStart = createRawSnippet(() => ({ render: () => '<button class="folder">Open folder</button>' }));
     const { target } = render(Dialog, { title: 'x', children: body, footer, footerStart, oncancel: vi.fn() });
     expect(one(target, '.dl-dialog__foot .dl-dialog__foot-start .folder')).toBeTruthy();
+  });
+
+  it('lets a sentence at the start of the footer wrap, so the buttons keep their place when it appears', () => {
+    // Read as text: the tests have no layout. A sentence can be as narrow as its longest word, a button only as its label.
+    const source = readFileSync(join(process.cwd(), 'src/lib/components/Dialog.svelte'), 'utf8');
+    const rule = /\.dl-dialog__foot-start \{([^}]*)\}/.exec(source)?.[1] ?? '';
+    expect(rule).toMatch(/flex: 1 1 0;/);
+    expect(rule).toMatch(/min-width: min-content;/);
   });
 });

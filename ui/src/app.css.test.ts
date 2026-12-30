@@ -22,25 +22,12 @@ describe('the window frame', () => {
   });
 });
 
-describe('the product name in texts', () => {
-  it('is set apart in the accent text colour, nothing more (decision 193)', () => {
-    const rule = /\.dl-brand\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(rule).toMatch(/color:\s*var\(--accent-text\)/);
-    expect(rule).not.toMatch(/font-weight|background|gradient/);
-  });
-
-  it('keeps the product name readable on filled buttons: there it takes the button’s own text colour', () => {
-    const rule = /\.dl-btn--primary \.dl-brand,\s*\.dl-btn--danger \.dl-brand,\s*\.dl-btn--play \.dl-brand\s*\{([^}]*)\}/.exec(css)?.[1];
-    expect(rule).toContain('color: inherit');
-  });
-});
-
 describe('the close button of the window', () => {
   it('shows a dark X on its red hover background (219)', () => {
     const bar = readFileSync(join(process.cwd(), 'src', 'shell', 'TitleBar.svelte'), 'utf8');
     const rule = /\.titlebar__button--close:hover\s*\{([^}]*)\}/.exec(bar)?.[1] ?? '';
     expect(rule).toMatch(/background:\s*var\(--danger\)/);
-    expect(rule).toMatch(/color:\s*var\(--on-accent\)/);
+    expect(rule).toMatch(/color:\s*var\(--on-danger\)/);
   });
 });
 
@@ -54,6 +41,12 @@ describe('a mod that is off in the profile', () => {
     expect(dimmed).not.toContain('.dl-row__main');
     const name = /\.dl-row\.is-off \.dl-row__name\s*\{([^}]*)\}/.exec(components)?.[1] ?? '';
     expect(name).toMatch(/color:\s*var\(--ink-muted\)/);
+  });
+
+  it('does the same for its files: their switches still work, so they must not look unusable', () => {
+    const rules = [...components.matchAll(/\.dl-row-block\.is-off \.dl-addon[^{]*\{([^}]*)\}/g)].map((match) => match[1] ?? '').join();
+    expect(rules).toMatch(/color:\s*var\(--ink-muted\)/);
+    expect(rules).not.toContain('opacity');
   });
 });
 

@@ -73,6 +73,23 @@ export function click(element: Element): void {
   flushSync();
 }
 
+/** Clicks `element` twice as a double click does: the first click is handled before the second comes. */
+export async function doubleClick(find: () => Element | null | undefined): Promise<void> {
+  click(find() as Element);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  flushSync();
+  const second = find();
+  if (second) {
+    click(second);
+  }
+}
+
+/** Moves the clock past a double click, so the next press is one of its own. Undone by `vi.restoreAllMocks()`. */
+export function laterPress(): void {
+  const now = performance.now() + 1000;
+  vi.spyOn(performance, 'now').mockReturnValue(now);
+}
+
 /** Dispatches a bubbling event of `type` on `element` and flushes. */
 export function fire(element: Element | Window, type: string, init: EventInit = {}): void {
   element.dispatchEvent(new Event(type, { bubbles: true, cancelable: true, ...init }));

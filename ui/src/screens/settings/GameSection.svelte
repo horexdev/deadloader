@@ -1,6 +1,5 @@
 <!-- Settings → Game: installations (21/69), the gameinfo.gi auto-fix (18), Rollback (D7) and Delete all data (D8). -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import FolderPlus from '@lucide/svelte/icons/folder-plus';
@@ -16,6 +15,7 @@
   import Toggle from '../../lib/components/Toggle.svelte';
   import { api, maintenance, type InstallationView, type RollbackPreview, type RolledBack } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { formatList, formatNumber, formatSize, t } from '../../i18n';
   import Group from './Group.svelte';
   import RollbackDialog from './RollbackDialog.svelte';
@@ -104,7 +104,6 @@
       const root = await maintenance.gameFolderDialog({ title: t('settings-add-manual-title'), filter: '' }, false);
       if (root) {
         app.settings = await api.settings();
-        app.toast({ kind: 'success', title: t('settings-install-added'), text: root });
         await refresh();
       }
     } catch (error) {
@@ -115,12 +114,20 @@
   async function remove(root: string): Promise<void> {
     try {
       app.settings = await maintenance.removeInstallation(root);
-      app.toast({ kind: 'success', title: t('settings-install-removed'), text: t('settings-install-removed-text') });
+      app.toast({
+        kind: 'success',
+        event: 'game-folder',
+        title: t('settings-install-removed'),
+        text: t('settings-install-removed-text'),
+      });
       await refresh();
     } catch (error) {
       app.fail(error);
     }
   }
+
+  const pressAdd = once(addManually);
+  const pressRemove = once(remove);
 
   function openGame(root: string): void {
     maintenance.openFolder({ place: 'game', root }).catch((error: unknown) => app.fail(error));
@@ -160,16 +167,16 @@
         <div class="st-meta">{meta(install)}</div>
         <div class="st-meta st-meta-row">
           <span class="st-stat st-stat--ok">
-            <CircleCheck class="dl-icon" /><Text value={install.source === 'steam'
+            <CircleCheck class="dl-icon" />{install.source === 'steam'
               ? t('settings-install-steam')
               : install.source === 'manual'
                 ? t('settings-install-manual')
-                : t('settings-install-known')} />
+                : t('settings-install-known')}
           </span>
           <span class={['st-stat', gi.ok && 'st-stat--ok']}>
             {#if gi.ok}<CircleCheck class="dl-icon" />{:else if gi.warn}<TriangleAlert class="dl-icon" />{:else}<Info
                 class="dl-icon"
-              />{/if}<Text value={gi.text} />
+              />{/if}{gi.text}
           </span>
         </div>
       </div>
@@ -189,7 +196,7 @@
             size="sm"
             label={t('settings-remove')}
             aria-label={t('settings-remove-item', { item: install.game_root })}
-            onclick={() => void remove(install.game_root)}
+            onclick={() => void pressRemove(install.game_root)}
           />
         {/if}
       </div>
@@ -198,8 +205,8 @@
     <div class="st-item"><span class="st-meta">{t('settings-installs-none')}</span></div>
   {/each}
   <div class="st-item">
-    <Button icon={FolderPlus} label={t('settings-add-manual')} onclick={() => void addManually()} />
-    <span class="st-meta"><Text value={t('settings-add-manual-hint')} /></span>
+    <Button icon={FolderPlus} label={t('settings-add-manual')} onclick={() => void pressAdd()} />
+    <span class="st-meta">{t('settings-add-manual-hint')}</span>
   </div>
 </Group>
 

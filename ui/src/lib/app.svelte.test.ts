@@ -6,6 +6,7 @@ import type { LibraryView, TaskSnapshot } from './api';
 vi.mock('@tauri-apps/api/core', () => import('../mock/core'));
 
 const { AppState } = await import('./app.svelte');
+const { router } = await import('./router.svelte');
 const { devtools, invoke, resetMock } = await import('../mock/core');
 const { activity } = await import('./api');
 
@@ -59,6 +60,12 @@ describe('the app state', () => {
     expect(app.toasts).toEqual([]);
     app.handle({ event: 'updates', data: report(2) });
     expect(app.toasts.map((toast) => [toast.kind, toast.title])).toEqual([['info', '2 mod updates available']]);
+    // The Library counts them itself.
+    app.toasts = [];
+    router.go('library');
+    app.handle({ event: 'updates', data: report(2) });
+    expect(app.toasts).toEqual([]);
+    router.go('catalog');
   });
 
   it('takes the report again when the library changed, without calling it a new check', () => {
@@ -183,7 +190,7 @@ describe('the app state', () => {
       const toast = app.toasts.at(-1);
       expect(toast?.kind).toBe('error');
       expect(toast?.title).toBe('A mod file is missing or damaged in the library.');
-      toast?.action?.onclick();
+      toast?.details?.onclick();
       expect(app.error?.message.id).toBe('E14');
       expect(app.error?.message.args.detail).toContain('a1b2.vpk');
       app.error = null;
@@ -333,6 +340,73 @@ describe('the app state', () => {
     expect(app.game?.running).toBe(true);
   });
 
+  it('plays once when Play is pressed twice while a profile switch is looked at', async () => {
+    const { shell } = await import('./api');
+    // The switch takes nothing out of the game, so Play goes on without asking.
+    const preview = vi.spyOn(shell, 'applyPreview').mockResolvedValue({ turned_on: [], turned_off: [] } as never);
+    const play = vi.spyOn(shell, 'play');
+    await invoke('select_profile', { name: 'Evening' });
+    app.library = await invoke('library');
+    await Promise.all([app.requestPlay(), app.requestPlay()]);
+    expect(preview).toHaveBeenCalled();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays once when the question about the switch is answered twice (D13)', async () => {
+    const { shell } = await import('./api');
+    const play = vi.spyOn(shell, 'play');
+    await invoke('select_profile', { name: 'Evening' });
+    app.library = await invoke('library');
+    await app.requestPlay();
+    await Promise.all([app.confirmPlay(), app.confirmPlay()]);
+    expect(play).toHaveBeenCalledTimes(1);
+    app.game = { running: false, root: 'D:', installations: 1 };
+    await app.confirmPlay();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs the action of a toast once on a double click', () => {
+    const undo = vi.fn();
+    app.toast({ title: 'Deleted', action: { label: 'Undo', onclick: undo } });
+    app.toasts.at(-1)?.action?.onclick();
+    app.toasts.at(-1)?.action?.onclick();
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes a notice away when its action was pressed: its question is answered', () => {
+    const seen: string[][] = [];
+    app.toasts = [];
+    app.toast({ title: 'Other' });
+    app.toast({ title: 'Deleted', action: { label: 'Undo', onclick: () => seen.push(app.toasts.map((toast) => toast.title)) } });
+    app.toasts.at(-1)?.action?.onclick();
+    // Gone before the work starts, so a notice about its failure can't be the one that goes.
+    expect(seen).toEqual([['Other']]);
+    expect(app.toasts.map((toast) => toast.title)).toEqual(['Other']);
+  });
+
+  it('says in a notice of its own that the action failed', async () => {
+    app.toasts = [];
+    const { library } = await import('./api');
+    vi.spyOn(library, 'gameinfo').mockRejectedValueOnce({ id: 'E2', args: {} });
+    app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
+    expect(app.toasts.map((toast) => toast.kind)).toEqual(['warning']);
+    app.toasts.at(-1)?.action?.onclick();
+    await vi.waitFor(() => expect(app.toasts.map((toast) => toast.kind)).toEqual(['error']));
+    app.toasts = [];
+  });
+
+  it.each([
+    { kind: 'broken_profiles' as const, names: ['Evening', 'Ranked'] },
+    { kind: 'settings_corrected' as const, fields: ['network.proxy'] },
+  ])('keeps the notice whose button opens a screen that does not say what it names: $kind', (notice) => {
+    app.toasts = [];
+    app.handle({ event: 'notice', data: notice });
+    app.toasts.at(-1)?.action?.onclick();
+    expect(app.toasts).toHaveLength(1);
+    app.toasts = [];
+    router.go('catalog');
+  });
+
   it('names the changes applied when the game was closed (N12)', async () => {
     const library = app.library as LibraryView;
     const [first, second] = library.mods;
@@ -362,9 +436,9 @@ describe('the app state', () => {
     const message = { id: 'E13', args: { log_id: 'app-20261016-0912-0007' } };
     app.fail(message);
     const toast = app.toasts.at(-1);
-    expect(toast?.action?.label).toBe('Details');
+    expect(toast?.details?.label).toBe('Details');
     expect(app.error).toBeNull();
-    toast?.action?.onclick();
+    toast?.details?.onclick();
     expect(app.error?.message).toEqual(message);
     app.closeError();
   });
@@ -395,7 +469,7 @@ describe('the app state', () => {
       expect(toast?.kind).toBe('error');
 
       await vi.waitFor(() => {
-        toast?.action?.onclick();
+        toast?.details?.onclick();
         expect(app.error?.message.args['log_id']).toEqual(expect.any(String));
       });
       const message = app.error?.message;
@@ -497,6 +571,119 @@ describe('the app state', () => {
       toast?.action?.onclick();
       expect(location.hash).toBe('#/library');
       history.replaceState(null, '', '/');
+    });
+
+    describe('says nothing about what the screen shows (236)', () => {
+      afterEach(() => {
+        app.toasts = [];
+        app.pendingOpen = false;
+        router.go('catalog');
+        history.replaceState(null, '', '/');
+      });
+
+      const said = (id: number) => {
+        app.toasts = [];
+        added(id);
+        installed(id, []);
+        return app.toasts.map((toast) => toast.title);
+      };
+
+      it('installed: not on Downloads and not on the mod’s own page, but on another mod’s', () => {
+        router.go('downloads');
+        expect(said(51)).toEqual([]);
+        router.open('catalog', 'mod', '700011');
+        expect(said(52)).toEqual([]);
+        router.open('catalog', 'mod', '700012');
+        expect(said(53)).toEqual(['Cafe (4 Variants) installed and enabled']);
+        router.open('catalog', 'sound', '700011');
+        expect(said(54)).toHaveLength(1);
+      });
+
+      it('installed: no way to the Library in the Library itself', () => {
+        router.go('library');
+        expect(said(55)).toHaveLength(1);
+        expect(app.toasts[0]?.action).toBeUndefined();
+      });
+
+      it('one notice for installs in a row, the last one', () => {
+        router.go('catalog');
+        said(56);
+        added(57);
+        installed(57, []);
+        expect(app.toasts).toHaveLength(1);
+      });
+
+      it('updated: not on Downloads', () => {
+        const step = {
+          kind: 'applied' as const,
+          mod_id: app.library?.mods[0]?.id ?? '',
+          changed: { library: app.library as LibraryView, applied: true, waiting_for_game: false },
+        };
+        router.go('downloads');
+        app.toasts = [];
+        app.updateStep(step);
+        expect(app.toasts).toEqual([]);
+        router.go('library');
+        app.updateStep(step);
+        expect(app.toasts).toHaveLength(1);
+      });
+
+      it('a profile applied: not over the open list of changes that has just emptied', async () => {
+        const { api } = await import('./api');
+        const library = app.library as LibraryView;
+        const apply = vi.spyOn(api, 'apply').mockResolvedValue({ library, changed: true, gameinfo_foreign: false });
+        router.go('library');
+        app.pendingOpen = true;
+        app.toasts = [];
+        const applied = () => app.toasts.filter((toast) => toast.title.includes('applied')).length;
+        await app.apply();
+        expect(applied()).toBe(0);
+        app.pendingOpen = false;
+        await app.apply();
+        expect(applied()).toBe(1);
+        apply.mockRestore();
+      });
+
+      it('gameinfo.gi of another program: not in the Library, where the dialog about it opens', async () => {
+        const { api } = await import('./api');
+        const library = app.library as LibraryView;
+        const apply = vi.spyOn(api, 'apply').mockResolvedValue({ library, changed: true, gameinfo_foreign: true });
+        const warnings = () => app.toasts.filter((toast) => toast.kind === 'warning').length;
+        router.go('library');
+        app.toasts = [];
+        await app.apply();
+        expect(warnings()).toBe(0);
+        router.go('catalog');
+        await app.apply();
+        expect(warnings()).toBe(1);
+        app.gameinfoForeign = false;
+        apply.mockRestore();
+      });
+
+      it('mods off after a game update: not in the Library, which has a banner with the same button', () => {
+        router.go('library');
+        app.toasts = [];
+        app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
+        expect(app.toasts).toEqual([]);
+        expect(app.gameinfoReset).toBe(true);
+        router.go('catalog');
+        app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: false } });
+        app.handle({ event: 'notice', data: { kind: 'game_updated', fixed: true } });
+        expect(app.toasts.map((toast) => toast.title)).toEqual(['Deadlock updated. Mods are back on']);
+      });
+
+      it('updates found: not in the Library, which counts them', async () => {
+        const { updates } = await import('./api');
+        const check = vi.spyOn(updates, 'check').mockResolvedValue({ checks: [], available: 2, stopped: null });
+        router.go('library');
+        app.toasts = [];
+        await app.checkUpdates();
+        expect(app.toasts).toEqual([]);
+        router.go('catalog');
+        await app.checkUpdates();
+        expect(app.toasts).toHaveLength(1);
+        check.mockRestore();
+      });
     });
 
     it('says nothing yet while the download still waits for a variant to be picked', () => {

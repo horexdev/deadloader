@@ -1,7 +1,6 @@
 <!-- Settings → About: version and build commit (158), licence, how to verify this download (91), the window engine and
      what is switched off (ADR 0001), the data folder, and the first-run notice to read again (111). -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import Copy from '@lucide/svelte/icons/copy';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
@@ -37,7 +36,7 @@
   function copy(value: string): void {
     navigator.clipboard
       .writeText(value)
-      .then(() => app.toast({ kind: 'info', title: t('settings-copied') }))
+      .then(() => app.toast({ kind: 'info', event: 'copied', title: t('settings-copied') }))
       .catch((error: unknown) => app.fail(error));
   }
 
@@ -59,7 +58,7 @@
   <img src={icon} alt="" width="48" height="48" class="st-about-icon" />
   <div class="st-about-name">
     <div class="st-about-title">
-      <span class="dl-brand">deadloader</span> <span class="st-about-version">{t('settings-version', { version: about?.version ?? '' })}</span>
+      deadloader <span class="st-about-version">{t('settings-version', { version: about?.version ?? '' })}</span>
     </div>
     <div class="st-meta st-head-row">
       {#if about?.commit}
@@ -168,11 +167,11 @@
       <div class="st-row__label">
         Microsoft Edge WebView2 <span class="dl-mono st-about-version">{about?.webview2 ?? t('settings-webview-unknown')}</span>
       </div>
-      <p class="st-row__help"><Text value={t('settings-webview-help')} /></p>
+      <p class="st-row__help">{t('settings-webview-help')}</p>
       <ul class="st-offlist">
         {#each [1, 2, 3, 4, 5, 6] as n (n)}<li>{t(`settings-webview-off-${n}`)}</li>{/each}
       </ul>
-      <p class="st-row__help st-mono-ink"><strong class="st-strong"><Text value={t('settings-webview-no-route')} /></strong></p>
+      <p class="st-row__help st-mono-ink"><strong class="st-strong">{t('settings-webview-no-route')}</strong></p>
     </div>
   </div>
 </Group>

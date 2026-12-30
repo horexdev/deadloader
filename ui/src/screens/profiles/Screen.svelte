@@ -24,6 +24,7 @@
     type UserMessage,
   } from '../../lib/api';
   import { app as shared, type AppState } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { describe, t } from '../../i18n';
   import LoadFailed from '../../shell/LoadFailed.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
@@ -135,6 +136,7 @@
       ].filter(Boolean);
       app.toast({
         kind: 'success',
+        event: 'applied',
         title: describe({ id: 'N8', args: { name, count: enabled } }).what,
         text: parts.length > 0 ? `${parts.join(', ')}. ${t('profiles-differ')}` : t('profiles-same'),
         ...(previous
@@ -206,6 +208,7 @@
       if (saved !== null) {
         app.toast({
           kind: 'neutral',
+          event: 'profile-exported',
           title: t('profiles-exported', { name: profile.name }),
           text: t('profiles-saved-as'),
           file: saved,
@@ -249,6 +252,7 @@
       };
       app.toast({
         kind: 'neutral',
+        event: 'profile-deleted',
         title: t('profiles-deleted', { name: profile.name }),
         text: profile.applied
           ? profile.mods > 0
@@ -307,10 +311,9 @@
       return;
     }
     await refresh();
+    // Without missing mods the profile is simply there: in the list, selected, not applied yet.
     if (imported.missing.length > 0) {
       dialog = { kind: 'missing', imported, previous };
-    } else {
-      app.toast({ kind: 'success', title: t('profiles-imported', { name: imported.name }), text: t('profiles-imported-text') });
     }
   }
 
@@ -326,14 +329,16 @@
     });
   }
 
-  function importWithout(imported: ProfileImported): void {
-    dialog = null;
-    app.toast({
-      kind: 'success',
-      title: t('profiles-imported-without', { name: imported.name, count: imported.missing.length }),
-      text: t('profiles-imported-without-text'),
-    });
-  }
+  /** What the buttons start: a double click starts it once. */
+  const press = {
+    select: once(select, (name) => name),
+    apply: once(applySelected),
+    rename: once(saveRename, () => renaming?.value ?? ''),
+    duplicate: once(duplicate),
+    export: once(exportProfile),
+    import: once(importProfile),
+    create: once(createProfile),
+  };
 
   function downloadMissing(imported: ProfileImported): Promise<void> {
     dialog = null;
@@ -347,6 +352,7 @@
       if (count > 0) {
         app.toast({
           kind: 'info',
+          event: 'profile-imported',
           icon: Download,
           title: t('profiles-imported-downloading', { name: imported.name, count }),
           text: t('profiles-imported-downloading-text'),
@@ -367,7 +373,7 @@
       {/if}
     </div>
     <div class="buttons">
-      <Button icon={FileInput} label={t('profiles-import')} title={t('profiles-import-title')} onclick={() => void importProfile()} />
+      <Button icon={FileInput} label={t('profiles-import')} title={t('profiles-import-title')} onclick={() => void press.import()} />
       <Button icon={Plus} label={t('profiles-new')} aria-haspopup="dialog" onclick={() => ((refused = null), (dialog = { kind: 'new' }))} />
     </div>
   </div>
@@ -385,9 +391,9 @@
         {#snippet actions()}
           {#if holder}
             {@const keep = holder.name}
-            <Button variant="ghost" size="sm" label={t('profiles-keep', { name: keep })} onclick={() => void select(keep)} />
+            <Button variant="ghost" size="sm" label={t('profiles-keep', { name: keep })} onclick={() => void press.select(keep)} />
           {/if}
-          <Button variant="primary" size="sm" label={t('profiles-apply', { name: selected.name })} onclick={() => void applySelected()} />
+          <Button variant="primary" size="sm" label={t('profiles-apply', { name: selected.name })} onclick={() => void press.apply()} />
         {/snippet}
       </Banner>
     </div>
@@ -418,13 +424,13 @@
             {now}
             deletable={current.profiles.length > 1}
             renaming={renaming?.name === profile.name ? { value: renaming.value, error: renaming.error } : null}
-            onselect={() => void select(profile.name)}
+            onselect={() => void press.select(profile.name)}
             onrename={() => startRename(profile)}
             onrenameinput={(value) => renaming && (renaming = { ...renaming, value, error: null })}
-            onrenamesave={() => void saveRename()}
+            onrenamesave={() => void press.rename()}
             onrenamecancel={() => (renaming = null)}
-            onduplicate={() => void duplicate(profile)}
-            onexport={() => void exportProfile(profile)}
+            onduplicate={() => void press.duplicate(profile)}
+            onexport={() => void press.export(profile)}
             oninstallation={() => (dialog = { kind: 'installation', profile })}
             ondelete={() => remove(profile)}
           />
@@ -441,7 +447,7 @@
     {selected}
     root={selectedRoot}
     {refused}
-    oncreate={(name, copy) => void createProfile(name, copy)}
+    oncreate={(name, copy) => void press.create(name, copy)}
     oncancel={() => (dialog = null)}
   />
 {:else if view && dialog?.kind === 'delete'}
@@ -450,7 +456,7 @@
     {profile}
     root={rootOf(profile, view.installations)}
     next={view.selected === profile.name ? nextSelected(names, profile.name) : null}
-    onexport={() => void exportProfile(profile)}
+    onexport={() => void press.export(profile)}
     ondelete={() => void deleteNow(profile)}
     oncancel={() => (dialog = null)}
   />
@@ -470,7 +476,7 @@
     {imported}
     {catalogOn}
     ondownload={() => void downloadMissing(imported)}
-    onwithout={() => importWithout(imported)}
+    onwithout={() => (dialog = null)}
     oncancel={() => void cancelImport(imported, previous)}
   />
 {/if}

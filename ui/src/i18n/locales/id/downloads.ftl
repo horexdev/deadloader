@@ -99,7 +99,6 @@ downloads-d4-list = Varian dalam arsip ini
 downloads-d4-list-meta = { $count } · pilih satu
 downloads-d4-hint = Ke-{ $count } varian masuk ke pustaka Anda. Varian yang Anda pilih diaktifkan di “{ $profile }”, di posisi teratas daftar. Anda bisa menggantinya nanti di Pustaka.
 downloads-d4-install = Pasang
-downloads-d4-installed = Varian “{ $variant }” · teratas di profil “{ $profile }”
 downloads-cancel = Batal
 downloads-close-esc = Tutup (Esc)
 downloads-open-folder = Buka folder

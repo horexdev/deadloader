@@ -16,7 +16,7 @@ const { app } = await import('../../lib/app.svelte');
 const { router } = await import('../../lib/router.svelte');
 const { devtools, invoke, resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, fire, keydown, one, openDialog, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, fire, keydown, laterPress, one, openDialog, render } = await import('../../lib/test/render');
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 6; i += 1) {
@@ -59,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   devtools.setGameRunning(false);
 });
 
@@ -117,12 +118,20 @@ describe('the Library screen', () => {
     expect(all<HTMLInputElement>(target, '.dl-row input[type=checkbox]').every((i) => i.disabled)).toBe(true);
   });
 
-  it('switches a mod off at once, with Undo in the toast (138)', async () => {
+  it('switches a mod off at once; the row says so, no notice repeats it (138, 236)', async () => {
     const target = await start();
-    const toggle = one<HTMLInputElement>(target, '.dl-row input[type=checkbox]');
-    toggle.click();
+    one<HTMLInputElement>(target, '.dl-row input[type=checkbox]').click();
     await settle();
     expect(app.library?.mods[0]?.enabled).toBe(false);
+    expect(app.toasts).toEqual([]);
+  });
+
+  it('says so, with Undo, when the row left the list with it', async () => {
+    const target = await start();
+    click(all(target, '[role=tab]').find((tab) => tab.textContent?.includes('Enabled')) as HTMLElement);
+    await settle();
+    one<HTMLInputElement>(target, '.dl-row input[type=checkbox]').click();
+    await settle();
     const toast = app.toasts.at(-1);
     expect(toast?.title).toBe('Haze — Midnight Bloom disabled');
     toast?.action?.onclick();
@@ -130,7 +139,7 @@ describe('the Library screen', () => {
     expect(app.library?.mods[0]?.enabled).toBe(true);
   });
 
-  it('switches a part of a mod off and on under its row, with Undo in the toast', async () => {
+  it('switches a part of a mod on and off under its row, without a notice about it', async () => {
     const target = await start('library-parts');
     const row = () => {
       const found = all(target, '.item').find((i) => i.textContent?.includes('McGinnis — Brass Knight'));
@@ -151,10 +160,10 @@ describe('the Library screen', () => {
     await settle();
     expect(state()).toEqual([true, true]);
     expect(one(row(), '.dl-row').textContent).toContain('+ 1 add-on');
-    expect(app.toasts.at(-1)?.title).toBe('brass_knight_team enabled');
-    app.toasts.at(-1)?.action?.onclick();
+    toggle().click();
     await settle();
     expect(state()).toEqual([true, false]);
+    expect(app.toasts).toEqual([]);
   });
 
   it('Undo after switching on a part of an unused mod takes the whole mod out again', async () => {
@@ -211,13 +220,14 @@ describe('the Library screen', () => {
     expect(all(target, '.dl-banner--warning')).toHaveLength(0);
     expect(one(target, '.dl-banner--success').textContent).toContain('Camera repaired');
     expect(one(target, '.dl-row').textContent).not.toContain('Old camera');
-    expect(app.toasts.at(-1)?.title).toBe(`Camera of ${first.name} repaired.`);
+    // The details say it, with the way back (236).
+    expect(app.toasts).toEqual([]);
 
     click(button(target, 'Use the original'));
     await settle();
     expect(app.library?.mods[0]?.files.map((f) => f.camera)).toEqual(['old']);
     expect(one(target, '.dl-banner--warning')).toBeDefined();
-    expect(app.toasts.at(-1)?.title).toBe(`${first.name} uses the original file again.`);
+    expect(app.toasts).toEqual([]);
   });
 
   it('says why a camera could not be repaired, with the model, in the error dialog (E26)', async () => {
@@ -308,6 +318,7 @@ describe('the Library screen', () => {
     await settle();
     expect(panel.textContent).toContain('Done. Yamato — Porcelain now wins');
     expect(all(panel, 'button').some((b) => b.textContent?.includes('Move'))).toBe(false);
+    laterPress();
     click(button(panel, 'Undo'));
     await settle();
     expect(app.library?.conflicts[0]?.winner_mod).toBe('gb-710002');
@@ -362,6 +373,18 @@ describe('the Library screen', () => {
     expect(app.library?.mods[0]?.enabled).toBe(false);
     devtools.setGameRunning(false);
     await settle();
+  });
+
+  it('shows the notices itself, under the list and beside the details', async () => {
+    const target = await start();
+    app.fail({ id: 'E2', args: {} });
+    router.open('library', app.library?.mods[0]?.id ?? '');
+    await settle();
+    const split = one(target, '.dl-split');
+    expect(one(split, ':scope > .dl-split__strip .dl-toast').textContent).toContain('Deadlock');
+    expect(split.querySelector(':scope > .dl-split__panel')).not.toBeNull();
+    app.toasts = [];
+    router.go('library');
   });
 
   it('shows the file list of a profile switch on request', async () => {
@@ -539,6 +562,42 @@ describe('the Library screen', () => {
     expect(names(target).slice(0, 3)).toEqual([first[2], first[0], first[1]]);
     expect(button(details(), 'Move to the top').getAttribute('aria-disabled')).toBe('true');
     expect(button(details(), 'Move up').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  describe('a double click runs it once', () => {
+    it('Add from your PC, Check for updates and Fix now', async () => {
+      const { api, library, updates } = await import('../../lib/api');
+      const add = vi.spyOn(api, 'addFromDisk').mockResolvedValue([]);
+      const check = vi.spyOn(updates, 'check');
+      const fix = vi.spyOn(library, 'gameinfo');
+      const target = await start();
+      await doubleClick(() => button(target, 'Add from your PC'));
+      expect(add).toHaveBeenCalledTimes(1);
+      await doubleClick(() => button(target, 'Check for updates'));
+      expect(check).toHaveBeenCalledTimes(1);
+      app.gameinfoReset = true;
+      flushSync();
+      const fixNow = button(target, 'Fix now');
+      fixNow.click();
+      fixNow.click();
+      await settle();
+      expect(fix.mock.calls.filter(([now]) => now)).toHaveLength(1);
+    });
+
+    it('Apply, and undoing one waiting change leaves the next one alone', async () => {
+      const { api, library } = await import('../../lib/api');
+      const target = await start();
+      devtools.setGameRunning(true);
+      await settle();
+      for (const mod of app.library?.mods.slice(0, 3) ?? []) {
+        app.library = (await api.setEnabled(mod.id, !mod.enabled)).library;
+      }
+      app.pendingOpen = true;
+      await settle();
+      const revert = vi.spyOn(library, 'revert');
+      await doubleClick(() => target.querySelector('.panel button[aria-label="Undo this change"]'));
+      expect(revert).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('takes / to the search field, but not from under an open dialog', async () => {

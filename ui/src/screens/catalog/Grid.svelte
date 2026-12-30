@@ -1,7 +1,6 @@
 <!-- S2 Catalog (design: Main, CatalogLoading, CatalogEmpty, CatalogOffline, CatalogStates): section, search, sort,
      category and hero, the filters, and the virtualized grid with infinite scroll; every state of the boards. -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import { tooltip } from '../../lib/components/tooltip';
   import { notice } from '../../lib/notice.svelte';
   import Check from '@lucide/svelte/icons/check';
@@ -29,6 +28,7 @@
   import { gridGeometry } from '../../lib/components/virtual';
   import { catalog, imageUrl, isUserMessage, type Card, type Section, type Sort } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
   import { describe, formatNumber, t } from '../../i18n';
   import Filters from './Filters.svelte';
@@ -182,6 +182,8 @@
     }
   }
 
+  const pressRetry = once(retry);
+
   async function retry(): Promise<void> {
     await catalog.retryNow().catch(() => undefined);
     await browser.load();
@@ -198,10 +200,10 @@
       return [];
     }
     const list: CardBadge[] = [
-      { icon: Check, label: installedVersion(mod) ?? t('catalog-badge-installed'), variant: 'accent' },
+      { icon: Check, label: installedVersion(mod) ?? t('catalog-badge-installed'), variant: 'active' },
     ];
     if (updateAvailable(app.updates, mod.id)) {
-      list.push({ icon: CircleArrowUp, label: t('catalog-badge-update'), variant: 'info' });
+      list.push({ icon: CircleArrowUp, label: t('catalog-badge-update'), variant: 'strong' });
     }
     return list;
   }
@@ -391,8 +393,8 @@
       <div class="dl-empty narrow">
         <div class="dl-empty__glyph"><WifiOff class="dl-icon dl-icon--lg" /></div>
         <h2 class="dl-empty__title">{t('catalog-local-title')}</h2>
-        <p class="dl-empty__text"><Text value={t('catalog-local-why')} /></p>
-        <p class="dl-empty__text"><Text value={t('catalog-local-do')} /></p>
+        <p class="dl-empty__text">{t('catalog-local-why')}</p>
+        <p class="dl-empty__text">{t('catalog-local-do')}</p>
         <div class="dl-empty__actions">
           <Button label={t('catalog-local-enable')} variant="primary" onclick={enableCatalog} />
           <a class="dl-btn dl-btn--ghost" href="#/library">{t('catalog-local-library')}</a>
@@ -404,11 +406,11 @@
     <div class="state">
       <div class="dl-empty dl-empty--error narrow" role="alert">
         <div class="dl-empty__glyph"><CircleX class="dl-icon dl-icon--lg" /></div>
-        <h2 class="dl-empty__title"><Text value={text.what} /></h2>
-        <p class="dl-empty__text"><Text value={text.why} /></p>
-        <p class="dl-empty__text"><Text value={text.todo} /></p>
+        <h2 class="dl-empty__title">{text.what}</h2>
+        <p class="dl-empty__text">{text.why}</p>
+        <p class="dl-empty__text">{text.todo}</p>
         <div class="dl-empty__actions">
-          <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
+          <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           <Button label={t('catalog-check-update')} icon={CircleArrowUp} onclick={() => router.open('settings', 'about')} />
         </div>
         {#if apiMessage?.args['log_id']}
@@ -433,14 +435,14 @@
       {@const text = describe(network.message)}
       <Banner kind="warning" title={text.what} text={`${text.why ?? ''} ${t('catalog-rate-retry', { seconds: waitSeconds })}`}>
         {#snippet actions()}
-          <Button label={t('catalog-retry-now')} size="sm" icon={RefreshCw} onclick={() => void retry()} />
+          <Button label={t('catalog-retry-now')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
         {/snippet}
       </Banner>
     {:else if savedAt !== null && offline}
       {@const text = describe({ id: 'N7', args: { saved: savedAt } })}
       <Banner kind="neutral" icon={WifiOff} title={text.what} text={text.why ?? undefined}>
         {#snippet actions()}
-          <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void retry()} />
+          <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
         {/snippet}
       </Banner>
     {/if}
@@ -455,7 +457,7 @@
       <div class="state" role="alert">
         <EmptyState icon={offline ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
           {#snippet actions()}
-            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
+            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           {/snippet}
         </EmptyState>
       </div>

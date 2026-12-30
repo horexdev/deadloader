@@ -105,7 +105,7 @@
   /* The dark colour the design puts on red buttons: light ink on this red is 2 : 1 (decision 219). */
   .titlebar__button--close:hover {
     background: var(--danger);
-    color: var(--on-accent);
+    color: var(--on-danger);
   }
 
   .titlebar__button:focus-visible {

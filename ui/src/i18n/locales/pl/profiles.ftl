@@ -148,16 +148,6 @@ profiles-deleted-applied =
        *[other] Usunięto { $count } moda z folderu gry. Nadal są w bibliotece.
     }
 profiles-exported = Wyeksportowano profil „{ $name }”
-profiles-imported = Zaimportowano profil „{ $name }”
-profiles-imported-text = Jest wybrany, ale jeszcze niezastosowany.
-profiles-imported-without =
-    { $count ->
-        [one] Zaimportowano profil „{ $name }” bez { $count } moda
-        [few] Zaimportowano profil „{ $name }” bez { $count } modów
-        [many] Zaimportowano profil „{ $name }” bez { $count } modów
-       *[other] Zaimportowano profil „{ $name }” bez { $count } moda
-    }
-profiles-imported-without-text = Jest wybrany, ale jeszcze niezastosowany. Brakujące mody możesz dodać później.
 profiles-imported-downloading =
     { $count ->
         [one] Zaimportowano profil „{ $name }”. Pobierany jest { $count } mod

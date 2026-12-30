@@ -26,6 +26,7 @@
       onclose();
       app.toast({
         kind: 'success',
+        event: 'settings-reset',
         title: t('settings-reset-done'),
         text: done.backup ? t('settings-reset-done-text', { backup: done.backup }) : undefined,
         action: before
@@ -49,7 +50,7 @@
   }
 </script>
 
-<Dialog title={t('settings-reset-title')} icon={RotateCcw} role="alertdialog" closeOnEscape={!busy} oncancel={onclose}>
+<Dialog title={t('settings-reset-title')} kind="warning" icon={RotateCcw} role="alertdialog" closeOnEscape={!busy} oncancel={onclose}>
   <p>{t('settings-reset-body')}</p>
   <p>{t('settings-reset-keeps')}</p>
   <p class="st-meta">{t('settings-reset-backup')}</p>

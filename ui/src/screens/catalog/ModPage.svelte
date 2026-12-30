@@ -2,7 +2,6 @@
      meta and counts, the files with their install state (136, 144), the description, credits, ratings, licence and
      alternate sources; favourite and "Open on GameBanana" (D1). -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import { tooltip } from '../../lib/components/tooltip';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Check from '@lucide/svelte/icons/check';
@@ -41,6 +40,7 @@
   } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
   import { openLink } from '../../lib/links';
+  import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
   import { describe, formatDate, formatList, formatNumber, formatSize, t } from '../../i18n';
   import Description from './Description.svelte';
@@ -188,6 +188,11 @@
     }
   }
 
+  /** What the buttons start: a double click starts it once. */
+  const pressRetry = once(retry);
+  const pressInstall = once(install, (file) => String(file.id));
+  const pressSwitch = once(switchTo, (file) => file);
+
   function openInLibrary(): void {
     if (mod) {
       router.open('library', mod.id);
@@ -310,7 +315,7 @@
   {#if saved !== null && page}
     <Banner kind="neutral" icon={WifiOff} title={t('catalog-page-offline', { date: formatDate(saved) })} text={t('catalog-page-offline-why')}>
       {#snippet actions()}
-        <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void retry()} />
+        <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
       {/snippet}
     </Banner>
   {/if}
@@ -343,7 +348,7 @@
       <div class="dl-empty dl-empty--error narrow">
         <div class="dl-empty__glyph"><CircleX class="dl-icon dl-icon--lg" /></div>
         <h2 class="dl-empty__title">{t('catalog-removed-title')}</h2>
-        <p class="dl-empty__text"><Text value={t('catalog-removed-why')} /></p>
+        <p class="dl-empty__text">{t('catalog-removed-why')}</p>
         {#if mod}
           <p class="dl-empty__text">
             {t('catalog-removed-keep', { copy: [installedVersion(mod), mod.name].filter(Boolean).join(' · ') })}
@@ -362,7 +367,7 @@
       <EmptyState icon={errorKind === 'offline' ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
         {#snippet actions()}
           {#if errorKind !== 'local_mode'}
-            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
+            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           {/if}
           <Button label={t('catalog-back')} onclick={back} />
         {/snippet}
@@ -377,7 +382,7 @@
       <div class="title">
         <div class="name">
           <h1>{current.name}</h1>
-          {#if installedLabel}<Badge icon={Check} label={installedLabel} variant="accent" />{/if}
+          {#if installedLabel}<Badge icon={Check} label={installedLabel} variant="active" />{/if}
         </div>
         {#if current.short_description}<p class="summary">{current.short_description}</p>{/if}
         <div class="meta">
@@ -599,7 +604,7 @@
         size="sm"
         aria-label={t('catalog-file-switch-label', { file: file.file_name })}
         title={t('catalog-file-switch-title')}
-        onclick={() => void switchTo(action.file)}
+        onclick={() => void pressSwitch(action.file)}
       />
     {:else if action.kind === 'update'}
       <Button label={t('catalog-file-update')} size="sm" icon={CircleArrowUp} title={t('catalog-file-update-title')} onclick={openInLibrary} />
@@ -618,7 +623,7 @@
         unavailable={!canInstall}
         aria-label={t('catalog-file-install-label', { file: file.file_name })}
         title={canInstall ? t('catalog-file-install-title') : t('catalog-file-install-offline')}
-        onclick={() => void install(file)}
+        onclick={() => void pressInstall(file)}
       />
     {/if}
   </div>
@@ -706,7 +711,7 @@
   }
 
   .fav-on :global(.dl-icon) {
-    color: var(--accent-to);
+    color: var(--ink);
     fill: currentColor;
   }
 
@@ -910,7 +915,7 @@
   }
 
   .file--active {
-    background: var(--accent-soft);
+    background: var(--surface-raised);
   }
 
   .file-text {
@@ -937,7 +942,7 @@
 
   .installed {
     text-decoration: none;
-    color: var(--accent-text);
+    color: var(--active-text);
   }
 
   .older summary,

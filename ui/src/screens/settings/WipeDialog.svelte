@@ -1,7 +1,6 @@
 <!-- D8 Delete all deadloader data (F11): what goes, with sizes; roll back first (recommended); typing the word unlocks
      the button. The app closes and its data folder is deleted when it has exited. -->
 <script lang="ts">
-  import Text from '../../lib/components/Text.svelte';
   import Check from '@lucide/svelte/icons/check';
   import Minus from '@lucide/svelte/icons/minus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -9,6 +8,7 @@
   import Button from '../../lib/components/Button.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
   import PathTooltip from '../../lib/components/PathTooltip.svelte';
+  import StillWorking from './StillWorking.svelte';
   import { maintenance, type WipeSummary } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { formatDate, formatList, formatSize, t } from '../../i18n';
@@ -82,7 +82,7 @@
 
 <Dialog title={t('settings-d8-title')} kind="danger" size="lg" icon={Trash2} closeOnEscape={!deleting} {oncancel}>
   <div class="st-meta st-pathline st-pathline--wrap">
-    <Text value={t('settings-d8-from')} />
+    {t('settings-d8-from')}
     {#if folder}<PathTooltip path={folder} />{/if}
     <span>{t('settings-d8-from-2')}</span>
   </div>
@@ -94,7 +94,7 @@
     </div>
     {#each rows as row (row.what)}
       <div class="st-tr" role="row">
-        <span role="cell" class="st-mono-ink"><Text value={row.what} /></span>
+        <span role="cell" class="st-mono-ink">{row.what}</span>
         <span role="cell">{row.has}</span>
         <span role="cell" class="st-num-cell">{formatSize(row.bytes)}</span>
       </div>
@@ -110,8 +110,8 @@
     <input class="dl-check__input" type="checkbox" bind:checked={rollback} disabled={deleting} />
     <span class="dl-check__box"><Check class="dl-icon dl-check__tick" /><Minus class="dl-icon dl-check__dash" /></span>
     <span class="st-step">
-      <span class="st-mono-ink"><Text value={t('settings-d8-rollback')} /></span>
-      <span class="st-meta"><Text value={rollback ? t('settings-d8-rollback-why') : t('settings-d8-rollback-off')} /></span>
+      <span class="st-mono-ink">{t('settings-d8-rollback')}</span>
+      <span class="st-meta">{rollback ? t('settings-d8-rollback-why') : t('settings-d8-rollback-off')}</span>
     </span>
   </label>
   <div class="dl-field">
@@ -123,13 +123,16 @@
     </span>
     <span class="dl-field__hint" id="d8-hint">{matches ? t('settings-d8-hint-ok') : t('settings-d8-hint')}</span>
   </div>
+  {#snippet footerStart()}
+    <StillWorking busy={deleting} />
+  {/snippet}
   {#snippet footer()}
     <Button label={t('settings-cancel')} disabled={deleting} data-autofocus onclick={oncancel} />
     <Button
       variant="danger"
       icon={Trash2}
       busy={deleting}
-      disabled={!matches || deleting}
+      disabled={!matches}
       title={matches ? undefined : t('settings-d8-type-first', { word })}
       label={deleting
         ? t('settings-d8-deleting')
