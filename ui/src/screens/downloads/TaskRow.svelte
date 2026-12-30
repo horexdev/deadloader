@@ -22,6 +22,7 @@
   import Spinner from '../../lib/components/Spinner.svelte';
   import type { IconComponent } from '../../lib/components/types';
   import { imageUrl } from '../../lib/api';
+  import { once } from '../../lib/once';
   import { describe, t } from '../../i18n';
   import { actionsOf, modHref, type Row, type Stage } from './tasks';
   import { metaOf, stageWord } from './text';
@@ -88,6 +89,8 @@
   let opened = $state(false);
   let openedTimer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(openedTimer));
+
+  const pressOpenFolder = once(openFolder);
 
   async function openFolder(): Promise<void> {
     if (onopenfolder && (await onopenfolder())) {
@@ -172,7 +175,7 @@
               variant="ghost"
               icon={FolderOpen}
               label={t('downloads-open-folder')}
-              onclick={() => void openFolder()}
+              onclick={() => void pressOpenFolder()}
             />
             {#if opened}<span class="opened" role="status">{t('downloads-opened')}</span>{/if}
           {/if}

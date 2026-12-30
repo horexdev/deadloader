@@ -227,6 +227,15 @@ describe('the Downloads screen (S6)', () => {
       expect(calls.filter((c) => c.args.action === 'cancel')).toHaveLength(1);
     });
 
+    it('Open folder opens one window', async () => {
+      const app = await start('downloads');
+      const { target } = render(Screen, { app });
+      const row = () => rowNamed(target, 'Dynamo — Neon Rider');
+      await doubleClick(() => all(row(), '.error button').find((b) => b.textContent?.includes('Open folder')));
+      await vi.waitFor(() => expect(one(row(), '.error [role="status"]')).toBeTruthy());
+      expect(calls.filter((c) => c.command === 'download_show_archive')).toHaveLength(1);
+    });
+
     it('Pause doesn’t pause and resume', async () => {
       const app = await start('downloads');
       const { target } = render(Screen, { app });

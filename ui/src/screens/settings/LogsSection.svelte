@@ -8,6 +8,7 @@
   import Toggle from '../../lib/components/Toggle.svelte';
   import { maintenance, type WipeSummary } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { formatDate, formatNumber, formatSize, t } from '../../i18n';
   import Group from './Group.svelte';
   import Row from './Row.svelte';
@@ -29,6 +30,8 @@
       .then((s) => (logs = s.logs))
       .catch(() => undefined);
   });
+
+  const pressOpen = once(() => maintenance.openFolder({ place: 'logs' }).catch((error: unknown) => app.fail(error)));
 
   const EXAMPLE = String.raw`C:\Users\Alex\Downloads\haze_v2.zip`;
   const daysLabel = (d: number) => (d === 365 ? t('settings-year') : t('settings-days', { count: d }));
@@ -121,7 +124,7 @@
       <Button
         icon={FolderOpen}
         label={t('settings-open-logs')}
-        onclick={() => maintenance.openFolder({ place: 'logs' }).catch((error: unknown) => app.fail(error))}
+        onclick={() => void pressOpen()}
       />
     {/snippet}
     {#snippet full()}

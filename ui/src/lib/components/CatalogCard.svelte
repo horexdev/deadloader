@@ -1,6 +1,7 @@
 <!-- CatalogCard (board Catalog): one GameBanana mod in the virtualized catalog grid. The title link is
      stretched over the whole card, so the card is one click target with one focus ring; the favourite and quick
-     install buttons sit above it. Its size comes from the grid cell (16:9 thumbnail + fixed info block). -->
+     install buttons sit above it, and so do the likes and the date for their tooltips. Its size comes from the grid
+     cell (16:9 thumbnail + fixed info block). -->
 <script lang="ts">
   import { tooltip } from './tooltip';
   import Download from '@lucide/svelte/icons/download';
@@ -125,6 +126,12 @@
     }
     onopen?.(event);
   }
+
+  /** The likes and the date lie over the link, or they would never be under the pointer: a click on them is the link's. */
+  function clickLink(event: MouseEvent) {
+    link?.focus({ preventScroll: true });
+    link?.dispatchEvent(new MouseEvent('click', event));
+  }
 </script>
 
 <!-- aria-disabled on the card is the design stylesheet's hook for the dimmed image; the link carries it for AT. -->
@@ -181,7 +188,9 @@
     </h3>
     <div class="dl-card__author">{byline}</div>
     <div class="dl-card__meta">
-      <span class="dl-card__likes" {@attach tooltip({ text: likesLabel ?? '' })}
+      <!-- The keyboard has the link for the same. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span class="dl-card__likes over-link" onclick={clickLink} {@attach tooltip({ text: likesLabel ?? '' })}
         ><ThumbsUp class="dl-icon" /><span aria-hidden="true">{likes}</span><span class="dl-visually-hidden"
           >{likesLabel}</span
         ></span
@@ -191,7 +200,8 @@
       {:else if status}
         <span class={['dl-card__status', `is-${status.kind}`]}>{status.label}</span>
       {:else}
-        <span class="dl-card__status" {@attach tooltip({ text: dateTitle ?? '' })}>{date}</span>
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <span class="dl-card__status over-link" onclick={clickLink} {@attach tooltip({ text: dateTitle ?? '' })}>{date}</span>
       {/if}
       {#if quickInstall}
         <Button
@@ -231,5 +241,11 @@
 
   .dl-card__thumb img {
     position: relative;
+  }
+
+  .over-link {
+    position: relative;
+    z-index: 2;
+    user-select: none;
   }
 </style>

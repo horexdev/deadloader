@@ -4,10 +4,11 @@
   import Check from '@lucide/svelte/icons/check';
   import Layers from '@lucide/svelte/icons/layers';
   import { onDestroy, onMount, tick } from 'svelte';
-  import { api, shell } from '../lib/api';
+  import { api, shell, type ProfilesView } from '../lib/api';
   import type { AppState } from '../lib/app.svelte';
   import { once } from '../lib/once';
   import { t } from '../i18n';
+  import { stateOf, stateText } from '../screens/profiles/profiles';
   import { profileBlock } from './profile-block';
 
   interface Props {
@@ -24,21 +25,23 @@
   const GAP = 4;
   const MIN_W = 220;
   const uid = $props.id();
-  let names: string[] = $state([]);
+  let view = $state.raw<ProfilesView | null>(null);
   let list: HTMLElement | undefined = $state();
   let left = $state(0);
   let bottom = $state(0);
   let width = $state(MIN_W);
 
   const selected = $derived(app.library?.selected_profile ?? '');
-  /** The selected profile's line is the one under its name in the sidebar. */
+  /** What the sidebar says about the selected profile. */
   const block = $derived(profileBlock({ library: app.library, game: app.game, applying: false }).profile);
-  const states = $derived(
-    names.map((name) =>
-      name === selected
-        ? { text: block.state, pending: block.pending }
-        : { text: name === app.library?.applied_profile ? t('profile-applied') : undefined, pending: false },
-    ),
+  /** Which profiles are in the game, as the Profiles screen says it; of the selected one also that it isn't yet. */
+  const options = $derived(
+    (view?.profiles ?? []).map((profile) => {
+      const mine = profile.name === selected;
+      const game = stateOf(profile, mine ? block.pending : null, view?.installations ?? []);
+      const said = mine ? block.state !== undefined && game.kind !== 'was' : game.kind === 'now';
+      return { name: profile.name, state: said ? stateText(game) : undefined, pending: game.kind === 'waiting' };
+    }),
   );
 
   function place() {
@@ -61,11 +64,11 @@
     place();
     document.addEventListener('mousedown', outside, true);
     void api
-      .profileNames()
+      .profilesOverview()
       .then(async (found) => {
-        names = found;
+        view = found;
         await tick();
-        const current = list?.querySelector<HTMLElement>('[aria-selected="true"]') ?? options()[0];
+        const current = list?.querySelector<HTMLElement>('[aria-selected="true"]') ?? items()[0];
         current?.focus();
       })
       .catch((error: unknown) => {
@@ -81,7 +84,7 @@
     }
   });
 
-  function options(): HTMLElement[] {
+  function items(): HTMLElement[] {
     return list ? [...list.querySelectorAll<HTMLElement>('[role="option"], .manage')] : [];
   }
 
@@ -100,18 +103,18 @@
   }
 
   function keydown(event: KeyboardEvent) {
-    const items = options();
-    const index = items.indexOf(document.activeElement as HTMLElement);
+    const all = items();
+    const index = all.indexOf(document.activeElement as HTMLElement);
     if (event.key === 'Escape') {
       event.preventDefault();
       onclose();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      items[(index + step + items.length) % items.length]?.focus();
+      all[(index + step + all.length) % all.length]?.focus();
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      (event.key === 'Home' ? items[0] : items.at(-1))?.focus();
+      (event.key === 'Home' ? all[0] : all.at(-1))?.focus();
     } else if (event.key === 'Tab') {
       onclose();
     }
@@ -128,7 +131,7 @@
   onkeydown={keydown}
 >
   <div role="listbox" id={`${uid}-list`} aria-label={t('nav-profiles')}>
-    {#each names as name, i (name)}
+    {#each options as { name, state, pending } (name)}
       <div
         class="dl-option option"
         role="option"
@@ -145,7 +148,7 @@
         <span class="check">{#if name === selected}<Check class="dl-icon" />{/if}</span>
         <span class="what">
           <span class="name">{name}</span>
-          {#if states[i]?.text}<span class={['state', states[i].pending && 'is-pending']}>{states[i].text}</span>{/if}
+          {#if state}<span class={['state', pending && 'is-pending']}>{state}</span>{/if}
         </span>
       </div>
     {/each}
