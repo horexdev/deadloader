@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { onMount, type Component } from 'svelte';
+  import { onMount, tick, type Component } from 'svelte';
   import { startup, type Startup } from './lib/api';
   import { app } from './lib/app.svelte';
   import { notice, windowView, type Acknowledged } from './lib/notice.svelte';
-  import { router, type Route } from './lib/router.svelte';
+  import { placeOf, router, type Route } from './lib/router.svelte';
   import { screenLoader } from './lib/screens';
   import { watchZoom } from './lib/zoom';
   import Prompts from './lib/dialogs/Prompts.svelte';
@@ -68,6 +68,27 @@
     }),
   );
 
+  let shell = $state<ReturnType<typeof Shell> | null>(null);
+  const place = $derived(placeOf(router.current, router.path));
+  /** Where the focus went last; the place the app starts in takes it from nobody. */
+  let arrived = placeOf(router.current, router.path);
+  $effect(() => {
+    const now = place;
+    if (now !== arrived) {
+      arrived = now;
+      void screenShown(now);
+    }
+  });
+
+  /** Moves the focus into the screen once it is there: a screen's code loads the first time it is opened. */
+  async function screenShown(now: string): Promise<void> {
+    await Promise.resolve(Screen).catch(() => undefined);
+    await tick();
+    if (now === place) {
+      shell?.focusScreen();
+    }
+  }
+
   function wizardDone(route: Route | null): void {
     notice.close();
     if (route) {
@@ -85,7 +106,7 @@
     <!-- The toast says what failed. -->
   {/await}
 {:else if view.kind === 'shell'}
-  <Shell {app} {router}>
+  <Shell bind:this={shell} {app} {router}>
     {#await Screen then Loaded}
       {#if Loaded}
         <Loaded />

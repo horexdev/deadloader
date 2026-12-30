@@ -47,3 +47,9 @@ export function trapTab(event: KeyboardEvent, root: HTMLElement): void {
 export function initialFocus(root: HTMLElement): HTMLElement {
   return root.querySelector<HTMLElement>('[data-autofocus]') ?? focusableWithin(root)[0] ?? root;
 }
+
+/** Something over the page has the keyboard: a dialog, an open menu, the sidebar over the page. The page's own
+ *  shortcuts (`/`, Ctrl+F) wait until it closes. */
+export function layerOpen(): boolean {
+  return document.querySelector('[aria-modal="true"], .dl-menu, .dl-sidebar--overlay') !== null;
+}

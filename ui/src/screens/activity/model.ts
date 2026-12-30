@@ -179,6 +179,10 @@ export function entryProblem(entry: LogEntry): UserMessage | null {
     }
     return { id: 'E16', args: { reason: BLOCK_REASONS[last.blocked] ?? 'not_listed', host } };
   }
+  if (last.error !== undefined && last.status !== undefined) {
+    // It answered, but with nothing usable (an empty 200).
+    return { id: 'E5', args: { status: String(last.status), host, detail: last.error } };
+  }
   if (last.error !== undefined) {
     const image = first.purpose === 'thumbnail' || first.purpose === 'description-image';
     return image
