@@ -73,6 +73,12 @@ describe('ErrorDialog (D12)', () => {
     expect(one(details, '.dl-mono').textContent).toBe('os error 112');
   });
 
+  it('leaves no gap for a reason that is not told', () => {
+    const { target } = render(ErrorDialog, { ...text, why: '', labels, onclose: vi.fn() });
+    expect(all(target, 'p').every((p) => p.textContent !== '')).toBe(true);
+    expect(one(target, 'p.todo').textContent).toBe(text.todo);
+  });
+
   it('runs an action and closes; the primary one is last and focused', () => {
     const onclose = vi.fn();
     const retry = vi.fn();

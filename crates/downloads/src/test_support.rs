@@ -156,6 +156,9 @@ pub struct Served {
     pub ranges: bool,
     /// Answers 200 when `If-Range` names another version.
     pub if_range: bool,
+    pub content_type: Option<String>,
+    /// Sends `Content-Length`; a page made on the fly comes without one.
+    pub length: bool,
 }
 
 impl Served {
@@ -165,6 +168,22 @@ impl Served {
             etag: Some(format!("\"{etag}\"")),
             ranges: true,
             if_range: true,
+            content_type: None,
+            length: true,
+        }
+    }
+
+    /// A page of the site: HTML of `len` bytes, the same whatever part is asked for.
+    pub fn page(len: usize) -> Self {
+        let mut html = b"<!DOCTYPE html><html>".to_vec();
+        html.resize(len, b' ');
+        Self {
+            content: Arc::new(html),
+            etag: None,
+            ranges: false,
+            if_range: false,
+            content_type: Some("text/html; charset=utf-8".to_owned()),
+            length: false,
         }
     }
 }
@@ -286,7 +305,12 @@ impl FakeServer {
             }
             _ => (200, 0),
         };
-        out.push(("Content-Length".to_owned(), (len - start).to_string()));
+        if let Some(kind) = &served.content_type {
+            out.push(("Content-Type".to_owned(), kind.clone()));
+        }
+        if served.length {
+            out.push(("Content-Length".to_owned(), (len - start).to_string()));
+        }
         let open = self.open_bodies.fetch_add(1, Ordering::SeqCst) + 1;
         self.most_open.fetch_max(open, Ordering::SeqCst);
         Ok(HopResponse {

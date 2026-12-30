@@ -153,6 +153,9 @@ pub struct Timing {
     /// First automatic retry after a temporary failure; doubled each time up to `retry_max`.
     pub retry_base: Duration,
     pub retry_max: Duration,
+    /// After this many failures in a row without a byte more than before, the task stops and waits for the user's
+    /// Retry. Being offline and a server that is down or busy don't count.
+    pub give_up_after: u32,
 }
 
 impl Default for Timing {
@@ -164,6 +167,9 @@ impl Default for Timing {
             speed_smoothing: Duration::from_secs(2),
             retry_base: Duration::from_secs(5),
             retry_max: Duration::from_secs(300),
+            // With the waits above that is about 20 minutes: longer than a router restart or a hiccup of the server,
+            // and few enough requests for a file that will not come.
+            give_up_after: 10,
         }
     }
 }

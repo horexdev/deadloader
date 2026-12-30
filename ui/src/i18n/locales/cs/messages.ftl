@@ -111,7 +111,11 @@ e5 = GameBanana je přetížený.
                 }
            *[later] deadloader to za chvíli zkusí znovu.
         }
-e6 = Stahování se nezdařilo.
+e6 =
+    { $reason ->
+        [gave_up] Mod se nestáhl.
+       *[other] Stahování se nezdařilo.
+    }
     .why =
         { $reason ->
             [local_mode] Místní režim je zapnutý a deadloader se nepřipojuje k internetu.
@@ -121,11 +125,13 @@ e6 = Stahování se nezdařilo.
             [timeout] Server příliš dlouho neodpovídal.
             [connection_lost] Připojení bylo přerušeno.
             [http_status] Server odpověděl chybou (HTTP { $status }).
+            [gave_up] { "" }
            *[other] Stahování bylo přerušeno.
         }
     .todo =
         { $reason ->
             [local_mode] Zapněte katalog v Nastavení, abyste mohli stahovat mody.
+            [gave_up] Zkontrolujte připojení k internetu a zkuste to znovu.
            *[other] Bude pokračovat tam, kde se zastavilo.
         }
 e7 = Stažený soubor je poškozený.
@@ -284,6 +290,9 @@ e26 = Kameru tohoto skinu se nepodařilo opravit.
            *[not_repaired] Opravená kopie měla stále starou kameru, proto ji deadloader zahodil.
         }
     .todo = Aktualizujte mod, pokud má autor novější verzi, nebo ho nechte vypnutý. Původní soubor nebyl změněn.
+e27 = Mod se nestáhl.
+    .why = Tento soubor teď na GameBanana není dostupný.
+    .todo = Zkuste to později nebo vyberte jiný soubor na stránce modu.
 internal = V programu deadloader se něco pokazilo.
     .why = Je to chyba v programu deadloader. Nic jste neudělali špatně.
     .todo = Zkuste to znovu. Pokud se to bude opakovat, nahlaste to a přiložte záznam protokolu z Podrobností.
