@@ -9,7 +9,7 @@
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import X from '@lucide/svelte/icons/x';
   import type { LinkFailure, ModView } from '../../lib/api';
-  import { Banner, Button, ModThumb, panel, RowVariant, TextInput, Toggle, tooltip } from '../../lib/components';
+  import { Banner, Button, ModThumb, panel, TextInput, Toggle, tooltip, VersionList } from '../../lib/components';
   import { formatSize, t } from '../../i18n';
   import {
     cameraRepair,
@@ -37,8 +37,10 @@
     toggleDisabled?: boolean;
     ontoggle: (enabled: boolean) => void;
     onvariant: (file: string) => void;
-    /** Switches one part of the mod on or off. */
-    onpart: (file: string, on: boolean) => void;
+    /** Of a group of variants exactly these are on, the first one on top. */
+    onvariants: (files: string[]) => Promise<void>;
+    /** Switches one file of the mod on or off. */
+    onpart: (file: string, on: boolean) => Promise<void>;
     onclose: () => void;
     /** Where the focus goes when the panel closes. */
     back: () => HTMLElement | null | undefined;
@@ -66,6 +68,7 @@
     toggleDisabled = false,
     ontoggle,
     onvariant,
+    onvariants,
     onpart,
     onclose,
     back,
@@ -105,7 +108,15 @@
 
   /** The parts that work together, each with its switch; a mod of one file has the mod's own. */
   const several = $derived(mod.add_ons.length + mod.variant_groups.length > 1);
-  const together = $derived(mod.add_ons.filter(([, on]) => on).length + mod.variant_groups.length > 1);
+  const groupsOn = $derived(mod.variant_groups.filter((g) => g.active.length > 0));
+  /** Several variants of one group are on: they overlap, and the higher one shows. */
+  const layered = $derived(groupsOn.some((g) => g.active.length > 1));
+  const together = $derived(!layered && mod.add_ons.filter(([, on]) => on).length + groupsOn.length > 1);
+
+  /** Whether there is a choice beside the older versions of one file, which make no sense together. */
+  function choosable(files: string[]): boolean {
+    return files.filter((id) => fileOf(mod, id)?.newer_in_library === null).length > 1;
+  }
 
   const status = $derived(updateOf(mod.id, ctx.updates));
   const version = $derived.by(() => {
@@ -207,18 +218,18 @@
     <section class="section">
       <h3>{t('library-files')}</h3>
       {#each variantGroups(mod) as group, g (g)}
-        <div class="box" role="radiogroup" aria-label={t('library-variants')}>
-          {#each group.files as id (id)}
-            <RowVariant
-              name={fileLabel(mod, id)}
-              size={formatSize(fileOf(mod, id)?.len ?? 0)}
-              group={`${mod.id}-panel-${g}`}
-              checked={group.active === id}
-              activeLabel={t('library-active')}
-              onselect={() => onvariant(id)}
-            />
-          {/each}
-        </div>
+        <VersionList
+          files={group.files.map((id) => ({
+            id,
+            name: fileLabel(mod, id),
+            size: formatSize(fileOf(mod, id)?.len ?? 0),
+            note: t('library-from', { archive: fileOf(mod, id)?.archive_name ?? '' }),
+          }))}
+          on={group.active}
+          explain
+          link={choosable(group.files) || group.active.length > 1}
+          onchange={(files) => (files.length > 0 ? onvariants(files) : onpart(group.active[0] ?? '', false))}
+        />
       {/each}
       {#if mod.add_ons.length > 0}
         <div class="box">
@@ -231,7 +242,7 @@
                   ariaLabel={t('library-toggle', { name })}
                   disabled={toggleDisabled}
                   title={toggleDisabled ? t('library-toggle-missing') : undefined}
-                  onchange={(next) => onpart(id, next)}
+                  onchange={(next) => void onpart(id, next)}
                 />
               {/if}
               <div class="stack">
@@ -465,8 +476,12 @@
     gap: 4px;
   }
 
-  .section > h3:has(+ .box) {
+  .section > h3:has(+ .box, + :global(.versions)) {
     margin-bottom: 4px;
+  }
+
+  .section > :global(.versions) {
+    margin-bottom: 8px;
   }
 
   .caption {
@@ -478,7 +493,6 @@
   .box {
     display: grid;
     margin-bottom: 4px;
-    /* The fill of the chosen variant follows the round corners. */
     overflow: clip;
     background: var(--surface);
     border: 1px solid var(--line);

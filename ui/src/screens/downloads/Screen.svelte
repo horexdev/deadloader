@@ -313,7 +313,6 @@
   <VariantDialog
     {choice}
     mod={app.library?.mods.find((m) => m.id === choice.modId)}
-    profile={app.library?.selected_profile ?? ''}
     onpick={(files, variant) => void pick(choice, files, variant)}
     oncancel={() => (choosing = null)}
   />

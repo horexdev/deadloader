@@ -157,13 +157,46 @@ pub struct Profile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProfileEntry {
     pub mod_id: String,
-    /// The chosen file of each variant group of the mod (files that replace each other; one per group).
+    /// The chosen file of each variant group of the mod (files that replace each other): one per group, the top one
+    /// when several are on.
     pub variants: Vec<String>,
+    /// The other files of those groups that the user switched on beside it, from the top down. deadloader 0.2.2 and
+    /// older don't know the field and use the file in `variants` alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_variants: Vec<String>,
     /// Add-on files enabled together with the mod.
     pub add_ons: Vec<String>,
     /// A disabled mod keeps its place in the order and its choices, but is not put into the game.
     #[serde(default = "enabled_by_default")]
     pub enabled: bool,
+}
+
+impl ProfileEntry {
+    pub fn new(mod_id: &str, enabled: bool) -> Self {
+        Self {
+            mod_id: mod_id.to_owned(),
+            variants: Vec::new(),
+            more_variants: Vec::new(),
+            add_ons: Vec::new(),
+            enabled,
+        }
+    }
+
+    /// Every file of the entry, whichever list keeps it.
+    pub fn files(&self) -> impl Iterator<Item = &String> {
+        self.variants
+            .iter()
+            .chain(&self.more_variants)
+            .chain(&self.add_ons)
+    }
+
+    pub fn lists_mut(&mut self) -> [&mut Vec<String>; 3] {
+        [
+            &mut self.variants,
+            &mut self.more_variants,
+            &mut self.add_ons,
+        ]
+    }
 }
 
 fn enabled_by_default() -> bool {
@@ -642,12 +675,14 @@ mod tests {
                 ProfileEntry {
                     mod_id: "b".to_owned(),
                     variants: vec!["b-2".to_owned()],
+                    more_variants: vec!["b-1".to_owned()],
                     add_ons: vec![],
                     enabled: false,
                 },
                 ProfileEntry {
                     mod_id: "a".to_owned(),
                     variants: vec![],
+                    more_variants: vec![],
                     add_ons: vec!["a-9".to_owned()],
                     enabled: true,
                 },
@@ -662,6 +697,48 @@ mod tests {
         let text = r#"{"schema": 1, "name": "Old", "game_root": null,
             "entries": [{"mod_id": "a", "variants": [], "add_ons": ["a-1"]}]}"#;
         assert!(profile_from_json(text).expect("parse").entries[0].enabled);
+    }
+
+    #[test]
+    fn a_profile_of_0_2_2_reads_as_one_variant_on_and_is_written_the_same() {
+        let text = r#"{"schema": 1, "name": "Old", "game_root": null,
+            "entries": [{"mod_id": "a", "variants": ["a-1"], "add_ons": ["a-2"], "enabled": true}]}"#;
+        let profile = profile_from_json(text).expect("parse");
+        assert_eq!(profile.entries[0].variants, ["a-1"]);
+        assert!(profile.entries[0].more_variants.is_empty());
+        let written: serde_json::Value =
+            serde_json::from_str(&profile_to_json(&profile).expect("serialise")).expect("json");
+        let before: serde_json::Value = serde_json::from_str(text).expect("json");
+        assert_eq!(written, before);
+    }
+
+    #[test]
+    fn a_profile_with_several_variants_on_is_read_by_0_2_2_as_the_top_one() {
+        /// The entry as 0.2.2 knows it.
+        #[derive(Deserialize)]
+        struct Entry {
+            variants: Vec<String>,
+            add_ons: Vec<String>,
+        }
+        #[derive(Deserialize)]
+        struct File {
+            schema: u32,
+            entries: Vec<Entry>,
+        }
+        let mut entry = ProfileEntry::new("a", true);
+        entry.variants = vec!["a-2".to_owned()];
+        entry.more_variants = vec!["a-1".to_owned(), "a-3".to_owned()];
+        entry.add_ons = vec!["a-9".to_owned()];
+        let text = profile_to_json(&Profile {
+            name: "Evening".to_owned(),
+            game_root: None,
+            entries: vec![entry],
+        })
+        .expect("serialise");
+        let old: File = serde_json::from_str(&text).expect("0.2.2 reads it");
+        assert_eq!(old.schema, 1);
+        assert_eq!(old.entries[0].variants, ["a-2"]);
+        assert_eq!(old.entries[0].add_ons, ["a-9"]);
     }
 
     #[test]

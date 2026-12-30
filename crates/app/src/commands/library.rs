@@ -23,6 +23,15 @@ pub async fn switch_variant(backend: Shared<'_>, mod_id: String, file: String) -
 }
 
 #[tauri::command]
+pub async fn switch_variants(
+    backend: Shared<'_>,
+    mod_id: String,
+    files: Vec<String>,
+) -> Reply<Changed> {
+    blocking(backend, move |b| b.switch_variants(&mod_id, &files)).await
+}
+
+#[tauri::command]
 pub async fn switch_part(
     backend: Shared<'_>,
     mod_id: String,

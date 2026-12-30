@@ -121,6 +121,46 @@ describe.skipIf(path === undefined && !process.env.CI)('the Library', { timeout:
     await page.until(`document.querySelectorAll('section.part:first-child .dl-row.is-off').length === 0`);
   });
 
+  /** What has no room: a link, a button or a sentence that is cut or leaves its box. Names may end in an ellipsis. */
+  const cramped = (root: string) => `(() => {
+    const root = document.querySelector('${root}');
+    const right = root.getBoundingClientRect().right;
+    const all = [...root.querySelectorAll('.versions, .versions .link, .versions .note, .versions .row, .versions .dl-btn, .dl-dialog__foot .dl-btn, .dl-dialog__title')];
+    return all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > right).map((e) => e.className + ': ' + e.textContent.trim());
+  })()`;
+
+  for (const size of SIZES) {
+    it(`shows the variants of a mod, one or several, in every language, ${size.width} × ${size.height}`, async () => {
+      const link = (root: string) => page.run(`document.querySelector('${root} .versions .link').click()`);
+      const ticks = (root: string) => page.until(`document.querySelector('${root} .versions input[type=checkbox]')`);
+      const look = async (root: string, where: string) => {
+        for (const language of LANGUAGES) {
+          await speak(language);
+          expect(await page.run<string[]>(cramped(root)), `${language}, ${where}`).toEqual([]);
+        }
+      };
+      await page.open('?scenario=library-versions#/library/gb-710003', size, PANEL);
+      await ticks('aside');
+      await look('aside', 'the details with two on');
+      const rows = await page.run<number[]>(`[...document.querySelectorAll('aside .versions .row')].map((row) => row.offsetHeight)`);
+      expect(new Set(rows).size, 'the rows are as high with the buttons as without').toBeLessThanOrEqual(2);
+      expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1);
+      await link('aside');
+      await page.until(`document.querySelector('aside .versions input[type=radio]')`);
+      await look('aside', 'the details with one on');
+
+      const row = `[...document.querySelectorAll('.dl-btn--primary')].at(-1)`;
+      await page.open('?scenario=downloads-choice#/downloads', size, `document.querySelector('.dl-btn--primary')`);
+      await page.run(`${row}.click()`);
+      await page.until(`document.querySelector('.dl-dialog .versions')`);
+      await look('.dl-dialog', 'the choice of one');
+      await link('.dl-dialog');
+      await ticks('.dl-dialog');
+      await page.run(`[...document.querySelectorAll('.dl-dialog .versions input:not(:checked)')][0].click()`);
+      await look('.dl-dialog', 'the choice of several');
+    });
+  }
+
   it('squeezes and cuts nothing in the panels, also when they have to scroll', async () => {
     const size = { width: 960, height: 420 };
     await page.open('?scenario=library-parts#/library/gb-710003', size, PANEL);

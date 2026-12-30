@@ -68,7 +68,6 @@ library-live-drag = Lepaskan untuk meletakkan { $name } di atas { $above }, di p
 library-unknown-author = Pembuat tidak diketahui
 library-gamebanana = GameBanana
 library-variants = Varian
-library-active = Aktif
 library-from = dari { $archive }
 library-toast-enabled = { $name } diaktifkan
 library-toast-disabled = { $name } dinonaktifkan

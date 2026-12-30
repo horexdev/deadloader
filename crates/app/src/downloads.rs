@@ -700,8 +700,8 @@ mod tests {
             let haze = &library.mods[0];
             assert_eq!(haze.files.len(), 2, "v1 and v2; restart: {restart}");
             assert_eq!(
-                haze.variant_groups[0].active.as_deref(),
-                Some(haze.files[1].id.as_str()),
+                haze.variant_groups[0].active,
+                std::slice::from_ref(&haze.files[1].id),
                 "v2 is on"
             );
             assert!(!library.pending, "it is in the game");

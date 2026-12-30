@@ -134,12 +134,7 @@ pub fn plan(
         .iter()
         .filter(|p| {
             p.entries.iter().any(|e| {
-                e.mod_id == m.id
-                    && (removes_mod
-                        || e.variants
-                            .iter()
-                            .chain(&e.add_ons)
-                            .any(|f| chosen.contains(f.as_str())))
+                e.mod_id == m.id && (removes_mod || e.files().any(|f| chosen.contains(f.as_str())))
             })
         })
         .map(|p| p.name.clone())
@@ -249,7 +244,7 @@ fn older_left(m: &Mod, file: &str, removed: &[String]) -> Vec<String> {
 pub fn use_older(profile: &mut Profile, m: &Mod, removed: &[String], left: &Grouping) {
     for entry in profile.entries.iter_mut().filter(|e| e.mod_id == m.id) {
         let mut found = false;
-        for list in [&mut entry.variants, &mut entry.add_ons] {
+        for list in entry.lists_mut() {
             *list = std::mem::take(list)
                 .into_iter()
                 .flat_map(|file| {
@@ -280,11 +275,11 @@ pub fn forget_missing(profile: &mut Profile, manifest: &Manifest) -> bool {
         .entries
         .retain(|e| manifest.mods.iter().any(|m| m.id == e.mod_id));
     for e in &mut profile.entries {
-        let known = |id: &String| manifest.file(id).is_some_and(|(m, _)| m.id == e.mod_id);
-        let variants = e.variants.iter().filter(|f| known(f)).cloned().collect();
-        let add_ons = e.add_ons.iter().filter(|f| known(f)).cloned().collect();
-        e.variants = variants;
-        e.add_ons = add_ons;
+        let mod_id = e.mod_id.clone();
+        let known = |id: &String| manifest.file(id).is_some_and(|(m, _)| m.id == mod_id);
+        for list in e.lists_mut() {
+            list.retain(known);
+        }
     }
     profile.entries != before
 }
@@ -450,10 +445,9 @@ mod tests {
 
     fn entry(mod_id: &str, variants: &[&str], add_ons: &[&str]) -> ProfileEntry {
         ProfileEntry {
-            mod_id: mod_id.into(),
             variants: variants.iter().map(|s| s.to_string()).collect(),
             add_ons: add_ons.iter().map(|s| s.to_string()).collect(),
-            enabled: true,
+            ..ProfileEntry::new(mod_id, true)
         }
     }
 

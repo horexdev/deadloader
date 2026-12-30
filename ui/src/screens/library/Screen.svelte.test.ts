@@ -51,6 +51,11 @@ function button(root: ParentNode, text: string): HTMLButtonElement {
   return found;
 }
 
+/** Without the marks that keep a name's direction. */
+function plain(text: string | null | undefined): string {
+  return (text ?? '').replace(/[\u2068\u2069]/g, '');
+}
+
 function names(root: ParentNode): string[] {
   return all(root, '.dl-row__name').map((n) => n.textContent ?? '');
 }
@@ -535,11 +540,75 @@ describe('the Library screen', () => {
     it('stand under the choice of a variant when the mod has one', async () => {
       const target = await start('library-parts');
       const panel = await open(target, 'gb-710003');
-      expect(all(panel, '[role=radiogroup] .dl-variant')).toHaveLength(2);
+      expect(all(panel, '[role=radiogroup] .dl-variant__radio')).toHaveLength(2);
+      expect(one(panel, '[role=radiogroup]').textContent).not.toContain('Active');
       expect(all(panel, '.file input[role=switch]')).toHaveLength(1);
       click(all(panel, '.dl-variant__radio')[1] as HTMLElement);
       await settle();
-      expect(app.library?.mods.find((m) => m.id === 'gb-710003')?.variant_groups[0]?.active).toBe('gb-710003-crimson');
+      expect(app.library?.mods.find((m) => m.id === 'gb-710003')?.variant_groups[0]?.active).toEqual(['gb-710003-crimson']);
+    });
+
+    describe('that change the same things', () => {
+      const CELESTE = 'Celeste — Coral Reef';
+      const active = () => app.library?.mods.find((m) => m.id === 'gb-710003')?.variant_groups[0]?.active;
+      const versions = (panel: ParentNode) => one(panel, '.versions');
+      const listed = (panel: ParentNode) => all(versions(panel), '.name').map((n) => n.textContent);
+      const box = (panel: ParentNode, id: string) => one<HTMLInputElement>(versions(panel), `input[value="${id}"]`);
+
+      it('can be on together, in the order the user gives', async () => {
+        const target = await start('library-parts');
+        const panel = await open(target, 'gb-710003');
+        expect(one(row(target, CELESTE), '.dl-row__sub').textContent).toMatch(/variant .*celeste_coral_pink/);
+        click(button(versions(panel), 'Turn on several at once'));
+        await settle();
+        expect(panel.textContent).toContain('Where they overlap, the higher one shows.');
+        click(box(panel, 'gb-710003-crimson'));
+        await settle();
+        expect(active()).toEqual(['gb-710003-pink', 'gb-710003-crimson']);
+        const sub = one(row(target, CELESTE), '.dl-row__sub').textContent ?? '';
+        expect(sub).toContain('2 variants at once');
+        expect(sub).not.toContain('files');
+        click(all(versions(panel), 'button').filter((b) => b.getAttribute('aria-label') === 'Move up')[1] as HTMLElement);
+        await settle();
+        expect(active()).toEqual(['gb-710003-crimson', 'gb-710003-pink']);
+        expect(listed(panel)).toEqual(['celeste_coral_crimson', 'celeste_coral_pink']);
+        click(button(versions(panel), 'Keep one variant'));
+        await settle();
+        expect(active()).toEqual(['gb-710003-crimson']);
+        expect(panel.textContent).not.toContain('Where they overlap');
+      });
+
+      it('opens as a list of ticks when several are on, and the last one goes off with the mod', async () => {
+        const target = await start('library-versions');
+        const panel = await open(target, 'gb-710003');
+        expect(all(versions(panel), 'input[type=checkbox]')).toHaveLength(4);
+        click(box(panel, 'gb-710003-crimson'));
+        await settle();
+        expect(active()).toEqual(['gb-710003-pink']);
+        expect(all(versions(panel), 'input[type=checkbox]')).toHaveLength(4);
+        click(box(panel, 'gb-710003-pink'));
+        await settle();
+        expect(app.library?.mods.find((m) => m.id === 'gb-710003')?.enabled).toBe(false);
+        expect(active()).toEqual(['gb-710003-pink']);
+        expect(sections(target).Off).toContain(CELESTE);
+      });
+
+      it('wait for the game with a new order, which can be taken back', async () => {
+        const target = await start('library-versions');
+        devtools.setGameRunning(true);
+        const panel = await open(target, 'gb-710003');
+        click(all(versions(panel), 'button').find((b) => b.getAttribute('aria-label') === 'Move down') as HTMLElement);
+        await settle();
+        expect(app.library?.pending_count).toBe(1);
+        app.pendingOpen = true;
+        await settle();
+        const waiting = one(target, '.panel[role=dialog]');
+        expect(plain(waiting.textContent)).toContain('New order, top first: celeste_coral_pink, celeste_coral_crimson');
+        click(button(waiting, 'Undo this change'));
+        await settle();
+        expect(active()).toEqual(['gb-710003-crimson', 'gb-710003-pink']);
+        devtools.setGameRunning(false);
+      });
     });
   });
 

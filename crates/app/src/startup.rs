@@ -111,6 +111,7 @@ pub fn run() -> Result<(), StartError> {
             commands::library::set_enabled,
             commands::library::move_mod,
             commands::library::switch_variant,
+            commands::library::switch_variants,
             commands::library::switch_part,
             commands::library::choose,
             commands::profiles::select_profile,

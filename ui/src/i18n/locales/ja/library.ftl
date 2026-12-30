@@ -68,7 +68,6 @@ library-live-drag = 離すと{ $name }を{ $above }の上、{ $total }個中{ $p
 library-unknown-author = 作者不明
 library-gamebanana = GameBanana
 library-variants = バリアント
-library-active = 使用中
 library-from = { $archive }から
 library-toast-enabled = { $name }を有効にしました
 library-toast-disabled = { $name }を無効にしました

@@ -18,7 +18,7 @@ import {
   place,
   sections,
   targetIndex,
-  variantName,
+  variantNames,
   versionText,
   undoPart,
 } from './model';
@@ -66,7 +66,7 @@ const faun = mod('faun', {
     camera: null,
     repaired_from: null,
   })),
-  variant_groups: [{ files: ['faun-pink', 'faun-red'], active: 'faun-red' }],
+  variant_groups: [{ files: ['faun-pink', 'faun-red'], active: ['faun-red'] }],
   add_ons: [],
 });
 
@@ -138,8 +138,17 @@ describe('library model', () => {
     expect(versionText('V2')).toBe('V2');
     expect(versionText(null)).toBeNull();
     expect(modVersion(faun)).toBe('v1');
-    expect(variantName(faun)).toBe('faunceleste_red');
+    expect(variantNames(faun)).toEqual(['faunceleste_red']);
     expect(filesInUse(faun)).toBe(1);
+    const [group] = faun.variant_groups;
+    const both = { ...faun, variant_groups: [{ files: group?.files ?? [], active: ['faun-red', 'faun-pink'] }] };
+    expect(variantNames(both)).toEqual(['faunceleste_red', 'faunceleste_pink']);
+    expect(parts(both).main).toEqual(['faun-red', 'faun-pink']);
+    expect(filesInUse(both)).toBe(2);
+    // The profile uses nothing of it: it would start with the first. With a part on, none is on.
+    const none = { ...faun, variant_groups: [{ files: group?.files ?? [], active: [] }] };
+    expect(variantNames(none)).toEqual(['faunceleste_pink']);
+    expect(variantNames({ ...none, add_ons: [['m-1', true]] })).toEqual([]);
     const withAddOn = mod('m', {
       add_ons: [
         ['m-1', true],
@@ -174,6 +183,9 @@ describe('library model', () => {
     // The last part went off with the mod, which still remembers it.
     expect(undoPart(m([false, true]), 'm-2', false)).toEqual({ enabled: true });
     expect(undoPart(m([false, true], false), 'm-2', false)).toEqual({ enabled: false });
+    const both = { ...faun, variant_groups: [{ files: ['faun-pink', 'faun-red'], active: ['faun-red', 'faun-pink'] }] };
+    expect(undoPart(both, 'faun-red', false)).toEqual({ part: true });
+    expect(undoPart(faun, 'faun-red', false)).toEqual({ enabled: true });
   });
 
   it('moves an item within bounds', () => {

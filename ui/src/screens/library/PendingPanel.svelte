@@ -34,7 +34,8 @@
 
   const attach = panel({ onclose: () => onclose() });
 
-  const KINDS = ['enable', 'disable', 'order', 'variant', 'version'] as const;
+  /** The headings, with the kinds of change under each. */
+  const GROUPS = { enable: ['enable'], disable: ['disable'], order: ['order'], variant: ['variant', 'variant_order'], version: ['version'] };
 
   const applied = $derived(pending?.applied_after_game ?? null);
   const undoing = $derived(pending?.undoing ?? null);
@@ -75,6 +76,8 @@
         return t('library-change-below', { name: name(change.below) });
       case 'variant':
         return `${change.from.map(label).join(', ') || '—'} → ${change.to.map(label).join(', ') || '—'}`;
+      case 'variant_order':
+        return t('versions-change-order', { files: change.files.map(label).join(', ') });
       case 'version': {
         const version = (id: string) => versionText(m?.files.find((f) => f.id === id)?.version) ?? label(id);
         return `${version(change.from)} → ${version(change.to)}`;
@@ -83,7 +86,15 @@
   }
 
   function groups(list: PendingChange[]) {
-    return KINDS.map((kind) => ({ kind, items: list.filter((c) => c.kind === kind) })).filter((g) => g.items.length > 0);
+    return Object.entries(GROUPS)
+      .map(([kind, kinds]) => ({ kind, items: list.filter((c) => kinds.includes(c.kind)) }))
+      .filter((g) => g.items.length > 0);
+  }
+
+  /** A mod can have several changes of a kind: a new version of two of its files. */
+  function keyOf(change: PendingChange): string {
+    const file = change.kind === 'version' ? change.to : change.kind === 'variant_order' ? change.files.join() : '';
+    return `${change.mod_id}-${change.kind}-${file}`;
   }
 
   const shown = $derived(mode === 'applied' ? (applied?.changes ?? []) : changes);
@@ -144,7 +155,7 @@
       {:else if mode === 'undoing'}
         <div class="group">
           <span class="label">{t('library-group-undo', { count: changes.length, time: formatTime(undoing ?? 0) })}</span>
-          {#each changes as change (`${change.mod_id}-${change.kind}`)}
+          {#each changes as change (keyOf(change))}
             {@render item(change, true)}
           {/each}
         </div>
@@ -152,7 +163,7 @@
         {#each groups(shown) as group (group.kind)}
           <div class="group">
             <span class="label">{t(`library-group-${group.kind}`, { count: group.items.length })}</span>
-            {#each group.items as change (`${change.mod_id}-${change.kind}`)}
+            {#each group.items as change (keyOf(change))}
               {@render item(change, mode !== 'applied')}
             {/each}
           </div>

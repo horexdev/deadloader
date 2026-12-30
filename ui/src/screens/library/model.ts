@@ -128,9 +128,10 @@ export function neighbour(ids: readonly string[], id: string): string | null {
   return at < 0 ? null : (ids[at + 1] ?? ids[at - 1] ?? null);
 }
 
-/** The file a mod shows as its own: the active variant of each group, else the first file of the group. */
+/** The variants that are on, the winning one of a group first; of a mod the profile uses nothing of, the first ones. */
 function chosen(mod: ModView): string[] {
-  return mod.variant_groups.map((g) => g.active ?? g.files[0] ?? '').filter(Boolean);
+  const used = mod.variant_groups.some((g) => g.active.length > 0) || mod.add_ons.some(([, on]) => on);
+  return mod.variant_groups.flatMap((g) => (used ? g.active : g.files.slice(0, 1)));
 }
 
 /**
@@ -147,13 +148,13 @@ export function parts(mod: ModView): { main: string[]; addOns: [string, boolean]
 }
 
 /**
- * What takes back switching the part `id` of `mod` (as it was before) on or off: usually the part's own switch. The
+ * What takes back switching the file `id` of `mod` (as it was before) on or off: usually the file's own switch. The
  * first file of a mod the profile didn't use brings the whole mod, and the last one goes off with it; then it is the
  * mod's switch.
  */
 export function undoPart(mod: ModView, id: string, on: boolean): { part: boolean } | { enabled: boolean } {
   const used = [
-    ...mod.variant_groups.flatMap((g) => (g.active === null ? [] : [g.active])),
+    ...mod.variant_groups.flatMap((g) => g.active),
     ...mod.add_ons.filter(([, isOn]) => isOn).map(([f]) => f),
   ];
   if (on && used.length === 0) {
@@ -217,11 +218,13 @@ export function modVersion(mod: ModView): string | null {
   return versionText(main ? file(mod, main)?.version : null);
 }
 
-/** The active variant's name, when the mod has variants. */
-export function variantName(mod: ModView): string | null {
-  const group = variantGroups(mod)[0];
-  const active = group?.active ?? group?.files[0];
-  return active ? fileLabel(mod, active) : null;
+/** The names of the variants that are on, the winning one first: of the group with several, else of the first group. */
+export function variantNames(mod: ModView): string[] {
+  const groups = variantGroups(mod);
+  const group = groups.find((g) => g.active.length > 1) ?? groups[0];
+  return chosen(mod)
+    .filter((id) => group?.files.includes(id))
+    .map((id) => fileLabel(mod, id));
 }
 
 /** Files missing from the library or no longer readable (E14). */

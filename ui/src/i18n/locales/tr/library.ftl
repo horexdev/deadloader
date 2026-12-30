@@ -68,7 +68,6 @@ library-live-drag = { $name } modunu { $above } üstüne, { $position }/{ $total
 library-unknown-author = Bilinmeyen yazar
 library-gamebanana = GameBanana
 library-variants = Varyantlar
-library-active = Etkin
 library-from = kaynak: { $archive }
 library-toast-enabled = { $name } etkinleştirildi
 library-toast-disabled = { $name } devre dışı bırakıldı

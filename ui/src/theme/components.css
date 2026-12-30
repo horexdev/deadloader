@@ -734,5 +734,3 @@
 .dl-variant__radio:focus-visible + .dl-variant__dot { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dl-variant:has(.dl-variant__radio:checked) { color: var(--ink); background: var(--surface-raised); }
 .dl-variant__size { font: var(--type-caption); color: var(--ink-subtle); }
-.dl-variant--remote { cursor: default; }
-.dl-variant--remote .dl-variant__dot { border-style: dashed; border-color: var(--line); background: transparent; }

@@ -24,6 +24,8 @@ export function changePhrase(change: PendingChange, mods: readonly ModView[]): s
       return change.to.length > 0
         ? t('library-n12-switched', { name, to: change.to.map(label).join(', ') })
         : t('library-n12-files', { name });
+    case 'variant_order':
+      return t('versions-applied-order', { name });
     case 'version': {
       const version = versionText(mod?.files.find((f) => f.id === change.to)?.version) ?? label(change.to);
       return t('library-n12-switched', { name, to: version });

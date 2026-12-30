@@ -211,7 +211,7 @@ export function libraryMod(i: number, enabled: boolean, local = false): ModView 
     source: local ? { kind: 'local', imported_from: 'D:\\Mods\\edit.vpk' } : { kind: 'gamebanana', section: 'mod', mod_id: 700_000 + i },
     enabled,
     files,
-    variant_groups: [{ files: files.map((f) => f.id), active: files[0]?.id ?? null }],
+    variant_groups: [{ files: files.map((f) => f.id), active: files.slice(0, 1).map((f) => f.id) }],
     add_ons: [],
     bytes: files.reduce((sum, f) => sum + f.len, 0),
     pending: false,

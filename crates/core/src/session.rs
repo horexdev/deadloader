@@ -349,7 +349,7 @@ pub struct ModView {
     pub source: Source,
     pub enabled: bool,
     pub files: Vec<FileView>,
-    /// Files that replace each other; one of each group is active.
+    /// Files that replace each other; one of each group is active, or several the user switched on.
     pub variant_groups: Vec<VariantGroupView>,
     /// Files used together (parts / add-ons) and whether each is on.
     pub add_ons: Vec<(String, bool)>,
@@ -472,7 +472,8 @@ pub struct FileView {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct VariantGroupView {
     pub files: Vec<String>,
-    pub active: Option<String>,
+    /// The files that are on; the first one wins what they share.
+    pub active: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -1448,11 +1449,9 @@ impl Session {
     pub fn drop_unused_camera_repairs(&mut self) -> Result<usize, SessionError> {
         use crate::library::Successor;
         let in_a_profile = |id: &str| {
-            self.profiles.iter().any(|p| {
-                p.entries
-                    .iter()
-                    .any(|e| e.variants.iter().chain(&e.add_ons).any(|f| f == id))
-            })
+            self.profiles
+                .iter()
+                .any(|p| p.entries.iter().any(|e| e.files().any(|f| f == id)))
         };
         let unused: Vec<String> = self
             .manifest
@@ -1577,8 +1576,9 @@ impl Session {
         self.data_dir.join(crate::favourites::FILE_NAME)
     }
 
-    /// The user's pick in D4: `chosen` become the active variants. The parts that came with them are switched on too;
-    /// of a mod the profile already uses, the other parts stay as they are.
+    /// The user's pick in D4: `chosen` become the active variants, several of a group in the order given (the first one
+    /// wins). The parts that came with them are switched on too; of a mod the profile already uses, the other parts stay
+    /// as they are.
     pub fn choose(&mut self, mod_id: &str, chosen: &[String]) -> Result<(), SessionError> {
         let grouping = self.grouping(mod_id)?;
         for file in chosen {
@@ -1602,7 +1602,28 @@ impl Session {
                 .filter(|part| !known || came_along(part))
                 .cloned(),
         );
-        self.edit_profile(|p| selection::install(p, mod_id, &grouping, &files))
+        self.edit_profile(|p| {
+            let entry = selection::entry_of(p, mod_id);
+            entry.enabled = true;
+            selection::switch_to_all(entry, &grouping, &files);
+        })
+    }
+
+    /// "Turn on several at once": of their variant group exactly `files` are on, in this order; the first one wins what
+    /// they share. One file is "Keep one version". A mod that is off stays off and remembers it; one the profile
+    /// doesn't use yet comes in. Nothing in `files` changes nothing: the last one goes off with [`Session::switch_part`].
+    pub fn switch_variants(&mut self, mod_id: &str, files: &[String]) -> Result<(), SessionError> {
+        let grouping = self.grouping(mod_id)?;
+        let known = self.mod_files(mod_id)?;
+        if let Some(file) = files.iter().find(|f| !known.contains(f)) {
+            return Err(SessionError::UnknownFile(file.clone()));
+        }
+        if files.is_empty() {
+            return Ok(());
+        }
+        self.edit_profile(|p| {
+            selection::switch_to_all(selection::entry_of(p, mod_id), &grouping, files);
+        })
     }
 
     /// The toggle in the list. A mod the profile doesn't use yet is added on top with its first variant of each
@@ -1631,12 +1652,7 @@ impl Session {
             let entry = match p.entries.iter().position(|e| e.mod_id == mod_id) {
                 Some(i) => p.entries.remove(i),
                 None => {
-                    let mut e = ProfileEntry {
-                        mod_id: mod_id.to_owned(),
-                        variants: Vec::new(),
-                        add_ons: Vec::new(),
-                        enabled: false,
-                    };
+                    let mut e = ProfileEntry::new(mod_id, false);
                     for f in default_files(&grouping) {
                         selection::switch_to(&mut e, &grouping, &f);
                     }
@@ -1648,7 +1664,8 @@ impl Session {
         })
     }
 
-    /// "Switch to" a variant, or enable an add-on.
+    /// "Switch to" a variant, or enable an add-on. With several variants on, an older or newer version of one of them
+    /// takes its place, and any other file goes on top.
     pub fn switch_variant(&mut self, mod_id: &str, file: &str) -> Result<(), SessionError> {
         let grouping = self.grouping(mod_id)?;
         if !self.mod_files(mod_id)?.iter().any(|f| f == file) {
@@ -1657,10 +1674,26 @@ impl Session {
         let present = self
             .profile()
             .is_some_and(|p| p.entries.iter().any(|e| e.mod_id == mod_id));
+        // The older and newer versions of the file among those it replaces.
+        let updated = |a: &str, b: &str| pending::updated(&self.manifest, a, b);
+        let versions: Vec<String> = grouping
+            .variant_groups
+            .iter()
+            .filter(|g| g.iter().any(|f| f == file))
+            .flatten()
+            .filter(|f| updated(f, file) || updated(file, f))
+            .cloned()
+            .collect();
         if present {
             self.edit_profile(|p| {
                 if let Some(e) = p.entries.iter_mut().find(|e| e.mod_id == mod_id) {
-                    selection::switch_to(e, &grouping, file);
+                    match selection::in_game_order(e, &grouping)
+                        .iter()
+                        .find(|on| versions.contains(on))
+                    {
+                        Some(old) => selection::put_in_place(e, &grouping, old, file),
+                        None => selection::switch_to(e, &grouping, file),
+                    }
                 }
             })
         } else {
@@ -1669,9 +1702,8 @@ impl Session {
         }
     }
 
-    /// Switches one of a mod's parts on or off. The last one that is on goes off together with the mod, which
-    /// remembers it; the first one of a mod the profile doesn't use yet brings the whole mod. A variant is left by
-    /// switching to another ([`Session::switch_variant`]).
+    /// Switches one of a mod's files on or off. The last one that is on goes off together with the mod, which remembers
+    /// it; the first one of a mod the profile doesn't use yet brings the whole mod.
     pub fn switch_part(&mut self, mod_id: &str, file: &str, on: bool) -> Result<(), SessionError> {
         let grouping = self.grouping(mod_id)?;
         if !self.mod_files(mod_id)?.iter().any(|f| f == file) {
@@ -1685,13 +1717,14 @@ impl Session {
             (false, _) => return self.set_enabled(mod_id, on),
             (true, false) => {}
         }
-        let part = grouping.standalone.iter().any(|f| f == file);
         self.edit_profile(|p| {
             let Some(e) = p.entries.iter_mut().find(|e| e.mod_id == mod_id) else {
                 return;
             };
-            let on = e.variants.iter().chain(&e.add_ons).any(|f| f == file);
-            if part && on && !selection::switch_off(e, &grouping, file) {
+            let on = selection::in_game_order(e, &grouping)
+                .iter()
+                .any(|f| f == file);
+            if on && !selection::switch_off(e, &grouping, file) {
                 e.enabled = false;
             }
         })
@@ -1742,8 +1775,9 @@ impl Session {
         let dir = self.profiles_dir();
         let plan = self.removal_plan(target)?;
         let mut profiles = self.profiles.clone();
+        let mut left = Grouping::default();
         if let Some(m) = self.manifest.mods.iter().find(|m| m.id == plan.mod_id) {
-            let left = self.group_files(m.files.iter().filter(|f| !plan.files.contains(&f.id)));
+            left = self.group_files(m.files.iter().filter(|f| !plan.files.contains(&f.id)));
             for profile in &mut profiles {
                 removal::use_older(profile, m, &plan.files, &left);
             }
@@ -1751,7 +1785,13 @@ impl Session {
         let current = &self.profiles;
         let removed = removal::remove(&self.data_dir, &mut self.manifest, target, &logged, |m| {
             for profile in &mut profiles {
-                forget_missing(profile, m);
+                if forget_missing(profile, m) {
+                    // The next variant takes the place of a top one that is gone.
+                    let entry = profile.entries.iter_mut().find(|e| e.mod_id == plan.mod_id);
+                    if let Some(entry) = entry {
+                        selection::normalise(entry, &left);
+                    }
+                }
             }
             // The profiles first: a crash in between leaves them on an older version the library still has, not on a
             // file that is gone.
@@ -1830,6 +1870,12 @@ impl Session {
     pub fn import_profile(&mut self, text: &str) -> Result<ProfileImported, SessionError> {
         let imported = profiles::import(text, &self.manifest)?;
         let mut profile = imported.profile;
+        // One of the files may be missing here, or the library may group them otherwise.
+        for entry in &mut profile.entries {
+            if let Ok(grouping) = self.grouping(&entry.mod_id) {
+                selection::normalise(entry, &grouping);
+            }
+        }
         profile.name = profiles::free_name(&self.profiles, &profile.name);
         profiles::create(&self.profiles_dir(), &profile)?;
         self.reload_profiles()?;
@@ -2033,8 +2079,11 @@ impl Session {
         // The engine places the files as the entries list them. Only this copy is put in order, not the saved profile.
         let mut in_order = profile.clone();
         for entry in &mut in_order.entries {
-            entry.variants = self.files_in_order(entry);
-            entry.add_ons.clear();
+            let files = self.files_in_order(entry);
+            for list in entry.lists_mut() {
+                list.clear();
+            }
+            entry.variants = files;
         }
         let report = engine
             .apply_reporting(
@@ -2324,16 +2373,11 @@ impl Session {
         let mod_id = imported.mod_id.clone();
         self.edit_profile(|p| {
             p.entries.retain(|e| e.mod_id != mod_id);
-            p.entries.push(ProfileEntry {
-                mod_id: mod_id.clone(),
-                variants: grouping
-                    .variant_groups
-                    .iter()
-                    .filter_map(|g| g.first().cloned())
-                    .collect(),
-                add_ons: grouping.standalone.clone(),
-                enabled: true,
-            });
+            let mut entry = ProfileEntry::new(&mod_id, true);
+            for file in default_files(&grouping) {
+                selection::switch_to(&mut entry, &grouping, &file);
+            }
+            p.entries.push(entry);
         })?;
         Ok(imported.mod_id)
     }
@@ -2381,7 +2425,9 @@ impl Session {
             return (None, Vec::new());
         };
         let game = pending::in_game(&self.manifest, installation, self.direction);
-        let changes = pending::changes(&self.manifest, profile, &game);
+        let changes = pending::changes(&self.manifest, profile, &game, &|id| {
+            self.grouping(id).unwrap_or_default()
+        });
         let applied = installation.and_then(|i| i.applied_profile.clone());
         if applied.as_deref() == Some(self.selected.as_str()) {
             return (None, changes);
@@ -2583,8 +2629,9 @@ impl Session {
         }
         let m = self.manifest.mods.iter().find(|m| m.id == mod_id)?;
         let grouping = self.grouping(mod_id).ok()?;
-        let active =
-            |id: &String| entry.is_some_and(|e| e.variants.contains(id) || e.add_ons.contains(id));
+        let on = entry
+            .map(|e| selection::in_game_order(e, &grouping))
+            .unwrap_or_default();
         Some(ModView {
             id: m.id.clone(),
             name: m.name.clone(),
@@ -2612,13 +2659,13 @@ impl Session {
                 .iter()
                 .map(|g| VariantGroupView {
                     files: g.clone(),
-                    active: g.iter().find(|f| active(f)).cloned(),
+                    active: on.iter().filter(|f| g.contains(f)).cloned().collect(),
                 })
                 .collect(),
             add_ons: grouping
                 .standalone
                 .iter()
-                .map(|f| (f.clone(), active(f)))
+                .map(|f| (f.clone(), on.contains(f)))
                 .collect(),
             bytes: m.files.iter().map(|f| f.len).sum(),
             pending: false,
@@ -2661,12 +2708,7 @@ impl Session {
 
     /// The files of `entry` that are on, the one that wins what they share first.
     fn files_in_order(&self, entry: &ProfileEntry) -> Vec<String> {
-        // One file needs no order, and most mods have one.
-        let grouping = match entry.variants.len() + entry.add_ons.len() {
-            0 | 1 => Grouping::default(),
-            _ => self.grouping(&entry.mod_id).unwrap_or_default(),
-        };
-        selection::in_game_order(entry, &grouping)
+        selection::files_on(entry, || self.grouping(&entry.mod_id).unwrap_or_default())
     }
 
     /// The game folder the selected profile uses: its own, or the one it was last applied to.
@@ -2686,9 +2728,9 @@ impl Session {
         }
     }
 
-    /// Whether the game folder has other files than `wanted`, or the mods in another order. The order of the files
-    /// inside a mod is not the user's choice, so a different one (from a version that ordered them differently) is not
-    /// a change to list or to apply by itself; the next apply puts it right.
+    /// Whether the game folder has other files than `wanted`, or the mods, or the variants of a mod, in another order.
+    /// Which part of a mod comes first is not the user's choice, so another order of them (from a version that ordered
+    /// them differently) is not a change to list or to apply by itself; the next apply puts it right.
     fn pending(&self, wanted: &[String]) -> bool {
         let wanted: Vec<Wanted> = wanted
             .iter()
@@ -2719,12 +2761,22 @@ impl Session {
                     _ => mods.push((owner, vec![file])),
                 }
             }
-            for (_, files) in &mut mods {
-                files.sort();
-            }
             mods
         };
-        by_mod(expected) != by_mod(applied)
+        let (expected, applied) = (by_mod(expected), by_mod(applied));
+        if expected == applied {
+            return false;
+        }
+        let comparable = |mods: Vec<(Option<&str>, Vec<String>)>| -> Vec<_> {
+            mods.into_iter()
+                .map(|(owner, files)| {
+                    let grouping = owner.and_then(|id| self.grouping(id).ok());
+                    let files = selection::comparable(files, &grouping.unwrap_or_default());
+                    (owner.map(str::to_owned), files)
+                })
+                .collect()
+        };
+        comparable(expected) != comparable(applied)
     }
 
     fn index(&mut self, ids: &[String]) {
@@ -3027,12 +3079,62 @@ mod tests {
         s
     }
 
+    #[test]
+    fn a_repaired_variant_keeps_its_place_among_several_and_so_does_the_way_back() {
+        use deadloader_source2::testing::OLD_ROTATION;
+        use std::io::Write;
+        let f = Fixture::new("repair-several");
+        let mut s = open(&f);
+        let archive = f.dir.join("skins.zip");
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&archive).expect("zip"));
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (name, extra) in [
+            ("red.vpk", b"red"),
+            ("old.vpk", b"old"),
+            ("tan.vpk", b"tan"),
+        ] {
+            let body = hero_body(OLD_ROTATION);
+            let vpk = f.source_with(name, &[(UNICORN, &body), ("materials/skin.vmat_c", extra)]);
+            w.start_file(name, opts).expect("entry");
+            w.write_all(&std::fs::read(vpk).expect("vpk"))
+                .expect("write");
+        }
+        w.finish().expect("finish");
+        let outcome = s.import_file(&archive, "Skins").expect("imported");
+        let [red, old, tan] = outcome.choices[0].as_slice() else {
+            panic!("{outcome:?}");
+        };
+        let all = [red.clone(), old.clone(), tan.clone()];
+        s.choose(&outcome.mod_id, &all).expect("chosen");
+        let notes: Vec<(String, CameraNote)> = s
+            .camera_unchecked()
+            .into_iter()
+            .map(|(id, path)| (id, crate::camera::check_file(&path).note))
+            .collect();
+        s.record_camera(&notes).expect("recorded");
+
+        let repair = s.repair_camera(old, None).expect("repaired");
+        assert_eq!(
+            chosen(&s),
+            [red.clone(), repair.repaired.clone(), tan.clone()]
+        );
+        s.undo_camera_repair(&repair.repaired).expect("undone");
+        assert_eq!(chosen(&s), all);
+        assert_eq!(s.drop_unused_camera_repairs().expect("dropped"), 1);
+
+        // One that is used only under another is in use as well.
+        let repair = s.repair_camera(old, None).expect("repaired");
+        assert_eq!(s.drop_unused_camera_repairs().expect("none"), 0);
+        assert!(chosen(&s).contains(&repair.repaired));
+    }
+
     fn chosen(s: &Session) -> Vec<String> {
         let profile = s.profile().expect("profile");
         profile
             .entries
             .iter()
-            .flat_map(|e| e.variants.iter().chain(&e.add_ons).cloned())
+            .flat_map(|e| e.files().cloned())
             .collect()
     }
 
@@ -3580,11 +3682,7 @@ mod tests {
         let view = s.library();
         assert_eq!(view.mods[0].files.len(), 2);
         let group = &view.mods[0].variant_groups[0];
-        assert_eq!(
-            group.active.as_deref(),
-            Some(v1.as_str()),
-            "v1 stays active"
-        );
+        assert_eq!(group.active, std::slice::from_ref(&v1), "v1 stays active");
     }
 
     #[test]
@@ -3614,10 +3712,7 @@ mod tests {
         .expect("applied");
         // 137: the new version is active where the old one was; the old one stays (22) and knows its successor.
         let view = open(&f).library();
-        assert_eq!(
-            view.mods[0].variant_groups[0].active.as_deref(),
-            Some(new[0].as_str())
-        );
+        assert_eq!(view.mods[0].variant_groups[0].active, new);
         let old = view.mods[0]
             .files
             .iter()
@@ -3987,8 +4082,8 @@ mod tests {
         assert!(view.mods[0].enabled);
         assert_eq!(view.mods[0].variant_groups.len(), 1);
         assert_eq!(
-            view.mods[0].variant_groups[0].active.as_deref(),
-            Some(blue.as_str())
+            view.mods[0].variant_groups[0].active,
+            std::slice::from_ref(&blue)
         );
     }
 
@@ -4276,7 +4371,7 @@ mod tests {
         let active: Vec<_> = view.mods[0]
             .variant_groups
             .iter()
-            .map(|g| g.active.clone().expect("active"))
+            .flat_map(|g| g.active.clone())
             .collect();
         assert_eq!(active, [costume_2, helpers_2]);
         assert!(view.mods[0].add_ons.is_empty());
@@ -4365,6 +4460,247 @@ mod tests {
         s.choose(REM, std::slice::from_ref(red)).expect("chosen");
         assert_eq!(chosen(&s), [red.clone(), sounds.clone()]);
         assert!(!chosen(&s).contains(&helpers));
+    }
+
+    /// A costume in three colours that differ in what else they change, and a part. All were downloaded one by one, so
+    /// the last colour is on.
+    const RED: &[(&str, u32)] = &[("models/heroes/rem/rem.vmdl_c", 11), ("a/red", 1)];
+    const BLUE: &[(&str, u32)] = &[("models/heroes/rem/rem.vmdl_c", 12), ("a/blue", 1)];
+    const GREEN: &[(&str, u32)] = &[("models/heroes/rem/rem.vmdl_c", 13)];
+    const SOUNDS: &[(&str, u32)] = &[("sounds/rem/q.vsnd_c", 1)];
+
+    fn three_colours(f: &Fixture) -> (Session, [String; 3], String) {
+        let mut s = open(f);
+        let colours = [(1, RED), (2, BLUE), (3, GREEN)];
+        let colours = colours.map(|(id, files)| download_part(&mut s, f, id, files));
+        let sounds = download_part(&mut s, f, 4, SOUNDS);
+        (s, colours, sounds)
+    }
+
+    fn active(s: &Session) -> Vec<String> {
+        s.library().mods[0].variant_groups[0].active.clone()
+    }
+
+    #[test]
+    fn several_variants_are_on_at_once_in_the_order_the_user_gives() {
+        let f = Fixture::new("several");
+        let (mut s, [red, blue, green], sounds) = three_colours(&f);
+        let game = f.game();
+        assert_eq!(active(&s), std::slice::from_ref(&green));
+        s.switch_variants(REM, &[red.clone(), blue.clone()])
+            .expect("both");
+        for s in [&s, &open(&f)] {
+            assert_eq!(active(s), [red.clone(), blue.clone()]);
+            assert_eq!(s.library().mods[0].add_ons, [(sounds.clone(), true)]);
+        }
+        s.apply(&game, false).expect("applied");
+        assert_eq!(placed(&game), [vpk(RED), vpk(BLUE), vpk(SOUNDS)]);
+        assert!(!s.library().pending);
+        assert!(s.library().conflicts.is_empty(), "not between mods");
+
+        // Another order waits to be applied, and changes the game.
+        s.switch_variants(REM, &[blue.clone(), red.clone()])
+            .expect("the other way round");
+        let view = s.library();
+        assert!(view.pending && view.mods[0].pending);
+        assert_eq!(view.pending_count, 1);
+        let pending = s.pending_view(None);
+        assert_eq!(
+            pending.changes[0].change,
+            pending::Change::VariantOrder {
+                files: vec![blue.clone(), red.clone()]
+            }
+        );
+        assert_eq!(pending.folder.renumbered, 2);
+        s.apply(&game, false).expect("applied");
+        assert_eq!(placed(&game), [vpk(BLUE), vpk(RED), vpk(SOUNDS)]);
+        assert!(!s.library().pending);
+
+        // One again: the top one.
+        s.switch_variants(REM, std::slice::from_ref(&blue))
+            .expect("one");
+        s.apply(&game, false).expect("applied");
+        assert_eq!(placed(&game), [vpk(BLUE), vpk(SOUNDS)]);
+        assert!(matches!(
+            s.switch_variants(REM, &[blue.clone(), "nope".into()]),
+            Err(SessionError::UnknownFile(_))
+        ));
+        s.switch_variants(REM, &[]).expect("nothing to do");
+        assert_eq!(active(&s), [blue]);
+    }
+
+    #[test]
+    fn another_order_of_variants_can_be_taken_back_in_every_way() {
+        let f = Fixture::new("severalundo");
+        let (mut s, [red, blue, _], _) = three_colours(&f);
+        let before = [red.clone(), blue.clone()];
+        s.switch_variants(REM, &before).expect("both");
+        s.apply(&f.game(), false).expect("applied");
+        let swapped = [blue, red];
+
+        s.switch_variants(REM, &swapped).expect("swapped");
+        s.revert_pending(REM, Aspect::Files, None).expect("back");
+        assert_eq!(active(&s), before);
+        assert!(!s.library().pending);
+
+        s.switch_variants(REM, &swapped).expect("swapped");
+        s.discard_pending(None).expect("discarded");
+        assert_eq!(active(&s), before);
+
+        // Off and on with one of them alone, then what the game has.
+        s.switch_variants(REM, &swapped[..1]).expect("one");
+        s.set_enabled(REM, false).expect("off");
+        s.revert_pending(REM, Aspect::Enabled, None).expect("back");
+        assert_eq!(active(&s), before);
+        assert!(!s.library().pending);
+
+        // The Undo of what went in after the game closed.
+        let as_in_game = s.profile_matching_game(None).expect("a profile");
+        s.switch_variants(REM, &swapped).expect("swapped");
+        s.apply(&f.game(), false).expect("applied");
+        s.restore_profile(&as_in_game).expect("undone");
+        assert_eq!(active(&s), before);
+    }
+
+    #[test]
+    fn switching_variants_off_one_by_one_ends_with_the_mod_off() {
+        let f = Fixture::new("severaloff");
+        let (mut s, [red, blue, _], sounds) = three_colours(&f);
+        s.switch_variants(REM, &[red.clone(), blue.clone()])
+            .expect("both");
+        s.switch_part(REM, &red, false).expect("off");
+        assert_eq!(active(&s), std::slice::from_ref(&blue));
+        s.switch_part(REM, &sounds, false).expect("off");
+        assert!(s.library().mods[0].enabled);
+        s.switch_part(REM, &blue, false).expect("the last one");
+        assert!(!s.library().mods[0].enabled);
+        assert_eq!(active(&s), std::slice::from_ref(&blue), "remembered");
+
+        // With a part on, a mod can do without any of its variants.
+        s.set_enabled(REM, true).expect("on");
+        s.switch_part(REM, &sounds, true).expect("on");
+        s.switch_part(REM, &blue, false).expect("off");
+        assert!(active(&s).is_empty());
+        assert_eq!(chosen(&s), [sounds]);
+        assert!(s.library().mods[0].enabled);
+        s.switch_variants(REM, std::slice::from_ref(&red))
+            .expect("on");
+        assert_eq!(active(&s), [red]);
+    }
+
+    #[test]
+    fn variants_of_a_mod_that_is_off_or_not_in_the_profile() {
+        let f = Fixture::new("severalunused");
+        let (mut s, [red, blue, _], _) = three_colours(&f);
+        let both = [red, blue];
+        s.set_enabled(REM, false).expect("off");
+        s.switch_variants(REM, &both).expect("both");
+        assert!(!s.library().mods[0].enabled, "it stays off");
+        assert_eq!(active(&s), both);
+        s.create_profile("Evening").expect("created");
+        s.select_profile("Evening").expect("selected");
+        assert!(active(&s).is_empty());
+        s.switch_variants(REM, &both).expect("both");
+        assert!(s.library().mods[0].enabled);
+        assert_eq!(active(&s), both);
+    }
+
+    #[test]
+    fn a_choice_after_an_install_can_be_several_in_order() {
+        let f = Fixture::new("severalchoice");
+        let mut s = open(&f);
+        let archive = zip_of(
+            &f,
+            "colours.zip",
+            &[("red.vpk", RED), ("blue.vpk", BLUE), ("green.vpk", GREEN)],
+        );
+        let outcome = s.import_file(&archive, "Rem").expect("imported");
+        let [red, blue, green] = outcome.choices[0].as_slice() else {
+            panic!("{outcome:?}");
+        };
+        s.choose(&outcome.mod_id, &[green.clone(), red.clone()])
+            .expect("chosen");
+        assert_eq!(active(&s), [green.clone(), red.clone()]);
+        // A later choice is exactly what it says.
+        s.choose(&outcome.mod_id, std::slice::from_ref(blue))
+            .expect("chosen");
+        assert_eq!(active(&s), std::slice::from_ref(blue));
+    }
+
+    #[test]
+    fn a_file_downloaded_later_goes_on_top_of_several_variants() {
+        let f = Fixture::new("severalmore");
+        let (mut s, [red, blue, _], _) = three_colours(&f);
+        s.switch_variants(REM, &[red.clone(), blue.clone()])
+            .expect("both");
+        let new = download_part(&mut s, &f, 5, &[("models/heroes/rem/rem.vmdl_c", 15)]);
+        assert_eq!(active(&s), [new, red, blue]);
+    }
+
+    #[test]
+    fn a_new_version_takes_the_place_of_the_old_one_among_several_variants() {
+        let f = Fixture::new("severalupdate");
+        let (mut s, [red, blue, green], _) = three_colours(&f);
+        s.switch_variants(REM, &[red.clone(), blue.clone(), green.clone()])
+            .expect("all");
+        let blue_2 = update_part(&mut s, &f, 5, &blue, &[BLUE, &[("a/more", 1)]].concat());
+        assert_eq!(active(&s), [red.clone(), blue_2.clone(), green.clone()]);
+        let red_2 = update_part(&mut s, &f, 6, &red, &[RED, &[("a/more", 2)]].concat());
+        assert_eq!(active(&s), [red_2.clone(), blue_2.clone(), green.clone()]);
+        assert_eq!(active(&open(&f)), active(&s), "saved");
+
+        // Back to the old version, and to the new one again.
+        s.switch_variant(REM, &blue).expect("the old one");
+        assert_eq!(active(&s), [red_2.clone(), blue.clone(), green.clone()]);
+        s.switch_variant(REM, &blue_2).expect("the new one");
+        assert_eq!(active(&s), [red_2.clone(), blue_2.clone(), green.clone()]);
+
+        // Without the new version, the one before it is back in its place; without both, the next one is on top.
+        delete(&mut s, &[&red_2]).expect("deleted");
+        assert_eq!(active(&s), [red.clone(), blue_2.clone(), green.clone()]);
+        delete(&mut s, &[&red]).expect("deleted");
+        for s in [&s, &open(&f)] {
+            assert_eq!(active(s), [blue_2.clone(), green.clone()]);
+            let entry = &s.profile().expect("profile").entries[0];
+            assert_eq!(entry.variants, std::slice::from_ref(&blue_2), "for 0.2.2");
+        }
+    }
+
+    #[test]
+    fn several_variants_travel_with_an_exported_profile() {
+        let f = Fixture::new("severalexport");
+        let (mut s, [red, blue, green], _) = three_colours(&f);
+        s.switch_variants(REM, &[blue.clone(), green.clone(), red.clone()])
+            .expect("all");
+        let text = s
+            .export_profile(crate::profiles::DEFAULT_NAME)
+            .expect("exported");
+        s.import_profile(&text).expect("imported");
+        assert_ne!(s.selected_profile(), crate::profiles::DEFAULT_NAME);
+        assert_eq!(active(&s), [blue.clone(), green.clone(), red.clone()]);
+
+        // The PC it comes to has no top one: the next one is.
+        delete(&mut s, &[&blue]).expect("deleted");
+        s.import_profile(&text).expect("imported");
+        assert_eq!(active(&s), [green.clone(), red]);
+        let entry = &s.profile().expect("profile").entries[0];
+        assert_eq!(entry.variants, [green]);
+    }
+
+    #[test]
+    fn a_profile_saved_with_two_files_of_a_group_uses_the_first() {
+        let f = Fixture::new("severallegacy");
+        let (mut s, [red, blue, _], sounds) = three_colours(&f);
+        let both = vec![blue.clone(), red];
+        s.edit_profile(|p| p.entries[0].variants = both)
+            .expect("saved");
+        let mut s = open(&f);
+        assert_eq!(active(&s), std::slice::from_ref(&blue));
+        s.apply(&f.game(), false).expect("applied");
+        assert_eq!(placed(&f.game()), [vpk(BLUE), vpk(SOUNDS)]);
+        assert!(!s.library().pending);
+        s.switch_part(REM, &sounds, false).expect("an edit");
+        assert_eq!(chosen(&s), [blue]);
     }
 
     #[test]
@@ -4788,12 +5124,7 @@ mod tests {
             .find(|p| p.name == profile)
             .expect("profile")
             .entries[0];
-        entry
-            .variants
-            .iter()
-            .chain(&entry.add_ons)
-            .cloned()
-            .collect()
+        entry.files().cloned().collect()
     }
 
     /// `save` of the JSON file at `path` fails from now on.

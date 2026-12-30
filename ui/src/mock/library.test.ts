@@ -63,6 +63,30 @@ describe('the library mock', () => {
     devtools.setGameRunning(false);
   });
 
+  it('has several variants of a mod on, and their order waits for the game like a change', async () => {
+    history.replaceState(null, '', '/?scenario=library-versions#/library');
+    resetMock();
+    const celeste = (library: LibraryView) => library.mods.find((m) => m.id === 'gb-710003');
+    const on = (library: LibraryView) => celeste(library)?.variant_groups[0]?.active;
+    const before = await invoke<LibraryView>('library');
+    expect(on(before)).toEqual(['gb-710003-crimson', 'gb-710003-pink']);
+    expect(before.pending).toBe(false);
+    devtools.setGameRunning(true);
+    const files = ['gb-710003-pink', 'gb-710003-crimson'];
+    const changed = await invoke<Changed>('switch_variants', { modId: 'gb-710003', files });
+    expect(changed.waiting_for_game).toBe(true);
+    expect((await invoke<Pending>('pending')).changes).toMatchObject([{ kind: 'variant_order', files }]);
+    const back = await invoke<Changed>('pending_revert', { modId: 'gb-710003', aspect: 'files' });
+    expect(on(back.library)).toEqual(['gb-710003-crimson', 'gb-710003-pink']);
+    expect(back.library.pending_count).toBe(0);
+    devtools.setGameRunning(false);
+    const one = await invoke<Changed>('switch_part', { modId: 'gb-710003', file: 'gb-710003-crimson', on: false });
+    expect(on(one.library)).toEqual(['gb-710003-pink']);
+    const off = await invoke<Changed>('switch_part', { modId: 'gb-710003', file: 'gb-710003-pink', on: false });
+    expect(celeste(off.library)?.enabled).toBe(false);
+    expect(on(off.library)).toEqual(['gb-710003-pink']);
+  });
+
   it('switches the mod off with its last part', async () => {
     const changed = await invoke<Changed>('switch_part', { modId: 'gb-710001', file: 'gb-710001-1', on: false });
     const mod = changed.library.mods.find((m) => m.id === 'gb-710001');

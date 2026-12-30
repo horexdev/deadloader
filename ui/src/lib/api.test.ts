@@ -25,6 +25,7 @@ describe('api', () => {
     await api.setEnabled('local-1', false);
     await api.moveMod('local-1', 2);
     await api.switchVariant('local-1', 'local-1-1-0');
+    await api.switchVariants('local-1', ['local-1-1-1', 'local-1-1-0']);
     await api.switchPart('local-1', 'local-1-1-0', false);
     await api.choose('local-1', ['local-1-1-1']);
     await api.selectProfile('Evening');
@@ -48,6 +49,7 @@ describe('api', () => {
       ['set_enabled', { modId: 'local-1', enabled: false }],
       ['move_mod', { modId: 'local-1', index: 2 }],
       ['switch_variant', { modId: 'local-1', file: 'local-1-1-0' }],
+      ['switch_variants', { modId: 'local-1', files: ['local-1-1-1', 'local-1-1-0'] }],
       ['switch_part', { modId: 'local-1', file: 'local-1-1-0', on: false }],
       ['choose', { modId: 'local-1', files: ['local-1-1-1'] }],
       ['select_profile', { name: 'Evening' }],

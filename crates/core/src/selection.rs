@@ -1,12 +1,14 @@
 //! Which files of a mod a profile uses: after an install, when the user must pick a variant, switching variants and
 //! moving profiles to an updated file (decisions 23, 24, 136, 137, 144; flow F2, dialog D4).
 //!
-//! The rule everywhere: per variant group (files that replace each other) at most one file is active, kept in
-//! `variants`; the other files are parts used together, kept in `add_ons`. The lists only say which files are on: the
+//! The rule everywhere: per variant group (files that replace each other) one file is active, kept in `variants`; the
+//! other files are parts used together, kept in `add_ons`. The user may switch on several files of a group by hand: then
+//! `variants` keeps the top one, which wins what they share, and `more_variants` the ones under it, from the top down.
+//! Only that list puts more than one file of a group into the game. Otherwise the lists only say which files are on: the
 //! order they go into the game in comes from the grouping ([`in_game_order`]).
 //!
-//! An entry saved when the mod was grouped differently, or before an update, may keep a file in the other list. Such a
-//! file is on all the same; the next edit of the entry moves it.
+//! An entry saved when the mod was grouped differently, or before an update, may keep a file in another list. It is read
+//! as [`normalise`] would repair it; the next edit of the entry saves it so.
 
 use crate::library::{Profile, ProfileEntry};
 use crate::overlap::Grouping;
@@ -30,97 +32,147 @@ pub fn choices_needed(grouping: &Grouping, new_files: &[String]) -> Vec<Vec<Stri
 /// Makes `chosen` active for `mod_id` in `profile`: a mod new to the profile goes to the top (136); a mod already in
 /// it keeps its place and is switched on.
 pub fn install(profile: &mut Profile, mod_id: &str, grouping: &Grouping, chosen: &[String]) {
-    let index = match profile.entries.iter().position(|e| e.mod_id == mod_id) {
-        Some(i) => i,
-        None => {
-            profile.entries.insert(
-                0,
-                ProfileEntry {
-                    mod_id: mod_id.to_owned(),
-                    variants: Vec::new(),
-                    add_ons: Vec::new(),
-                    enabled: true,
-                },
-            );
-            0
-        }
-    };
-    let entry = &mut profile.entries[index];
+    let entry = entry_of(profile, mod_id);
     entry.enabled = true;
     for file in chosen {
         switch_to(entry, grouping, file);
     }
 }
 
-/// Activates `file`: in a variant group it takes the place of the group's active file; otherwise it is enabled.
+/// The entry of `mod_id`; a mod new to the profile gets one at the top (136), switched on.
+pub fn entry_of<'a>(profile: &'a mut Profile, mod_id: &str) -> &'a mut ProfileEntry {
+    let index = match profile.entries.iter().position(|e| e.mod_id == mod_id) {
+        Some(i) => i,
+        None => {
+            profile.entries.insert(0, ProfileEntry::new(mod_id, true));
+            0
+        }
+    };
+    &mut profile.entries[index]
+}
+
+/// Activates `file`: in a variant group it takes the place of the group's active file, or goes on top when the user has
+/// several of them on; otherwise it is enabled.
 pub fn switch_to(entry: &mut ProfileEntry, grouping: &Grouping, file: &str) {
-    match group_of(grouping, file) {
-        Some(group) => {
-            entry.add_ons.retain(|f| !group.contains(f));
-            match entry.variants.iter().position(|f| group.contains(f)) {
-                Some(i) => entry.variants[i] = file.to_owned(),
-                None => entry.variants.push(file.to_owned()),
+    normalise(entry, grouping);
+    let Some(group) = group_of(grouping, file) else {
+        entry.add_ons.push(file.to_owned());
+        return normalise(entry, grouping);
+    };
+    let several = entry.more_variants.iter().any(|f| group.contains(f));
+    match entry.variants.iter().position(|f| group.contains(f)) {
+        Some(i) => {
+            let before = std::mem::replace(&mut entry.variants[i], file.to_owned());
+            if several {
+                entry.more_variants.insert(0, before);
             }
         }
-        None => {
-            if !entry.add_ons.iter().any(|f| f == file) {
-                entry.add_ons.push(file.to_owned());
+        None => entry.variants.push(file.to_owned()),
+    }
+    normalise(entry, grouping);
+}
+
+/// Of every variant group with a file in `files`, exactly these are on, in this order: the first one wins what they
+/// share. Parts among them are enabled.
+pub fn switch_to_all(entry: &mut ProfileEntry, grouping: &Grouping, files: &[String]) {
+    normalise(entry, grouping);
+    for (i, file) in files.iter().enumerate() {
+        match group_of(grouping, file) {
+            Some(group) if files[..i].iter().any(|f| group.contains(f)) => {
+                entry.more_variants.push(file.clone());
             }
+            Some(group) => {
+                for list in entry.lists_mut() {
+                    list.retain(|f| !group.contains(f));
+                }
+                entry.variants.push(file.clone());
+            }
+            None => entry.add_ons.push(file.clone()),
         }
     }
     normalise(entry, grouping);
 }
 
-/// Switches a part off. Whether anything changed: a variant is left by switching to another one, and the last file
-/// that is on goes off with the mod ([`set_enabled`]).
+/// Another version of a file that is on takes its place among the files of its group.
+pub fn put_in_place(entry: &mut ProfileEntry, grouping: &Grouping, old: &str, new: &str) {
+    replace_in(entry, old, new);
+    normalise(entry, grouping);
+}
+
+/// Switches one file off. Whether anything changed: the last file that is on goes off with the mod ([`set_enabled`]).
 pub fn switch_off(entry: &mut ProfileEntry, grouping: &Grouping, file: &str) -> bool {
-    let on = || entry.variants.iter().chain(&entry.add_ons);
-    if group_of(grouping, file).is_some() || !on().any(|f| f == file) || on().all(|f| f == file) {
+    let mut left = entry.clone();
+    normalise(&mut left, grouping);
+    if !left.files().any(|f| f == file) || left.files().all(|f| f == file) {
         return false;
     }
-    entry.variants.retain(|f| f != file);
-    entry.add_ons.retain(|f| f != file);
-    normalise(entry, grouping);
+    for list in left.lists_mut() {
+        list.retain(|f| f != file);
+    }
+    // The next variant of the group moves up.
+    normalise(&mut left, grouping);
+    *entry = left;
     true
 }
 
-/// Repairs an entry against the mod's grouping: unknown files dropped, one file per group (the first listed), every
-/// file in its list.
+/// Repairs an entry against the mod's grouping: unknown files dropped, every file in its list, and one file per group
+/// (the first listed) with those of `more_variants` under it.
 pub fn normalise(entry: &mut ProfileEntry, grouping: &Grouping) {
     let mut active_groups: Vec<usize> = Vec::new();
-    let mut variants = Vec::new();
-    let mut add_ons: Vec<String> = Vec::new();
-    for file in entry.variants.iter().chain(&entry.add_ons) {
-        if let Some(g) = grouping
-            .variant_groups
-            .iter()
-            .position(|g| g.contains(file))
-        {
+    let mut fixed = ProfileEntry::new(&entry.mod_id, entry.enabled);
+    let chosen = entry.variants.iter().chain(&entry.add_ons);
+    let listed = chosen
+        .map(|f| (f, false))
+        .chain(entry.more_variants.iter().map(|f| (f, true)));
+    for (file, more) in listed {
+        if let Some(g) = group_index(grouping, file) {
             if !active_groups.contains(&g) {
                 active_groups.push(g);
-                variants.push(file.clone());
+                fixed.variants.push(file.clone());
+            } else if more && !fixed.files().any(|f| f == file) {
+                fixed.more_variants.push(file.clone());
             }
-        } else if grouping.standalone.contains(file) && !add_ons.contains(file) {
-            add_ons.push(file.clone());
+        } else if grouping.standalone.contains(file) && !fixed.add_ons.contains(file) {
+            fixed.add_ons.push(file.clone());
         }
     }
-    entry.variants = variants;
-    entry.add_ons = add_ons;
+    *entry = fixed;
 }
 
 /// The files of an entry that are on, in the order the game gets them: by the units of the grouping, so neither the list
-/// a file is kept in nor what was switched on first decides which part wins a shared texture.
+/// a file is kept in nor what was switched on first decides which part wins a shared texture. Several files of one unit
+/// go in the order the user gave them. Files the grouping doesn't know come last.
 pub fn in_game_order(entry: &ProfileEntry, grouping: &Grouping) -> Vec<String> {
-    let mut files: Vec<String> = entry
-        .variants
-        .iter()
-        .chain(&entry.add_ons)
-        .cloned()
-        .collect();
+    let mut known = entry.clone();
+    normalise(&mut known, grouping);
+    let unknown = entry
+        .files()
+        .filter(|f| group_index(grouping, f).is_none() && !grouping.standalone.contains(f));
+    let mut files: Vec<String> = known.files().chain(unknown).cloned().collect();
     files.sort_by_key(|f| {
         let unit = grouping.units.iter().position(|u| u.contains(f));
         unit.unwrap_or(usize::MAX)
     });
+    files
+}
+
+/// [`in_game_order`], working out the grouping only when there is something to order: most mods have one file.
+pub fn files_on(entry: &ProfileEntry, grouping: impl FnOnce() -> Grouping) -> Vec<String> {
+    if entry.files().nth(1).is_none() {
+        return entry.files().cloned().collect();
+    }
+    in_game_order(entry, &grouping())
+}
+
+/// `files` of one mod, first wins, in a form in which two lists are equal when the user would call them the same: the
+/// order counts only among the files of a variant group. Which part comes first is not the user's choice.
+pub fn comparable(mut files: Vec<String>, grouping: &Grouping) -> Vec<String> {
+    fn unit<'a>(file: &'a String, grouping: &'a Grouping) -> &'a String {
+        group_of(grouping, file)
+            .and_then(|g| g.first())
+            .unwrap_or(file)
+    }
+    files.sort_by(|a, b| unit(a, grouping).cmp(unit(b, grouping)));
     files
 }
 
@@ -131,18 +183,25 @@ pub fn replace_file(profiles: &mut [Profile], mod_id: &str, old: &str, new: &str
     for (i, profile) in profiles.iter_mut().enumerate() {
         let mut touched = false;
         for entry in profile.entries.iter_mut().filter(|e| e.mod_id == mod_id) {
-            for f in entry.variants.iter_mut().chain(entry.add_ons.iter_mut()) {
-                if f == old {
-                    *f = new.to_owned();
-                    touched = true;
-                }
-            }
+            touched |= replace_in(entry, old, new);
         }
         if touched {
             changed.push(i);
         }
     }
     changed
+}
+
+/// Whether the entry names `old`; `new` stands in its place then.
+fn replace_in(entry: &mut ProfileEntry, old: &str, new: &str) -> bool {
+    let mut found = false;
+    for f in entry.lists_mut().into_iter().flatten() {
+        if f == old {
+            *f = new.to_owned();
+            found = true;
+        }
+    }
+    found
 }
 
 /// The toggle in the library list: the mod keeps its place and choices. Whether anything changed.
@@ -186,12 +245,28 @@ mod tests {
     }
 
     fn entry(mod_id: &str, variants: &[&str], add_ons: &[&str]) -> ProfileEntry {
+        several(mod_id, variants, &[], add_ons)
+    }
+
+    fn several(mod_id: &str, variants: &[&str], more: &[&str], add_ons: &[&str]) -> ProfileEntry {
         ProfileEntry {
             mod_id: mod_id.into(),
             variants: s(variants),
+            more_variants: s(more),
             add_ons: s(add_ons),
             enabled: true,
         }
+    }
+
+    /// What is on; the grouping of a test may leave out the units, then in the order of the groups.
+    fn on(e: &ProfileEntry, g: &Grouping) -> Vec<String> {
+        let units = g.variant_groups.iter().cloned();
+        let units = units.chain(g.standalone.iter().map(|f| vec![f.clone()]));
+        let g = Grouping {
+            units: units.collect(),
+            ..g.clone()
+        };
+        in_game_order(e, &g)
     }
 
     fn profile(entries: Vec<ProfileEntry>) -> Profile {
@@ -304,6 +379,11 @@ mod tests {
         ] {
             assert_eq!(in_game_order(&e, &g), ["costume", "helpers-2", "hat"]);
         }
+        let e = several("rem", &["helpers-2"], &["helpers-1"], &["hat", "costume"]);
+        assert_eq!(
+            in_game_order(&e, &g),
+            ["costume", "helpers-2", "helpers-1", "hat"]
+        );
     }
 
     #[test]
@@ -316,15 +396,136 @@ mod tests {
     }
 
     #[test]
-    fn the_last_file_and_a_variant_are_not_switched_off() {
-        // The mod's own switch does that; another variant takes the place of a variant.
+    fn the_last_file_is_not_switched_off() {
+        // The mod's own switch does that.
         let g = grouping(&[&["red", "blue"]], &["hat"]);
+        for (mut only, file) in [
+            (entry("skin", &[], &["hat"]), "hat"),
+            (entry("skin", &["red"], &[]), "red"),
+        ] {
+            let before = only.clone();
+            assert!(!switch_off(&mut only, &g, file));
+            assert_eq!(only, before);
+        }
         let mut e = entry("skin", &["red"], &["hat"]);
-        assert!(!switch_off(&mut e, &g, "red"));
-        assert!(switch_off(&mut e, &g, "hat"));
-        let mut only = entry("skin", &[], &["hat"]);
-        assert!(!switch_off(&mut only, &g, "hat"));
-        assert_eq!(only, entry("skin", &[], &["hat"]));
+        assert!(!switch_off(&mut e, &g, "blue"), "off already");
+        assert!(switch_off(&mut e, &g, "red"), "the part stays on");
+        assert_eq!(e, entry("skin", &[], &["hat"]));
+    }
+
+    #[test]
+    fn several_variants_of_a_group_are_on_in_the_order_given() {
+        let g = grouping(&[&["red", "blue", "green"], &["big", "small"]], &["hat"]);
+        let mut e = entry("skin", &["red", "big"], &["hat"]);
+        switch_to_all(&mut e, &g, &s(&["green", "red"]));
+        assert_eq!(e, several("skin", &["big", "green"], &["red"], &["hat"]));
+        assert_eq!(on(&e, &g), ["green", "red", "big", "hat"]);
+        // Another order, and a file named twice.
+        switch_to_all(&mut e, &g, &s(&["red", "green", "red"]));
+        assert_eq!(e, several("skin", &["big", "red"], &["green"], &["hat"]));
+        // Back to one.
+        switch_to_all(&mut e, &g, &s(&["red"]));
+        assert_eq!(e, entry("skin", &["big", "red"], &["hat"]));
+    }
+
+    #[test]
+    fn a_file_that_joins_several_variants_goes_on_top_of_them() {
+        let g = grouping(&[&["red", "blue", "green"]], &[]);
+        let mut e = several("skin", &["red"], &["blue"], &[]);
+        switch_to(&mut e, &g, "green");
+        assert_eq!(e, several("skin", &["green"], &["red", "blue"], &[]));
+        switch_to(&mut e, &g, "blue");
+        assert_eq!(e, several("skin", &["blue"], &["green", "red"], &[]));
+    }
+
+    #[test]
+    fn another_version_of_a_variant_takes_its_place() {
+        let g = grouping(&[&["red", "blue", "blue-2"]], &[]);
+        let mut e = several("skin", &["red"], &["blue"], &[]);
+        put_in_place(&mut e, &g, "blue", "blue-2");
+        assert_eq!(e, several("skin", &["red"], &["blue-2"], &[]));
+        // It was on as well.
+        let mut e = several("skin", &["blue"], &["red", "blue-2"], &[]);
+        put_in_place(&mut e, &g, "blue", "blue-2");
+        assert_eq!(e, several("skin", &["blue-2"], &["red"], &[]));
+    }
+
+    #[test]
+    fn switching_the_top_variant_off_leaves_the_next_one_on_top() {
+        let g = grouping(&[&["red", "blue", "green"]], &[]);
+        let mut e = several("skin", &["red"], &["blue", "green"], &[]);
+        assert!(switch_off(&mut e, &g, "red"));
+        assert_eq!(e, several("skin", &["blue"], &["green"], &[]));
+        assert!(switch_off(&mut e, &g, "green"));
+        assert_eq!(e, entry("skin", &["blue"], &[]));
+    }
+
+    #[test]
+    fn two_files_of_a_group_are_both_on_only_when_the_user_said_so() {
+        // Saved when red and hat did not overlap yet, or by hand: one per group, as 0.2.2 left it.
+        let g = grouping(&[&["red", "blue", "hat"]], &[]);
+        for e in [
+            entry("skin", &["red", "blue"], &[]),
+            entry("skin", &["red"], &["hat"]),
+        ] {
+            assert_eq!(on(&e, &g), ["red"]);
+        }
+        let mut e = several("skin", &["red"], &["blue", "red", "blue"], &["hat"]);
+        assert_eq!(on(&e, &g), ["red", "blue"]);
+        normalise(&mut e, &g);
+        assert_eq!(e, several("skin", &["red"], &["blue"], &[]));
+    }
+
+    #[test]
+    fn several_variants_stay_on_when_the_grouping_changes() {
+        let e = several("skin", &["red"], &["blue", "hat"], &[]);
+        for (g, repaired) in [
+            // The top one is a part now: the next one leads the group.
+            (
+                grouping(&[&["blue", "hat"]], &["red"]),
+                several("skin", &["blue"], &["hat"], &["red"]),
+            ),
+            // One of the others is.
+            (
+                grouping(&[&["red", "blue"]], &["hat"]),
+                several("skin", &["red"], &["blue"], &["hat"]),
+            ),
+            // All are.
+            (
+                grouping(&[], &["red", "blue", "hat"]),
+                entry("skin", &[], &["red", "blue", "hat"]),
+            ),
+            // The top one is gone.
+            (
+                grouping(&[&["blue", "hat"]], &[]),
+                several("skin", &["blue"], &["hat"], &[]),
+            ),
+        ] {
+            let mut e = e.clone();
+            normalise(&mut e, &g);
+            assert_eq!(e, repaired);
+        }
+    }
+
+    #[test]
+    fn a_file_the_grouping_does_not_know_is_kept_for_the_caller() {
+        // The caller says that it is gone; without a grouping (one file) nothing is dropped either.
+        let g = grouping(&[&["red", "blue"]], &[]);
+        assert_eq!(on(&entry("skin", &["red"], &["gone"]), &g), ["red", "gone"]);
+        let none = Grouping::default();
+        assert_eq!(on(&entry("skin", &["red"], &[]), &none), ["red"]);
+    }
+
+    #[test]
+    fn an_order_is_compared_only_among_the_variants_of_a_group() {
+        let g = grouping(&[&["red", "blue"]], &["hat", "belt"]);
+        let same = |a: &[&str], b: &[&str]| comparable(s(a), &g) == comparable(s(b), &g);
+        assert!(same(
+            &["hat", "red", "belt", "blue"],
+            &["red", "blue", "belt", "hat"]
+        ));
+        assert!(!same(&["red", "blue"], &["blue", "red"]));
+        assert!(!same(&["red", "hat"], &["blue", "hat"]));
     }
 
     #[test]
@@ -340,6 +541,13 @@ mod tests {
         assert_eq!(profiles[0].entries[0], entry("skin", &["v2"], &[]));
         assert_eq!(profiles[1].entries[0], entry("skin", &[], &["v2"]));
         assert_eq!(profiles[2].entries[0], entry("skin", &["other"], &[]));
+        // Also below the top one, in its place.
+        let mut profiles = [profile(vec![several("skin", &["a"], &["v1", "b"], &[])])];
+        assert_eq!(replace_file(&mut profiles, "skin", "v1", "v2"), [0]);
+        assert_eq!(
+            profiles[0].entries[0],
+            several("skin", &["a"], &["v2", "b"], &[])
+        );
     }
 
     #[test]

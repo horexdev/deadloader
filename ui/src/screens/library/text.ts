@@ -1,7 +1,7 @@
 // What a mod's row says under its name, in the UI's language.
 import type { ModView } from '../../lib/api';
 import { t } from '../../i18n';
-import { filesInUse, isLocal, modVersion, variantName, type Overlap } from './model';
+import { filesInUse, isLocal, modVersion, variantNames, type Overlap } from './model';
 
 /** "a, b, c", with the comma of the language. */
 export function joined(parts: (string | null)[]): string {
@@ -14,15 +14,20 @@ export function origin(mod: ModView): string {
   return isLocal(mod) ? t('library-imported') : (mod.author ?? t('library-unknown-author'));
 }
 
-/** "basilisken, v2, variant greyscale, 2 files". */
+/** "basilisken, v2, variant greyscale, 2 files", or "basilisken, v2, 2 variants at once". */
 export function rowText(mod: ModView): string {
-  const variant = variantName(mod);
+  const variants = variantNames(mod);
+  const [variant] = variants;
   const files = filesInUse(mod);
   return joined([
     origin(mod),
     modVersion(mod),
-    variant && t('library-row-variant', { name: variant }),
-    files > 1 ? t('library-files-count', { count: files }) : null,
+    variants.length > 1
+      ? t('versions-row', { count: variants.length })
+      : variant === undefined
+        ? null
+        : t('library-row-variant', { name: variant }),
+    files > Math.max(1, variants.length) ? t('library-files-count', { count: files }) : null,
   ]);
 }
 

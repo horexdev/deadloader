@@ -68,7 +68,6 @@ library-live-drag = 松开即可将 { $name } 放在 { $above } 之上，第 { $
 library-unknown-author = 未知作者
 library-gamebanana = GameBanana
 library-variants = 变体
-library-active = 使用中
 library-from = 来自 { $archive }
 library-toast-enabled = 已启用 { $name }
 library-toast-disabled = 已停用 { $name }

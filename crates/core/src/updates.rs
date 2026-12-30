@@ -671,7 +671,7 @@ pub fn apply_update(
 /// Two old files replaced by one new file leave it once: in the first place it appears.
 fn drop_repeats(entry: &mut ProfileEntry) {
     let mut seen: Vec<String> = Vec::new();
-    for list in [&mut entry.variants, &mut entry.add_ons] {
+    for list in entry.lists_mut() {
         list.retain(|f| {
             if seen.contains(f) {
                 false
@@ -1540,10 +1540,9 @@ mod tests {
 
     fn entry(mod_id: &str, variants: &[&str], add_ons: &[&str]) -> ProfileEntry {
         ProfileEntry {
-            mod_id: mod_id.into(),
             variants: variants.iter().map(|s| s.to_string()).collect(),
             add_ons: add_ons.iter().map(|s| s.to_string()).collect(),
-            enabled: true,
+            ..ProfileEntry::new(mod_id, true)
         }
     }
 
