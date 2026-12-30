@@ -62,7 +62,8 @@ pub(crate) fn fields<const N: usize>(pairs: [(&str, Value); N]) -> Map<String, V
 #[cfg(test)]
 pub(crate) mod mem {
     use super::*;
-    use std::sync::Mutex;
+    use crate::test_support::Gate;
+    use std::sync::{Arc, Mutex};
 
     type AppLine = (Level, String, Map<String, Value>);
 
@@ -72,6 +73,8 @@ pub(crate) mod mem {
         pub files: Mutex<Vec<FileEvent>>,
         pub file_msgs: Mutex<Vec<String>>,
         pub app: Mutex<Vec<AppLine>>,
+        /// The worker that writes this line in the files log waits at the gate: the moment is certain.
+        pub hold: Mutex<Option<(&'static str, Arc<Gate>)>>,
     }
 
     impl MemLog {
@@ -95,6 +98,12 @@ pub(crate) mod mem {
         fn file(&self, msg: &str, event: &FileEvent) {
             self.file_msgs.lock().expect("lock").push(msg.to_owned());
             self.files.lock().expect("lock").push(event.clone());
+            let hold = self.hold.lock().expect("lock").clone();
+            if let Some((at, gate)) = hold
+                && at == msg
+            {
+                gate.pass().expect("gate");
+            }
         }
 
         fn app(&self, lvl: Level, msg: &str, fields: Map<String, Value>) -> Option<String> {

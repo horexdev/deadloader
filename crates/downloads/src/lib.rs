@@ -54,8 +54,8 @@ impl<F: Fn(&Path) -> Option<u64> + Send + Sync> FreeSpace for F {
 /// again without downloading.
 ///
 /// The user may cancel while it runs: `cancel` says so. A hook stops where that is safe (before anything is in the
-/// library) and returns any `Err`; the task is then removed with its archive. A hook past that point finishes and
-/// returns `Ok`: the task is done, the cancel came too late.
+/// library) and returns any `Err`; the task is then removed with its archive. A hook past that point doesn't ask
+/// `cancel` any more and finishes: the cancel came too late, so `Ok` means done and `Err` is a failure like any other.
 pub trait CompletionHook: Send + Sync {
     fn downloaded(
         &self,

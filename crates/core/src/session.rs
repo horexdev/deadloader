@@ -10,7 +10,9 @@ use crate::apply::{Direction, Wanted, layout, slot_of};
 use crate::engine::{Engine, EngineError, same_root};
 use crate::fs::{Counted, Disk, Logged};
 use crate::gamedir::{GuardOutcome, addons_path, ensure_mods_load};
-use crate::import::{Hooks, ImportError, ImportRequest, NoHooks, import, limits_from};
+use crate::import::{
+    ArchiveError, Hooks, ImportError, ImportRequest, Imported, NoHooks, import, limits_from,
+};
 use crate::journal::{self, FileJournal, Recovery, Step};
 use crate::library::{
     CameraNote, InstallationState, Manifest, ModelError, Profile, ProfileEntry, Section, Source,
@@ -994,10 +996,12 @@ impl Session {
         let mut profiles = self.profiles.clone();
         let changed = updates::apply_update(&mut manifest, &mut profiles, update)
             .map_err(SessionError::Update)?;
-        save_manifest(&self.manifest_path(), &manifest)?;
+        // The profiles first: when a save fails half-way, the old files don't look updated yet, so the update can be
+        // done again, also after a restart.
         for &i in &changed {
             profiles::save(&self.profiles_dir(), &profiles[i])?;
         }
+        save_manifest(&self.manifest_path(), &manifest)?;
         self.manifest = manifest;
         self.profiles = profiles;
         let added: Vec<String> = update.added.iter().map(|f| f.id.clone()).collect();
@@ -1005,15 +1009,13 @@ impl Session {
         Ok(())
     }
 
-    fn import_request(
+    /// The files of `req` in the library and its manifest, or on error nothing new in either.
+    fn add_to_library(
         &mut self,
         req: &ImportRequest,
         author: Option<&str>,
-        install: bool,
         hooks: &dyn Hooks,
-    ) -> Result<ImportOutcome, SessionError> {
-        let path = &req.source;
-        let mod_id = req.mod_id.clone();
+    ) -> Result<Imported, SessionError> {
         let mut updated = self.manifest.clone();
         let imported = import(
             &self.data_dir,
@@ -1025,14 +1027,60 @@ impl Session {
         )
         .map_err(SessionError::Import)?;
         if let Some(author) = author
-            && let Some(m) = updated.mods.iter_mut().find(|m| m.id == mod_id)
+            && let Some(m) = updated.mods.iter_mut().find(|m| m.id == req.mod_id)
             && m.author.is_none()
         {
             m.author = Some(author.to_owned());
         }
-        save_manifest(&self.manifest_path(), &updated)?;
+        if let Err(e) = save_manifest(&self.manifest_path(), &updated) {
+            let deleter = LoggedDelete {
+                inner: &Permanently,
+                log: &*self.log,
+            };
+            // What can't be deleted now is swept at the next start.
+            for id in &imported.added {
+                if let Some((_, f)) = updated.file(id) {
+                    let path = library_path(&self.data_dir, &f.library_path);
+                    let _ = deleter.delete(&path);
+                    for folder in path.ancestors().skip(1).take(2) {
+                        let _ = std::fs::remove_dir(folder);
+                    }
+                }
+            }
+            return Err(e.into());
+        }
         self.manifest = updated;
-        for id in &imported.new_files {
+        Ok(imported)
+    }
+
+    fn import_request(
+        &mut self,
+        req: &ImportRequest,
+        author: Option<&str>,
+        install: bool,
+        hooks: &dyn Hooks,
+    ) -> Result<ImportOutcome, SessionError> {
+        let path = &req.source;
+        let mod_id = req.mod_id.clone();
+        let imported = match self.add_to_library(req, author, hooks) {
+            // Not every step on the way asks. Nothing of it is in the library, so what failed doesn't matter any more
+            // to a user who cancelled. From here on nobody asks: it is in the library.
+            Err(_) if hooks.cancelled() => {
+                return Err(SessionError::Import(ImportError::Archive(
+                    ArchiveError::Cancelled,
+                )));
+            }
+            other => other?,
+        };
+        for path in &imported.repeated {
+            let event = FileEvent {
+                src: Some(path.display().to_string()),
+                ..FileEvent::new(FileOp::Delete)
+            };
+            self.log
+                .record("unpacked copy deleted: the library has the file", &event);
+        }
+        for id in &imported.added {
             if let Some((_, f)) = self.manifest.file(id) {
                 let event = FileEvent {
                     src: Some(format!("{} | {}", path.display(), f.inner_path)),
@@ -3322,6 +3370,129 @@ mod tests {
         assert_eq!(s.record_camera(&gone).expect("nothing to do"), 0);
         assert_eq!(s.record_camera(&[]).expect("nothing to do"), 0);
         assert!(!manifest.exists(), "the manifest was not written");
+    }
+
+    /// Says "cancelled" from question number `from` on, and counts the questions.
+    struct CancelFrom {
+        from: usize,
+        asked: std::cell::Cell<usize>,
+    }
+
+    impl CancelFrom {
+        fn question(from: usize) -> Self {
+            Self {
+                from,
+                asked: std::cell::Cell::new(0),
+            }
+        }
+    }
+
+    impl Hooks for CancelFrom {
+        fn cancelled(&self) -> bool {
+            let n = self.asked.get();
+            self.asked.set(n + 1);
+            n >= self.from
+        }
+    }
+
+    /// The same failing import twice: undisturbed, then with Cancel pressed after the `on_the_way` questions it asks
+    /// before it fails.
+    fn fail_then_cancel(
+        s: &mut Session,
+        source: &Path,
+        on_the_way: usize,
+    ) -> (SessionError, SessionError) {
+        let download = haze_download(1_480_331, "haze_v2.vpk");
+        let never = CancelFrom::question(usize::MAX);
+        let failed = s
+            .import_download_with(source, &download, &never)
+            .expect_err("fails");
+        assert_eq!(never.asked.get(), on_the_way + 1, "once more at the end");
+        let late = CancelFrom::question(on_the_way);
+        let cancelled = s
+            .import_download_with(source, &download, &late)
+            .expect_err("fails");
+        (failed, cancelled)
+    }
+
+    fn is_cancelled(e: &SessionError) -> bool {
+        matches!(
+            e,
+            SessionError::Import(ImportError::Archive(ArchiveError::Cancelled))
+        )
+    }
+
+    #[test]
+    fn a_cancelled_import_that_fails_before_the_library_has_it_is_cancelled() {
+        let f = Fixture::new("cancelfail");
+        let mut s = open(&f);
+        let broken = f.dir.join("17.bin");
+        std::fs::write(&broken, b"not a vpk").expect("source");
+        let (failed, cancelled) = fail_then_cancel(&mut s, &broken, 3);
+        assert!(
+            matches!(failed, SessionError::Import(ImportError::NotAVpk { .. })),
+            "nobody cancelled: {failed:?}"
+        );
+        assert!(is_cancelled(&cancelled), "{cancelled:?}");
+        assert!(s.manifest().mods.is_empty());
+        assert!(!f.data().join("library").join("gb-655209").exists());
+    }
+
+    #[test]
+    fn an_import_that_cannot_be_saved_is_taken_back() {
+        let f = Fixture::new("cancelsave");
+        let mut s = open(&f);
+        let source = f.source("17.bin", &[("models/haze/body.vmdl_c", 1)]);
+        let folder = f.data().join("library").join("gb-655209");
+        let blocker = f.data().join("manifest.json.tmp");
+        std::fs::create_dir_all(&blocker).expect("the manifest can't be written");
+        let (failed, cancelled) = fail_then_cancel(&mut s, &source, 4);
+        assert!(!is_cancelled(&failed), "nobody cancelled: {failed:?}");
+        assert!(is_cancelled(&cancelled), "{cancelled:?}");
+        assert!(s.manifest().mods.is_empty());
+        assert!(!folder.exists(), "no file without its mod");
+        std::fs::remove_dir(&blocker).expect("unblocked");
+        s.import_download(&source, &haze_download(1_480_331, "haze_v2.vpk"))
+            .expect("imported");
+        assert_eq!(s.manifest().mods[0].files.len(), 1);
+    }
+
+    #[test]
+    fn an_update_that_could_not_be_saved_goes_on_after_a_restart() {
+        let f = Fixture::new("updateretry");
+        let (mut s, v1, new) = haze_v1_and_its_update(&f, "models/haze/body.vmdl_c");
+        let update = ConfirmedUpdate {
+            mod_id: "gb-655209".to_owned(),
+            added: Vec::new(),
+            mappings: vec![Mapping {
+                old: v1,
+                new: Some(new[0].clone()),
+            }],
+            version: None,
+        };
+        let blocker = f.data().join("profiles").join("Default.json.tmp");
+        std::fs::create_dir_all(&blocker).expect("the profile can't be written");
+        s.apply_update(&update).expect_err("not saved");
+        drop(s);
+        std::fs::remove_dir(&blocker).expect("unblocked");
+
+        let mut s = open(&f);
+        let again = s
+            .import_update_file(&f.dir.join("2.bin"), &haze_download(2, "haze.vpk"))
+            .expect("v2 again");
+        assert_eq!(again.new_files, new, "the files that are there");
+        let proposals = s.propose_update("gb-655209", 1, &new).expect("proposed");
+        let mappings = proposals
+            .iter()
+            .map(|p| Mapping {
+                old: p.old.clone(),
+                new: p.new_file().map(str::to_owned),
+            })
+            .collect();
+        s.apply_update(&ConfirmedUpdate { mappings, ..update })
+            .expect("applied");
+        assert_eq!(chosen(&s), new, "v2 is on instead of v1");
+        assert_eq!(s.manifest().mods[0].files.len(), 2);
     }
 
     #[test]

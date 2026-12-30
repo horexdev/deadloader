@@ -92,6 +92,9 @@ impl Drop for TempDir {
 #[derive(Debug, Default)]
 pub struct Gate {
     state: Mutex<GateState>,
+    /// How many have come to the gate so far.
+    reached: Mutex<usize>,
+    came: Condvar,
     changed: Condvar,
 }
 
@@ -119,7 +122,20 @@ impl Gate {
         self.changed.notify_all();
     }
 
+    /// Waits until somebody stands at the gate (or went through).
+    pub fn wait_reached(&self) {
+        let reached = self.reached.lock().expect("lock");
+        let (reached, timeout) = self
+            .came
+            .wait_timeout_while(reached, Duration::from_secs(20), |n| *n == 0)
+            .expect("lock");
+        drop(reached);
+        assert!(!timeout.timed_out(), "nobody came to the gate");
+    }
+
     pub(crate) fn pass(&self) -> io::Result<()> {
+        *self.reached.lock().expect("lock") += 1;
+        self.came.notify_all();
         let mut state = self.state.lock().expect("lock");
         loop {
             match *state {
