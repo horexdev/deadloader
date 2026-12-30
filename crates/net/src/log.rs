@@ -34,8 +34,9 @@ pub enum HopOutcome {
         location: Option<String>,
         /// Set when this response will be retried after the given wait.
         retry_in: Option<Duration>,
-        /// A success with nothing in it, although the request needs a body ([`crate::Request::body_required`]).
-        empty: bool,
+        /// The bytes that came, for a success with nothing in it (none, or only whitespace) although the request needs a
+        /// body ([`crate::Request::body_required`]).
+        empty: Option<u64>,
     },
     /// Refused without contacting the host.
     Blocked(BlockReason),

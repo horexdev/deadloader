@@ -87,6 +87,7 @@ e5 = GameBanana yoğun.
         { $reason ->
             [rate_limited] Kısa sürede çok fazla istek gönderildi.
             [server] GameBanana sunucusu bir hata bildirdi.
+            [not_working] GameBanana şu anda düzgün çalışmıyor.
            *[other] Çok fazla istek var veya sunucuda bir hata oluştu.
         }
     .todo =

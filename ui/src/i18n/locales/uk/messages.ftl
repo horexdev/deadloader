@@ -97,6 +97,7 @@ e5 = GameBanana перевантажений.
         { $reason ->
             [rate_limited] Забагато запитів за короткий час.
             [server] Сервер GameBanana повідомив про помилку.
+            [not_working] GameBanana зараз працює з перебоями.
            *[other] Забагато запитів або помилка сервера.
         }
     .todo =

@@ -97,6 +97,7 @@ e5 = GameBanana jest przeciążone.
         { $reason ->
             [rate_limited] Zbyt wiele żądań w krótkim czasie.
             [server] Serwer GameBanana zgłosił błąd.
+            [not_working] GameBanana nie działa teraz prawidłowo.
            *[other] Zbyt wiele żądań lub błąd serwera.
         }
     .todo =
