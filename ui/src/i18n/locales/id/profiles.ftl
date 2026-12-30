@@ -1,24 +1,14 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profil
-profiles-count =
-    { $count ->
-       *[other] { $count } profil
-    }
-profiles-in-game = Di game sekarang: { $list }
-profiles-in-game-item = “{ $name }” di { $drive }
-profiles-in-game-none = Tidak ada profil di game saat ini.
-profiles-import = Impor…
+profiles-lead = Profil mengingat mod mana yang aktif dan urutannya
+profiles-import = Dari file
 profiles-import-title = Impor profil dari file .json
 profiles-import-dialog = Impor profil
 profiles-export-dialog = Ekspor profil
 profiles-file-filter = Profil deadloader
 profiles-new = Profil baru
 profiles-selected = Dipilih
-profiles-applied = Diterapkan
-profiles-not-applied = Belum diterapkan
 profiles-selected-title = Profil yang Anda ubah di Pustaka dan mainkan
-profiles-pending-title = Terapkan atau Main memasukkannya ke folder game
-profiles-applied-title = File-nya sekarang ada di folder game di { $drive }
 profiles-select = Pilih
 profiles-select-of = Pilih “{ $name }”
 profiles-more-of = Tindakan lain untuk “{ $name }”
@@ -39,12 +29,20 @@ profiles-mods =
        *[other] { $count } mod aktif
     }
 profiles-mods-none = Tidak ada mod aktif
-profiles-applied-when = Diterapkan { $when }
-profiles-last-applied = Terakhir diterapkan { $when }
-profiles-never-applied = Belum pernah diterapkan
+profiles-mod-count =
+    { $count ->
+       *[other] { $count } mod
+    }
+profiles-mod-count-none = Belum ada mod
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = Ada di game
+profiles-state-now-on = Ada di game di { $drive }
+profiles-state-waiting = Belum ada di game
+profiles-state-waiting-on = Belum ada di game di { $drive }
+profiles-state-was = Terakhir di game { $when }
+profiles-state-was-on = Terakhir di game di { $drive } { $when }
+profiles-applied-at = Diterapkan: { $when }
 profiles-just-now = baru saja
-profiles-preview-empty = Pilih profil ini, lalu aktifkan mod untuknya di Pustaka.
-profiles-footnote = Profil adalah daftar mod aktif beserta urutan, varian, dan versinya. Memilihnya tidak mengunduh atau menghapus apa pun. Terapkan hanya mengubah file yang berbeda.
 profiles-copy-name = { $name } (salinan)
 profiles-copy-name-n = { $name } (salinan { $number })
 profiles-new-title = Profil baru
@@ -57,11 +55,6 @@ profiles-installation = Folder game
 profiles-installation-hint = Sama seperti “{ $name }”. Anda bisa mengubahnya nanti dari menu profil.
 profiles-new-note = Membuat profil tidak memilih atau menerapkannya. Game tidak berubah.
 profiles-create = Buat profil
-profiles-pending-what = Profil “{ $name }” belum ada di game
-profiles-pending-why-other = Folder game di { $drive } masih berisi “{ $other }”. Terapkan profil ini sekarang, atau tekan Main untuk menerapkannya dan memulai game.
-profiles-pending-why-empty = Folder game di { $drive } saat ini tidak berisi mod dari deadloader. Terapkan profil ini sekarang, atau tekan Main untuk menerapkannya dan memulai game.
-profiles-keep = Pertahankan “{ $name }”
-profiles-apply = Terapkan “{ $name }”
 profiles-other-what = “{ $name }” memakai folder game lain
 profiles-other-why = Terapkan dan Main memakai { $path }. Game di { $drive } tetap memakai “{ $other }”.
 profiles-other-why-empty = Terapkan dan Main memakai { $path }. Game di { $drive } tidak berubah.
@@ -107,16 +100,6 @@ profiles-d9-local-mode = Katalog nonaktif (mode lokal), jadi deadloader tidak bi
 profiles-d9-after = Apa pun pilihannya, “{ $name }” menjadi profil yang dipilih tetapi tidak diterapkan. Folder game baru berubah saat Anda menekan Terapkan atau Main.
 profiles-import-without = Impor tanpa mod itu
 profiles-download-missing = Unduh yang hilang ({ $count })
-profiles-turned-off =
-    { $count ->
-       *[other] { $count } mod dinonaktifkan
-    }
-profiles-turned-on =
-    { $count ->
-       *[other] { $count } mod diaktifkan
-    }
-profiles-differ = Hanya file yang berbeda yang diubah.
-profiles-same = Mod yang sama sudah ada di game. Hanya urutan dan varian yang diperiksa.
 profiles-deleted = Profil “{ $name }” dihapus
 profiles-deleted-not-applied = Profil itu tidak diterapkan, jadi folder game tidak berubah.
 profiles-deleted-applied =

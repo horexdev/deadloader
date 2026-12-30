@@ -137,8 +137,8 @@ describe('the catalog model', () => {
     expect(fileAction({ fileId: 99, modId: 700_000, mod, updates: report, tasks: [] })).toEqual({ kind: 'update' });
   });
 
-  it('writes the byline as author · category → hero', () => {
-    expect(byline(card(0))).toBe('lumen · Skins → Haze');
+  it('writes the byline as author, category → hero', () => {
+    expect(byline(card(0))).toBe('lumen, Skins → Haze');
     expect(byline({ ...card(0), author: null, subcategory: null })).toBe('Skins');
   });
 

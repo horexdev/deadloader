@@ -1,30 +1,31 @@
-<!-- One profile (board Profiles): its markers (selected, applied, not applied yet), mods, game installation and last
-     apply, the first mods by name, Select, and the "more" menu. Renaming happens in place. -->
+<!-- One profile (board Profiles): its name and whether it is in the game, its first mods as pictures and how many there
+     are, Select (or "Selected"), and the menu. Every row has the same height and the same columns, so nothing moves when
+     another one is selected. Renaming happens in place. -->
 <script lang="ts">
-  import { tooltip } from '../../lib/components/tooltip';
-  import CircleDot from '@lucide/svelte/icons/circle-dot';
-  import CirclePlus from '@lucide/svelte/icons/copy-plus';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import CopyPlus from '@lucide/svelte/icons/copy-plus';
   import FileOutput from '@lucide/svelte/icons/file-output';
   import FolderCog from '@lucide/svelte/icons/folder-cog';
-  import Gamepad from '@lucide/svelte/icons/gamepad-2';
-  import Layers from '@lucide/svelte/icons/layers';
-  import ListTodo from '@lucide/svelte/icons/list-todo';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash from '@lucide/svelte/icons/trash';
   import { tick } from 'svelte';
   import Button from '../../lib/components/Button.svelte';
   import FieldError from '../../lib/components/FieldError.svelte';
-  import PathTooltip from '../../lib/components/PathTooltip.svelte';
-  import type { ProfileOverview } from '../../lib/api';
+  import ModThumb from '../../lib/components/ModThumb.svelte';
+  import RowMenu, { type RowMenuItem } from '../../lib/components/RowMenu.svelte';
+  import { tooltip } from '../../lib/components/tooltip';
+  import { imageUrl, type ImageId, type ProfileOverview } from '../../lib/api';
   import { formatDate, formatTime, language, t } from '../../i18n';
-  import { capitalize, driveOf, since } from './profiles';
+  import { PICTURES, capitalize, modList, rootOf, since, stateOf } from './profiles';
 
   interface Props {
     profile: ProfileOverview;
     selected: boolean;
-    /** The game folder it goes into. */
-    root: string | null;
+    /** Whether changes of the selected profile wait to go into the game; null for the other profiles. */
+    waits: boolean | null;
+    /** The game folders deadloader knows. */
+    installations: readonly string[];
+    /** The pictures of the mods by id; null until the core has answered. */
+    pictures: Record<string, ImageId> | null;
     now: number;
     /** The last profile can't be deleted. */
     deletable: boolean;
@@ -44,7 +45,9 @@
   const {
     profile,
     selected,
-    root,
+    waits,
+    installations,
+    pictures,
     now,
     deletable,
     renaming,
@@ -60,25 +63,49 @@
   }: Props = $props();
 
   const uid = $props.id();
-  let menuOpen = $state(false);
-  let menu: HTMLElement | undefined = $state();
   let field: HTMLInputElement | undefined = $state();
 
-  const mods = $derived(profile.mods === 0 ? t('profiles-mods-none') : t('profiles-mods', { count: profile.mods }));
-  const when = $derived.by(() => {
-    const at = profile.last_applied_unix_ms;
-    if (at === null) {
-      return { text: t('profiles-never-applied'), exact: '' };
-    }
-    const relative = since(at, now, language()) ?? t('profiles-just-now');
-    const text = profile.applied ? t('profiles-applied-when', { when: relative }) : t('profiles-last-applied', { when: relative });
-    return { text: capitalize(text), exact: `${formatDate(at)}, ${formatTime(at)}` };
+  const game = $derived(stateOf(profile, waits, installations));
+  const line = $derived.by(() => {
+    const id = `profiles-state-${game.kind}${game.drive ? '-on' : ''}`;
+    const at = profile.last_applied_unix_ms ?? now;
+    const when = since(at, now, language()) ?? t('profiles-just-now');
+    // In some languages the line starts with the time ("3 gün önce oyundaydı").
+    return capitalize(t(id, { drive: game.drive ?? '', when }));
   });
-  const preview = $derived(profile.mod_names.length > 0 ? profile.mod_names.join(', ') : t('profiles-preview-empty'));
-  const pending = $derived(selected && !profile.applied);
+  /** The whole path matters only when there is a choice. */
+  const folder = $derived(installations.length > 1 ? rootOf(profile, installations) : null);
+  const appliedAt = $derived.by(() => {
+    const at = profile.last_applied_unix_ms;
+    return at === null ? null : t('profiles-applied-at', { when: `${formatDate(at)}, ${formatTime(at)}` });
+  });
+  const names = $derived(modList(profile.mod_names));
+  const shown = $derived(profile.mod_ids.slice(0, PICTURES));
+
+  const actions: RowMenuItem[] = $derived([
+    { label: t('profiles-rename'), icon: Pencil, onchoose: onrename },
+    { label: t('profiles-duplicate'), icon: CopyPlus, onchoose: onduplicate },
+    { label: t('profiles-export'), icon: FileOutput, onchoose: onexport },
+    { label: t('profiles-change-installation'), icon: FolderCog, onchoose: oninstallation },
+    {
+      label: t('profiles-delete-confirm'),
+      icon: Trash,
+      danger: true,
+      unavailable: deletable ? undefined : t('profiles-delete-last'),
+      onchoose: ondelete,
+    },
+  ]);
+
+  function pictureOf(id: string): string | null | undefined {
+    if (pictures === null) {
+      return undefined;
+    }
+    const picture = pictures[id];
+    return picture ? imageUrl(picture) : null;
+  }
 
   $effect(() => {
-    if (renaming && field) {
+    if (field) {
       const input = field;
       void tick().then(() => {
         input.focus();
@@ -86,27 +113,6 @@
       });
     }
   });
-
-  async function toggleMenu() {
-    menuOpen = !menuOpen;
-    if (menuOpen) {
-      await tick();
-      menu?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    }
-  }
-
-  function choose(action: () => void) {
-    menuOpen = false;
-    action();
-  }
-
-  function menuKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      menuOpen = false;
-    }
-  }
 
   function renameKeydown(event: KeyboardEvent) {
     if (event.key === 'Enter') {
@@ -120,293 +126,174 @@
   }
 </script>
 
-<div class={['pf-row', selected && 'is-sel', menuOpen && 'is-menu']} role="listitem" aria-current={selected ? 'true' : undefined}>
-  <span class="pf-tile" aria-hidden="true"><Layers class="dl-icon" /></span>
-  <div class="pf-main">
-    {#if renaming}
-      <div class="dl-field rename">
-        <div class="rename-line">
-          <div class="dl-input rename-input">
-            <input
-              bind:this={field}
-              type="text"
-              data-rename="true"
-              value={renaming.value}
-              aria-label={t('profiles-name-label')}
-              aria-invalid={renaming.error ? 'true' : 'false'}
-              aria-describedby={`${uid}-msg`}
-              oninput={(event) => onrenameinput(event.currentTarget.value)}
-              onkeydown={renameKeydown}
-            />
-          </div>
-          <Button size="sm" label={t('profiles-save')} onclick={onrenamesave} />
-          <Button size="sm" variant="ghost" label={t('profiles-cancel')} onclick={onrenamecancel} />
+<div class={['pf-row', selected && 'is-sel']} role="listitem" aria-current={selected ? 'true' : undefined}>
+  {#if renaming}
+    <div class="dl-field rename">
+      <div class="rename-line">
+        <div class="dl-input rename-input">
+          <input
+            bind:this={field}
+            type="text"
+            data-rename="true"
+            value={renaming.value}
+            aria-label={t('profiles-name-label')}
+            aria-invalid={renaming.error ? 'true' : 'false'}
+            aria-describedby={`${uid}-msg`}
+            oninput={(event) => onrenameinput(event.currentTarget.value)}
+            onkeydown={renameKeydown}
+          />
         </div>
-        {#if renaming.error}
-          <FieldError id={`${uid}-msg`} message={renaming.error} />
-        {:else}
-          <span class="dl-field__hint" id={`${uid}-msg`}>{t('profiles-rename-hint')}</span>
-        {/if}
+        <Button label={t('profiles-save')} onclick={onrenamesave} />
+        <Button variant="ghost" label={t('profiles-cancel')} onclick={onrenamecancel} />
       </div>
-    {:else}
-      <div class="pf-nameline">
-        <span class="pf-name" {@attach tooltip({ text: profile.name ?? '' })}>{profile.name}</span>
-        {#if selected}
-          <span class="pf-mark pf-mark--sel" {@attach tooltip({ text: t('profiles-selected-title') ?? '' })}
-            ><CircleDot class="dl-icon" />{t('profiles-selected')}</span
-          >
-        {/if}
-        {#if profile.applied}
-          <span class="pf-mark pf-mark--app" {@attach tooltip({ text: (t('profiles-applied-title', { drive: driveOf(root) })) ?? '' })}
-            ><Gamepad class="dl-icon" />{t('profiles-applied')}</span
-          >
-        {/if}
-        {#if pending}
-          <span class="pf-mark pf-mark--pend" {@attach tooltip({ text: t('profiles-pending-title') ?? '' })}
-            ><ListTodo class="dl-icon" />{t('profiles-not-applied')}</span
-          >
-        {/if}
-      </div>
-    {/if}
-    <div class="pf-meta">
-      <span>{mods}</span>
-      {#if root}<span class="pf-sep">·</span><span class="pf-path"><PathTooltip path={root} /></span>{/if}
-      <span class="pf-sep">·</span><span {@attach tooltip({ text: (when.exact || undefined) ?? '' })}>{when.text}</span>
+      {#if renaming.error}
+        <FieldError id={`${uid}-msg`} message={renaming.error} />
+      {:else}
+        <span class="dl-field__hint" id={`${uid}-msg`}>{t('profiles-rename-hint')}</span>
+      {/if}
     </div>
-    <div class="pf-preview" {@attach tooltip({ text: preview ?? '' })}>{preview}</div>
-  </div>
-  <div class="pf-actions">
-    {#if !selected && !renaming}
-      <Button size="sm" class="select" label={t('profiles-select')} aria-label={t('profiles-select-of', { name: profile.name })} onclick={onselect} />
-    {/if}
-    <button
-      type="button"
-      class="dl-btn dl-btn--ghost dl-btn--icon dl-btn--sm"
-      aria-haspopup="menu"
-      aria-expanded={menuOpen ? 'true' : 'false'}
-      aria-label={t('profiles-more-of', { name: profile.name })}
-      {@attach tooltip({ text: t('profiles-more-of', { name: profile.name }) ?? '' })}
-      onclick={() => void toggleMenu()}><Ellipsis class="dl-icon" /></button
-    >
-    {#if menuOpen}
-      <div class="pf-catcher" role="presentation" onclick={() => (menuOpen = false)}></div>
-      <!-- svelte-ignore a11y_interactive_supports_focus -->
-      <div class="dl-menu pf-menu" role="menu" aria-label={t('profiles-more-of', { name: profile.name })} bind:this={menu} onkeydown={menuKeydown}>
-        <button type="button" class="dl-option" role="menuitem" onclick={() => choose(onrename)}
-          ><Pencil class="dl-icon" />{t('profiles-rename')}</button
-        >
-        <button type="button" class="dl-option" role="menuitem" onclick={() => choose(onduplicate)}
-          ><CirclePlus class="dl-icon" />{t('profiles-duplicate')}</button
-        >
-        <button type="button" class="dl-option" role="menuitem" onclick={() => choose(onexport)}
-          ><FileOutput class="dl-icon" />{t('profiles-export')}</button
-        >
-        <button type="button" class="dl-option" role="menuitem" onclick={() => choose(oninstallation)}
-          ><FolderCog class="dl-icon" />{t('profiles-change-installation')}</button
-        >
-        <div class="dl-menu__sep" role="separator"></div>
-        <button
-          type="button"
-          class="dl-option pf-danger"
-          role="menuitem"
-          aria-disabled={deletable ? 'false' : 'true'}
-          {@attach tooltip({ text: (deletable ? undefined : t('profiles-delete-last')) ?? '' })}
-          onclick={() => deletable && choose(ondelete)}
-          ><Trash class="dl-icon" />{t('profiles-delete-confirm')}</button
-        >
-      </div>
+  {:else}
+    <div class="pf-main">
+      <span class="pf-name" {@attach tooltip({ text: profile.name })}>{profile.name}</span>
+      <span
+        class={['pf-game', `is-${game.kind}`, waits && 'is-pending']}
+        {@attach tooltip({ text: appliedAt ?? folder ?? '', sub: appliedAt ? (folder ?? undefined) : undefined })}>{line}</span
+      >
+    </div>
+    <div class="pf-mods">
+      {#if shown.length > 0}
+        <!-- Focusable on purpose: the tooltip names the mods, also for the keyboard. -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="pf-pictures" role="img" tabindex="0" aria-label={names} {@attach tooltip({ text: names })}>
+          {#each shown as id (id)}<ModThumb src={pictureOf(id)} />{/each}
+        </div>
+      {/if}
+      <span class="pf-count"
+        >{profile.mods === 0 ? t('profiles-mod-count-none') : t('profiles-mod-count', { count: profile.mods })}</span
+      >
+    </div>
+  {/if}
+  <div class="pf-action">
+    {#if selected}
+      <span class="pf-selected" {@attach tooltip({ text: t('profiles-selected-title') })}>{t('profiles-selected')}</span>
+    {:else if !renaming}
+      <Button class="select" label={t('profiles-select')} aria-label={t('profiles-select-of', { name: profile.name })} onclick={onselect} />
     {/if}
   </div>
+  <RowMenu label={t('profiles-more-of', { name: profile.name })} items={actions} />
 </div>
 
 <style>
-  /* From ProfilesScreen.dc.html: the profile row and its menu. */
+  /* Board Profiles: flat rows on the columns of the list (Screen.svelte). */
   .pf-row {
-    position: relative;
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    gap: 12px;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    min-height: 84px;
-    padding: 12px 12px 12px 16px;
-    box-sizing: border-box;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    padding: 14px 8px 14px 12px;
+    border-bottom: 1px solid var(--line);
   }
 
   .pf-row.is-sel {
     background: var(--surface-raised);
   }
 
-  .pf-row.is-menu {
-    z-index: 410;
-  }
-
-  .pf-tile {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    box-sizing: border-box;
-    border-radius: var(--radius-sm);
-    background: var(--surface-sunken);
-    border: 1px solid var(--line);
-    color: var(--ink-subtle);
-  }
-
-  .pf-row.is-sel .pf-tile {
-    color: var(--ink);
-  }
-
   .pf-main {
     display: grid;
-    gap: 4px;
-    min-width: 0;
+    min-width: 220px;
   }
 
-  .pf-nameline {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    min-width: 0;
-  }
-
-  .pf-name {
-    font: var(--type-title-sm);
-    color: var(--ink);
+  .pf-name,
+  .pf-game {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    justify-self: start;
     max-width: 100%;
   }
 
-  .pf-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    height: 20px;
-    padding: 0 8px 0 6px;
-    border-radius: var(--radius-xs);
-    font: var(--type-caption-strong);
-    white-space: nowrap;
-    cursor: default;
-  }
-
-  .pf-mark :global(.dl-icon) {
-    width: 12px;
-    height: 12px;
-  }
-
-  .pf-mark--sel {
-    color: var(--ink-muted);
-    background: var(--surface-raised);
-  }
-
-  .pf-mark--app {
-    color: var(--active-text);
-    background: var(--surface-raised);
-  }
-
-  .pf-mark--pend {
-    color: var(--warning);
-    background: var(--surface-raised);
-  }
-
-  .pf-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font: var(--type-body-sm);
-    color: var(--ink-muted);
-    white-space: nowrap;
-  }
-
-  .pf-meta > span {
-    flex: none;
-  }
-
-  .pf-meta > .pf-path {
-    flex: 0 1 auto;
-    min-width: 0;
-    display: flex;
-  }
-
-  .pf-path :global(.dl-path__text) {
-    max-width: none;
-  }
-
-  .pf-sep {
-    color: var(--ink-disabled);
-  }
-
-  .pf-preview {
-    font: var(--type-caption);
-    color: var(--ink-subtle);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .pf-actions {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .pf-menu {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-    z-index: 100;
-    min-width: 248px;
-  }
-
-  .pf-menu .dl-option {
-    width: 100%;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    font: var(--type-body);
+  .pf-name {
+    font: 600 16px/22px var(--font-sans);
     color: var(--ink);
+  }
+
+  .pf-game {
+    font: var(--type-body-sm);
+    color: var(--ink-subtle);
+  }
+
+  .pf-game.is-now {
+    color: var(--active-text);
+  }
+
+  .pf-game.is-pending {
+    color: var(--warning);
+  }
+
+  .pf-mods {
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .pf-pictures {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    border-radius: var(--radius-xs);
+  }
+
+  /* In a narrow window the last pictures go, so that the count always has its place right after them. */
+  @container (width < 440px) {
+    .pf-pictures > :global(:nth-child(n + 5)) {
+      display: none;
+    }
+  }
+
+  @container (width < 370px) {
+    .pf-pictures > :global(:nth-child(n + 4)) {
+      display: none;
+    }
+  }
+
+  @container (width < 300px) {
+    .pf-pictures > :global(:nth-child(n + 3)) {
+      display: none;
+    }
+  }
+
+  .pf-pictures:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .pf-count {
+    flex: none;
+    color: var(--ink-muted);
     white-space: nowrap;
   }
 
-  .pf-menu .dl-option:hover {
-    background: var(--surface-hover);
+  .pf-action {
+    justify-self: end;
   }
 
-  .pf-menu .dl-option:focus-visible {
-    outline: none;
-    background: var(--surface-hover);
-    box-shadow: inset 0 0 0 2px var(--focus);
-  }
-
-  .pf-menu .dl-option.pf-danger {
-    color: var(--danger);
-  }
-
-  .pf-menu .dl-option[aria-disabled='true'] {
-    color: var(--ink-disabled);
-    cursor: not-allowed;
-    background: transparent;
-  }
-
-  .pf-catcher {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
+  /* It takes the button's place, so the second click of a double click lands on it. */
+  .pf-selected {
+    user-select: none;
+    font: var(--type-body-sm);
+    color: var(--ink-subtle);
+    white-space: nowrap;
   }
 
   .rename {
+    grid-column: 1 / 3;
     max-width: 480px;
   }
 
   .rename-line {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }

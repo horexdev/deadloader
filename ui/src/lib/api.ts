@@ -136,6 +136,8 @@ export interface ProfileOverview {
   game_root: string | null;
   /** Enabled mods. */
   mods: number;
+  /** Their ids and names, in the profile's order. */
+  mod_ids: string[];
   mod_names: string[];
   /** Its files are in its game folder now (153). */
   applied: boolean;
@@ -828,6 +830,8 @@ export const library = {
   /** D6: delete a mod (no `files`) or some of its files, permanently or to the recycle bin for this deletion only. */
   remove: (modId: string, files: string[] | null, deletion: 'permanent' | 'recycle_bin') =>
     call<Removed>('remove', { modId, files, deletion }),
+  /** The pictures of these mods for a list, by mod id (`imageUrl`); a mod without one is left out. */
+  pictures: (modIds: string[]) => call<Record<string, ImageId>>('mod_pictures', { modIds }),
   /** Notepad (`asFile`) or File Explorer with the item selected. */
   show: (place: Place, asFile: boolean) => call<null>('show_place', { place, asFile }),
 };

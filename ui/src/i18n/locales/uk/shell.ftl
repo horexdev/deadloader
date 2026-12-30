@@ -14,6 +14,8 @@ sidebar-close = Закрити бічну панель
 profile-applied = У грі
 profile-not-applied = Ще не в грі
 profile-button = Профіль { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = Переглянути зміни
 profile-see-changes =
     { $count ->
         [one] Переглянути { $count } зміну

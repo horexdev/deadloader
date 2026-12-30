@@ -1,24 +1,14 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = 配置方案
-profiles-count =
-    { $count ->
-       *[other] { $count } 个配置方案
-    }
-profiles-in-game = 当前在游戏中：{ $list }
-profiles-in-game-item = { $drive } 上的“{ $name }”
-profiles-in-game-none = 当前没有配置方案在游戏中。
-profiles-import = 导入…
+profiles-lead = 配置方案会记住启用了哪些模组以及它们的顺序
+profiles-import = 从文件导入
 profiles-import-title = 从 .json 文件导入配置方案
 profiles-import-dialog = 导入配置方案
 profiles-export-dialog = 导出配置方案
 profiles-file-filter = deadloader 配置方案
 profiles-new = 新建配置方案
 profiles-selected = 已选择
-profiles-applied = 已应用
-profiles-not-applied = 尚未应用
 profiles-selected-title = 你在库中编辑并用来游玩的配置方案
-profiles-pending-title = 点击“应用”或“开始游戏”会将它放入游戏文件夹
-profiles-applied-title = 它的文件现在位于 { $drive } 上的游戏文件夹中
 profiles-select = 选择
 profiles-select-of = 选择“{ $name }”
 profiles-more-of = “{ $name }”的更多操作
@@ -39,12 +29,20 @@ profiles-mods =
        *[other] 已启用 { $count } 个模组
     }
 profiles-mods-none = 未启用模组
-profiles-applied-when = { $when }应用
-profiles-last-applied = 上次应用：{ $when }
-profiles-never-applied = 从未应用
+profiles-mod-count =
+    { $count ->
+       *[other] { $count } 个模组
+    }
+profiles-mod-count-none = 还没有模组
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = 在游戏中
+profiles-state-now-on = 在 { $drive } 的游戏中
+profiles-state-waiting = 尚未进入游戏
+profiles-state-waiting-on = 尚未进入 { $drive } 的游戏
+profiles-state-was = { $when }在游戏中
+profiles-state-was-on = { $when }在 { $drive } 的游戏中
+profiles-applied-at = 应用时间：{ $when }
 profiles-just-now = 刚刚
-profiles-preview-empty = 选择此配置方案，然后在库中为它启用模组。
-profiles-footnote = 配置方案是已启用模组及其顺序、变体和版本的列表。选择它不会下载或删除任何内容。“应用”只会更改不同的文件。
 profiles-copy-name = { $name }（副本）
 profiles-copy-name-n = { $name }（副本 { $number }）
 profiles-new-title = 新建配置方案
@@ -57,11 +55,6 @@ profiles-installation = 游戏文件夹
 profiles-installation-hint = 与“{ $name }”相同。之后可以在配置方案的菜单中更改。
 profiles-new-note = 新建配置方案不会选择或应用它。游戏不会改变。
 profiles-create = 创建配置方案
-profiles-pending-what = 配置方案“{ $name }”尚未进入游戏
-profiles-pending-why-other = { $drive } 上的游戏文件夹中仍是“{ $other }”。现在应用此配置方案，或点击“开始游戏”来应用它并启动游戏。
-profiles-pending-why-empty = { $drive } 上的游戏文件夹中目前没有来自 deadloader 的模组。现在应用此配置方案，或点击“开始游戏”来应用它并启动游戏。
-profiles-keep = 保留“{ $name }”
-profiles-apply = 应用“{ $name }”
 profiles-other-what = “{ $name }”使用另一个游戏文件夹
 profiles-other-why = “应用”和“开始游戏”使用 { $path }。{ $drive } 上的游戏保留“{ $other }”。
 profiles-other-why-empty = “应用”和“开始游戏”使用 { $path }。{ $drive } 上的游戏不会改变。
@@ -107,16 +100,6 @@ profiles-d9-local-mode = 目录已关闭（本地模式），因此 deadloader �
 profiles-d9-after = 无论哪种方式，“{ $name }”都会成为已选择的配置方案，但不会被应用。在你点击“应用”或“开始游戏”之前，游戏文件夹不会改变。
 profiles-import-without = 不带它们导入
 profiles-download-missing = 下载缺少的模组 ({ $count })
-profiles-turned-off =
-    { $count ->
-       *[other] 已停用 { $count } 个模组
-    }
-profiles-turned-on =
-    { $count ->
-       *[other] 已启用 { $count } 个模组
-    }
-profiles-differ = 只更改了不同的文件。
-profiles-same = 相同的模组已在游戏中。只检查了顺序和变体。
 profiles-deleted = 已删除配置方案“{ $name }”
 profiles-deleted-not-applied = 它未被应用，因此游戏文件夹没有改变。
 profiles-deleted-applied =

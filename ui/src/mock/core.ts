@@ -114,6 +114,7 @@ function onLibrary(): boolean {
 function withLibrary(s: Omit<State, 'libraryMock'>): State {
   const full = s as State;
   full.libraryMock = new LibraryMock({
+    applied: () => profilesPreview.markApplied(full.profileData, full.library.selected_profile),
     get library() {
       return full.library;
     },
@@ -271,6 +272,11 @@ export function resetMock(): void {
   activated.clear();
   // Profiles (S5): a fourth profile on a second installation (153).
   state.profiles = [...state.profiles, 'Sasha'];
+  if (currentScenario() === 'profiles-many') {
+    state.profiles.push(...profilesPreview.MANY);
+    state.library.mods = [0, 1, 2, 3, 4, 5, 6, 8, 9].map((i) => libraryMod(i, i !== 2, i === 3));
+    state.library.conflicts = [];
+  }
   state.profileData = profilesPreview.fresh(state.profiles, state.library);
 }
 
@@ -683,9 +689,24 @@ const handlers: Record<string, (args: Args) => unknown> = {
   },
   profile_names: () => [...state.profiles],
   select_profile: (args) => {
+    // Like the core: the profile that is left keeps its mods, the selected one brings its own.
+    const { info } = state.profileData;
+    const left = info[state.library.selected_profile];
+    const elsewhere = profilesPreview.folderOf(state.profileData, state.library.selected_profile) !== profilesPreview.folderOf(state.profileData, String(args.name));
+    if (left) {
+      left.mods = state.library.mods.filter((m) => m.enabled).map((m) => m.id);
+    }
+    const mods = info[String(args.name)]?.mods ?? [];
+    for (const m of state.library.mods) {
+      m.enabled = mods.includes(m.id);
+    }
     state.library.selected_profile = String(args.name);
+    state.library.applied_profile = profilesPreview.appliedIn(state.profileData, String(args.name));
     state.library.pending = state.library.selected_profile !== state.library.applied_profile;
     state.library.pending_count = state.library.pending ? 1 : 0;
+    if (elsewhere && !state.library.pending) {
+      state.libraryMock.enterFolder();
+    }
     return structuredClone(state.library);
   },
   create_profile: (args) => {

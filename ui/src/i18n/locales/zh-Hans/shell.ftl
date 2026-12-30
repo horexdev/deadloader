@@ -14,6 +14,8 @@ sidebar-close = 关闭侧边栏
 profile-applied = 已应用到游戏
 profile-not-applied = 尚未应用到游戏
 profile-button = 配置方案 { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = 查看更改
 profile-see-changes = 查看 { $count } 项更改
 game-found = 已找到 Deadlock
 game-running = Deadlock 正在运行

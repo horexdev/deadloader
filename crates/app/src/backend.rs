@@ -2,7 +2,7 @@
 //! decision 138 (edits to the applied profile take effect at once while the game is closed).
 
 use crate::events::Notice;
-use deadloader_core::library::CameraState;
+use deadloader_core::library::{CameraState, Source};
 use deadloader_core::log::{Clock, FileEvent, FileOp, Outcome};
 use deadloader_core::message::{Area, MessageId, ToUserMessage, UserMessage, from_io};
 use deadloader_core::profiles::ProfileError;
@@ -849,6 +849,24 @@ impl Backend {
         listed: &[deadloader_core::updates::RemoteFile],
     ) -> Result<deadloader_core::session::LinkReport, UserMessage> {
         self.with(|s| Ok(s.link_mod(mod_id, section, gamebanana_id, listed)?))
+    }
+
+    /// The GameBanana mod behind each of these library mods; mods added from the PC have none and are left out.
+    pub fn gamebanana_mods(
+        &self,
+        mod_ids: &[String],
+    ) -> Result<Vec<(String, deadloader_core::library::Section, u64)>, UserMessage> {
+        self.with(|s| {
+            Ok(s.manifest()
+                .mods
+                .iter()
+                .filter(|m| mod_ids.contains(&m.id))
+                .filter_map(|m| match m.source {
+                    Source::GameBanana { section, mod_id } => Some((m.id.clone(), section, mod_id)),
+                    Source::Local { .. } => None,
+                })
+                .collect())
+        })
     }
 
     /// "Link" by hand: these files of a linked mod came from GameBanana file `remote_file_id`.
@@ -2384,6 +2402,41 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn only_mods_from_gamebanana_have_a_page_to_take_a_picture_from() {
+        let f = Fixture::new("pictures");
+        let backend = f.backend(&FakeGame::default());
+        backend
+            .import_paths(&[f.mod_file("wraith.vpk", "models/wraith/body.vmdl_c")])
+            .expect("imported");
+        backend
+            .install_download(
+                &f.mod_file("1.bin", "models/haze/body.vmdl_c"),
+                &haze(1),
+                &deadloader_core::import::NoHooks,
+            )
+            .expect("installed");
+        let library = backend.library().expect("library");
+        let ids: Vec<String> = library.mods.iter().map(|m| m.id.clone()).collect();
+        assert_eq!(ids.len(), 2);
+        let downloaded = library
+            .mods
+            .iter()
+            .find(|m| m.name == "Haze V2")
+            .expect("in the library")
+            .id
+            .clone();
+        assert_eq!(
+            backend.gamebanana_mods(&ids).expect("found"),
+            [(
+                downloaded,
+                deadloader_core::library::Section::Mod,
+                haze(1).mod_id
+            )]
+        );
+        assert_eq!(backend.gamebanana_mods(&[]).expect("none asked"), []);
+    }
+
+    #[test]
     fn a_clear_update_is_applied_and_goes_into_the_game() {
         let f = Fixture::new("update");
         let game = FakeGame {
@@ -3590,6 +3643,7 @@ pub(crate) mod tests {
                 "applied",
                 "game_root",
                 "last_applied_unix_ms",
+                "mod_ids",
                 "mod_names",
                 "mods",
                 "name"

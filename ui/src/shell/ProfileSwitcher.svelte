@@ -8,6 +8,7 @@
   import type { AppState } from '../lib/app.svelte';
   import { once } from '../lib/once';
   import { t } from '../i18n';
+  import { profileBlock } from './profile-block';
 
   interface Props {
     app: AppState;
@@ -30,7 +31,15 @@
   let width = $state(MIN_W);
 
   const selected = $derived(app.library?.selected_profile ?? '');
-  const applied = $derived(app.library?.applied_profile ?? null);
+  /** The selected profile's line is the one under its name in the sidebar. */
+  const block = $derived(profileBlock({ library: app.library, game: app.game, applying: false }).profile);
+  const states = $derived(
+    names.map((name) =>
+      name === selected
+        ? { text: block.state, pending: block.pending }
+        : { text: name === app.library?.applied_profile ? t('profile-applied') : undefined, pending: false },
+    ),
+  );
 
   function place() {
     const rect = anchor.getBoundingClientRect();
@@ -119,7 +128,7 @@
   onkeydown={keydown}
 >
   <div role="listbox" id={`${uid}-list`} aria-label={t('nav-profiles')}>
-    {#each names as name (name)}
+    {#each names as name, i (name)}
       <div
         class="dl-option option"
         role="option"
@@ -134,8 +143,10 @@
         }}
       >
         <span class="check">{#if name === selected}<Check class="dl-icon" />{/if}</span>
-        <span class="name">{name}</span>
-        {#if name === applied}<span class="state">{t('profiles-applied')}</span>{/if}
+        <span class="what">
+          <span class="name">{name}</span>
+          {#if states[i]?.text}<span class={['state', states[i].pending && 'is-pending']}>{states[i].text}</span>{/if}
+        </span>
       </div>
     {/each}
   </div>
@@ -186,17 +197,25 @@
     color: var(--ink);
   }
 
-  .name {
+  /* As on the profile button: the state under the name, so that neither cuts the other. */
+  .what {
+    display: grid;
     flex: 1 1 auto;
     min-width: 0;
+  }
+
+  .name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .state {
-    flex: none;
-    font: var(--type-caption);
+    font: var(--type-body-sm);
     color: var(--active-text);
+  }
+
+  .state.is-pending {
+    color: var(--warning);
   }
 </style>

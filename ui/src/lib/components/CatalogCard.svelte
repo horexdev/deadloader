@@ -1,4 +1,4 @@
-<!-- CatalogCard (design: CatalogCard.md): one GameBanana mod in the virtualized catalog grid. The title link is
+<!-- CatalogCard (board Catalog): one GameBanana mod in the virtualized catalog grid. The title link is
      stretched over the whole card, so the card is one click target with one focus ring; the favourite and quick
      install buttons sit above it. Its size comes from the grid cell (16:9 thumbnail + fixed info block). -->
 <script lang="ts">
@@ -10,15 +10,13 @@
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up';
   import WifiOff from '@lucide/svelte/icons/wifi-off';
-  import Badge, { type BadgeVariant } from './Badge.svelte';
   import Button from './Button.svelte';
   import Spinner from './Spinner.svelte';
-  import type { IconComponent } from './types';
 
-  export interface CardBadge {
-    icon: IconComponent;
+  /** What the library knows about the mod, in words at the end of the last line, in place of the date. */
+  export interface CardStatus {
+    kind: 'installed' | 'update' | 'busy';
     label: string;
-    variant: BadgeVariant;
   }
 
   export interface QuickInstall {
@@ -42,7 +40,7 @@
   interface Props {
     href: string;
     title: string;
-    /** "author · category". */
+    /** "author, category". */
     byline: string;
     /** Thumbnail URL (pick the 220 or 530 px variant with `thumbVariant`); null shows the missing-image box. */
     thumb?: string | null;
@@ -53,16 +51,14 @@
     /** Relative date on the card, exact date as tooltip. */
     date: string;
     dateTitle: string;
-    /** Installed version, update available and so on (at most two). */
-    badges?: CardBadge[];
+    /** Installed, an update is waiting, or "Installing · 62 %". */
+    status?: CardStatus | undefined;
     /** Shows the favourite button when set; it stays visible while true. */
     favourite?: boolean;
     favouriteLabel?: string;
     /** Only for mods with exactly one file. */
     quickInstall?: QuickInstall;
-    /** "Installing · 62 %" in the meta line. */
-    progressText?: string;
-    /** Offline and not saved: dims the card, says why in the meta line and stops the link. */
+    /** Offline and not saved: dims the card, says why in the last line and stops the link. */
     offline?: string;
     error?: boolean;
     /** Blurred tile until revealed for this session. */
@@ -86,11 +82,10 @@
     likesLabel,
     date,
     dateTitle,
-    badges = [],
+    status,
     favourite,
     favouriteLabel = '',
     quickInstall,
-    progressText,
     offline,
     error = false,
     nsfw = null,
@@ -109,6 +104,14 @@
   // The thumbnail's skeleton and spinner sit under the picture until it has loaded; then they leave the DOM, so
   // nothing turns while idle.
   const loading = $derived(!missing && src !== loadedSrc);
+
+  let link: HTMLAnchorElement | undefined = $state();
+  /** The title has one line; its tooltip shows the whole one, only when it was cut (measured when it is asked for). */
+  const wholeTitle = {
+    get text() {
+      return link && link.scrollWidth > link.clientWidth ? title : '';
+    },
+  };
 
   function handleLinkClick(event: MouseEvent) {
     if (offline) {
@@ -162,11 +165,6 @@
         >
       </div>
     {/if}
-    {#if badges.length > 0}
-      <div class="dl-card__badges">
-        {#each badges as badge (badge.label)}<Badge icon={badge.icon} label={badge.label} variant={badge.variant} />{/each}
-      </div>
-    {/if}
   </div>
   <div class="dl-card__body">
     <h3 class="dl-card__title">
@@ -176,19 +174,25 @@
         {tabindex}
         data-grid-focus
         aria-disabled={offline ? 'true' : undefined}
+        {@attach tooltip(wholeTitle)}
+        bind:this={link}
         onclick={handleLinkClick}>{title}</a
       >
     </h3>
     <div class="dl-card__author">{byline}</div>
     <div class="dl-card__meta">
-      <span {@attach tooltip({ text: likesLabel ?? '' })}
+      <span class="dl-card__likes" {@attach tooltip({ text: likesLabel ?? '' })}
         ><ThumbsUp class="dl-icon" /><span aria-hidden="true">{likes}</span><span class="dl-visually-hidden"
           >{likesLabel}</span
         ></span
       >
-      <span {@attach tooltip({ text: dateTitle ?? '' })}>{date}</span>
-      {#if offline}<span><WifiOff class="dl-icon" />{offline}</span>{/if}
-      {#if progressText}<span>{progressText}</span>{/if}
+      {#if offline}
+        <span class="dl-card__status"><WifiOff class="dl-icon" /> {offline}</span>
+      {:else if status}
+        <span class={['dl-card__status', `is-${status.kind}`]}>{status.label}</span>
+      {:else}
+        <span class="dl-card__status" {@attach tooltip({ text: dateTitle ?? '' })}>{date}</span>
+      {/if}
       {#if quickInstall}
         <Button
           class="dl-card__install dl-card__quick"

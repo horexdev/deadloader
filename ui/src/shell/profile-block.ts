@@ -28,12 +28,14 @@ export function profileBlock({ library, game, applying }: Now): { profile: Sideb
     };
   }
   const state = t('profile-not-applied');
+  // Another profile is in the game (or none): the core counts the switch as one, but all the mods change.
+  const switched = library.applied_profile !== name;
   const running = game?.running === true;
   return {
     profile: { name, state, pending: true, label: t('profile-button', { name, state }) },
     waiting: {
-      count: formatNumber(count),
-      see: t('profile-see-changes', { count }),
+      count: switched ? undefined : formatNumber(count),
+      see: switched ? t('profile-see-switch') : t('profile-see-changes', { count }),
       apply: {
         label: applying ? t('play-applying') : t('library-apply'),
         reason: running ? t('library-close-to-apply') : missing ? t('library-toggle-missing') : undefined,
