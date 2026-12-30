@@ -346,4 +346,19 @@ describe('the mod page (S3)', () => {
     await settle();
     expect(location.hash).toBe('#/catalog');
   });
+
+  it('installs a file and switches a variant once on a double click', async () => {
+    const { target } = await open('#/catalog/mod/700000');
+    const rows = () => [...target.querySelectorAll<HTMLElement>('.file')];
+    const switchTo = button(rows()[1] as HTMLElement, 'Switch to');
+    switchTo.click();
+    switchTo.click();
+    const install = button(rows()[2] as HTMLElement, 'Install');
+    install.click();
+    await settle();
+    install.click();
+    await settle();
+    expect(called('switch_variant')).toHaveLength(1);
+    expect(called('download_install')).toHaveLength(1);
+  });
 });
