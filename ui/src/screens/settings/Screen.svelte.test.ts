@@ -224,6 +224,7 @@ describe('the Settings screen', () => {
       click(button(target, 'Roll back…'));
       await settle();
       const confirm = button(one(document.body, '[role="alertdialog"]'), 'Roll back');
+      expect(working(), 'its room is kept before the work starts').toBe('');
       vi.useFakeTimers();
       confirm.focus();
       click(confirm);
@@ -249,6 +250,7 @@ describe('the Settings screen', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }));
       flushSync();
       const confirm = button(dialog, 'Roll back, delete and close');
+      expect(working(), 'its room is kept before the work starts').toBe('');
       vi.useFakeTimers();
       confirm.focus();
       click(confirm);

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
@@ -119,5 +121,13 @@ describe('Dialog', () => {
     const footerStart = createRawSnippet(() => ({ render: () => '<button class="folder">Open folder</button>' }));
     const { target } = render(Dialog, { title: 'x', children: body, footer, footerStart, oncancel: vi.fn() });
     expect(one(target, '.dl-dialog__foot .dl-dialog__foot-start .folder')).toBeTruthy();
+  });
+
+  it('lets a sentence at the start of the footer wrap, so the buttons keep their place when it appears', () => {
+    // Read as text: the tests have no layout. A sentence can be as narrow as its longest word, a button only as its label.
+    const source = readFileSync(join(process.cwd(), 'src/lib/components/Dialog.svelte'), 'utf8');
+    const rule = /\.dl-dialog__foot-start \{([^}]*)\}/.exec(source)?.[1] ?? '';
+    expect(rule).toMatch(/flex: 1 1 0;/);
+    expect(rule).toMatch(/min-width: min-content;/);
   });
 });

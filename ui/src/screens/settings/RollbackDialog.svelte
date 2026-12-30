@@ -104,7 +104,7 @@
     </label>
   {/if}
   {#snippet footerStart()}
-    {#if busy}<StillWorking />{/if}
+    <StillWorking {busy} />
   {/snippet}
   {#snippet footer()}
     <Button label={t('settings-cancel')} disabled={busy} data-autofocus onclick={oncancel} />

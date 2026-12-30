@@ -125,7 +125,7 @@
     <span class="dl-field__hint" id="d8-hint">{matches ? t('settings-d8-hint-ok') : t('settings-d8-hint')}</span>
   </div>
   {#snippet footerStart()}
-    {#if deleting}<StillWorking />{/if}
+    <StillWorking busy={deleting} />
   {/snippet}
   {#snippet footer()}
     <Button label={t('settings-cancel')} disabled={deleting} data-autofocus onclick={oncancel} />

@@ -403,7 +403,7 @@ settings-d8-hint = Przycisk usuwania odblokuje się, gdy słowo się zgadza.
 settings-d8-hint-ok = Potwierdzono. Tego nie da się cofnąć.
 settings-d8-type-first = Najpierw wpisz „{ $word }”
 settings-d8-deleting = Usuwanie…
-settings-still-working = To jeszcze trwa. Okno zamknie się samo, gdy wszystko będzie gotowe.
+settings-still-working = To jeszcze trwa. Potem okno zamknie się samo.
 settings-d8-confirm = Usuń i zamknij
 settings-d8-confirm-rollback = Przywróć, usuń i zamknij
 

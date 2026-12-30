@@ -396,7 +396,7 @@ settings-d8-hint = O botão de excluir é liberado quando a palavra confere.
 settings-d8-hint-ok = Confirmado. Não dá para desfazer.
 settings-d8-type-first = Digite "{ $word }" primeiro
 settings-d8-deleting = Excluindo…
-settings-still-working = Ainda em andamento. A janela fecha sozinha quando terminar.
+settings-still-working = Ainda em andamento. Depois fecha sozinha.
 settings-d8-confirm = Excluir e fechar
 settings-d8-confirm-rollback = Reverter, excluir e fechar
 

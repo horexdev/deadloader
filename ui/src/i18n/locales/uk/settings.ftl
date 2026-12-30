@@ -403,7 +403,7 @@ settings-d8-hint = Кнопка видалення стане доступною
 settings-d8-hint-ok = Підтверджено. Це не можна скасувати.
 settings-d8-type-first = Спершу введіть «{ $word }»
 settings-d8-deleting = Видалення…
-settings-still-working = Ще працюємо. Вікно закриється саме, коли все буде готово.
+settings-still-working = Ще працюємо. Потім вікно закриється саме.
 settings-d8-confirm = Видалити і закрити
 settings-d8-confirm-rollback = Відкотити, видалити і закрити
 
