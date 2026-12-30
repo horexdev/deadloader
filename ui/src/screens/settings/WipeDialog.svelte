@@ -8,7 +8,7 @@
   import Button from '../../lib/components/Button.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
   import PathTooltip from '../../lib/components/PathTooltip.svelte';
-  import StillWorking from './StillWorking.svelte';
+  import StillWorking from '../../lib/components/StillWorking.svelte';
   import { maintenance, type WipeSummary } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { formatDate, formatList, formatSize, t } from '../../i18n';

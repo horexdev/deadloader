@@ -4,7 +4,7 @@
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import Button from '../../lib/components/Button.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
-  import StillWorking from './StillWorking.svelte';
+  import StillWorking from '../../lib/components/StillWorking.svelte';
   import { api, maintenance } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { t } from '../../i18n';

@@ -10,6 +10,8 @@
     value: string;
     /** At most two words in English; the control grows (and wraps as a whole) in longer languages. */
     label: string;
+    /** Quiet number after the label: how many this option shows. */
+    count?: string;
     disabled?: boolean;
   }
 
@@ -26,6 +28,8 @@
     onchange?: (value: string) => boolean | undefined;
     /** The arrow keys only move the focus; Space, Enter or a click selects. For a choice that opens a dialog. */
     manual?: boolean;
+    /** Without the frame, for a filter in a row of tools. */
+    plain?: boolean;
   }
 
   let {
@@ -37,6 +41,7 @@
     error,
     onchange,
     manual = false,
+    plain = false,
   }: Props = $props();
 
   const uid = $props.id();
@@ -87,7 +92,7 @@
 </script>
 
 <div
-  class={['dl-seg', error && 'is-error']}
+  class={['dl-seg', plain && 'dl-seg--plain', error && 'is-error']}
   role="radiogroup"
   aria-label={label}
   aria-busy={busy ? 'true' : undefined}
@@ -107,7 +112,7 @@
       onclick={() => select(index)}
       onkeydown={(event) => handleKeydown(event, index)}
     >
-      {#if checked && busy}<Spinner />{/if}{option.label}
+      {#if checked && busy}<Spinner />{/if}{option.label}{#if option.count !== undefined}<span class="dl-seg__count">{` ${option.count}`}</span>{/if}
     </button>
   {/each}
 </div>

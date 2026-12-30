@@ -11,6 +11,12 @@ class FakeResizeObserver {
   disconnect(): void {}
 }
 vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+  configurable: true,
+  get(this: HTMLElement) {
+    return this.classList.contains('viewport') ? 800 : 0;
+  },
+});
 
 const { app } = await import('../../lib/app.svelte');
 const { router } = await import('../../lib/router.svelte');
@@ -33,11 +39,6 @@ async function start(scenario?: string): Promise<HTMLElement> {
   Object.assign(app, { pendingOpen: false, mapping: null, updates: null, updatesAt: null, toasts: [], gameinfoForeign: false, progress: null });
   await app.start();
   const { target } = render(Screen, {});
-  // happy-dom has no layout: give the list a viewport.
-  for (const viewport of all(target, '.viewport')) {
-    Object.defineProperty(viewport, 'clientHeight', { value: 800, configurable: true });
-    viewport.dispatchEvent(new Event('scroll'));
-  }
   await settle();
   return target;
 }
@@ -54,6 +55,49 @@ function names(root: ParentNode): string[] {
   return all(root, '.dl-row__name').map((n) => n.textContent ?? '');
 }
 
+/** The sections by their headings: the mods in each, with the numbers they show. */
+function sections(root: ParentNode): Record<string, string[]> {
+  return Object.fromEntries(
+    all(root, 'section.part').map((part) => [
+      one(part, 'h2').textContent ?? '',
+      all(part, '.dl-row').map((row) => [row.querySelector('.dl-row__number')?.textContent, one(row, '.dl-row__name').textContent].filter(Boolean).join(' ')),
+    ]),
+  );
+}
+
+function row(root: ParentNode, name: string): HTMLElement {
+  const found = all(root, '.dl-row').find((r) => one(r, '.dl-row__name').textContent === name);
+  if (!found) {
+    throw new Error(`no row "${name}"`);
+  }
+  return found;
+}
+
+const toggleOf = (r: HTMLElement) => one<HTMLInputElement>(r, 'input[role=switch]');
+
+function pointer(root: ParentNode, into: boolean): void {
+  fire(one(root, '.viewport'), into ? 'pointerenter' : 'pointerleave', { bubbles: false });
+}
+
+async function choose(root: ParentNode, mod: string, item: string): Promise<void> {
+  click(one(row(root, mod), '[aria-haspopup="menu"]'));
+  await settle();
+  const found = all(root, '[role="menuitem"]').find((i) => i.textContent?.trim() === item);
+  if (!found) {
+    throw new Error(`no "${item}" in the menu of ${mod}`);
+  }
+  click(found);
+  await settle();
+}
+
+const menuOf = async (root: ParentNode, mod: string): Promise<string[]> => {
+  click(one(row(root, mod), '[aria-haspopup="menu"]'));
+  await settle();
+  const items = all(root, '[role="menuitem"]').map((i) => i.textContent?.trim() ?? '');
+  keydown(document.activeElement ?? document.body, 'Escape');
+  return items;
+};
+
 beforeEach(() => {
   vi.useRealTimers();
 });
@@ -64,15 +108,306 @@ afterEach(() => {
 });
 
 describe('the Library screen', () => {
-  it('lists the profile’s mods in order with their badges and the tab counts', async () => {
+  it('separates the mods that are on, in the profile’s order, from the others, by name', async () => {
     const target = await start();
-    expect(names(target).slice(0, 2)).toEqual(['Haze — Midnight Bloom', 'Yamato — Ember Coat']);
     expect(one(target, 'h1').textContent).toBe('Library');
-    expect(target.textContent).toContain('9 of 11 enabled');
-    expect(target.textContent).toContain('Conflict · wins');
-    expect(target.textContent).toContain('Update available');
-    const tabs = all(target, '[role=tab]').map((t) => t.textContent?.replace(/\s+/g, ' ').trim());
-    expect(tabs).toEqual(['All 11', 'Enabled 9', 'Disabled 2', 'Updates 1', 'Conflicts 2', 'Local 1']);
+    expect(one(target, '.sub').textContent).toMatch(/^11 mods, 459\sMB on disk$/);
+    const lists = sections(target);
+    expect(Object.keys(lists)).toEqual(['On in profile Default', 'Off']);
+    expect(lists['On in profile Default']?.slice(0, 3)).toEqual([
+      '1 Haze — Midnight Bloom',
+      '2 Yamato — Ember Coat',
+      '3 Celeste — Coral Reef',
+    ]);
+    expect(lists['On in profile Default']).toHaveLength(9);
+    expect(lists.Off).toEqual(['haze_nightshift', 'Wraith — Formal']);
+    expect(all(target, '.dl-section__count').map((c) => c.textContent)).toEqual(['9', '2']);
+    expect(target.textContent).toContain('The higher a mod, the more it counts');
+  });
+
+  it('filters by what needs attention, each with its count, and searches', async () => {
+    const target = await start();
+    const filters = all(target, '[role=radiogroup] [role=radio]');
+    expect(filters.map((f) => f.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['All 11', 'With an update 1', 'Overlapping 2']);
+    click(filters[2] as HTMLElement);
+    await settle();
+    expect(names(target)).toEqual(['Yamato — Ember Coat', 'Yamato — Porcelain']);
+    // The number stays the mod's place in the whole order.
+    expect(all(target, '.dl-row__number').map((n) => n.textContent)).toEqual(['2', '5']);
+    click(filters[0] as HTMLElement);
+    const search = one<HTMLInputElement>(target, 'input[type=search]');
+    search.value = 'your pc';
+    fire(search, 'input');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await settle();
+    expect(names(target)).toEqual(['haze_nightshift']);
+    search.value = 'nothing like this';
+    fire(search, 'input');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await settle();
+    expect(target.textContent).toContain('Nothing found');
+    expect(target.querySelector('section.part')).toBeNull();
+  });
+
+  it('says in the row whom the mod covers and who covers it, the first by name and how many more', async () => {
+    const target = await start('library-overlaps');
+    const notes = (name: string) => all(row(target, name), '.dl-row__note').map((n) => n.textContent);
+    expect(notes('Haze — Midnight Bloom')).toEqual(['Covers Yamato — Porcelain and 2 more']);
+    expect(notes('Yamato — Porcelain')).toEqual(['Covered by Yamato — Ember Coat and 1 more', 'Covers Seven — Storm Glass']);
+    expect(notes('Celeste — Coral Reef')).toEqual([]);
+    expect(target.querySelector('.dl-row .dl-badge')).toBeNull();
+  });
+
+  it('says author, version, variant and how many files in the row', async () => {
+    const target = await start();
+    const sub = (name: string) => one(row(target, name), '.dl-row__sub').firstElementChild?.textContent;
+    expect(sub('Haze — Midnight Bloom')).toBe('lumen, v2');
+    expect(sub('Celeste — Coral Reef')).toBe('velvet.paw, v1, variant celeste_coral_pink');
+    expect(sub('McGinnis — Brass Knight')).toBe('orbit, v1, 2 files');
+    expect(sub('haze_nightshift')).toBe('Added from your PC');
+  });
+
+  it('folds a section away and back', async () => {
+    const target = await start();
+    const head = all(target, '.dl-section__head')[0] as HTMLElement;
+    const fold = one(head, 'button');
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    click(fold);
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    expect(names(target)).toEqual(['haze_nightshift', 'Wraith — Formal']);
+    click(fold);
+    expect(names(target)).toHaveLength(11);
+  });
+
+  describe('a mod that was just switched', () => {
+    const states = (target: HTMLElement) => all(target, '.dl-row').map((r) => `${one(r, '.dl-row__name').textContent}: ${toggleOf(r).checked}`);
+
+    it('stays where it is while the pointer is in the list, then moves', async () => {
+      const target = await start();
+      const before = names(target);
+      pointer(target, true);
+      for (const name of ['Yamato — Ember Coat', 'Celeste — Coral Reef', 'haze_nightshift']) {
+        fire(one(target, '.viewport'), 'pointerdown');
+        toggleOf(row(target, name)).focus();
+        toggleOf(row(target, name)).click();
+        await settle();
+      }
+      expect(names(target)).toEqual(before);
+      expect(states(target)).toContain('Yamato — Ember Coat: false');
+      expect(states(target)).toContain('haze_nightshift: true');
+      expect(one(row(target, 'Yamato — Ember Coat'), '.dl-row__number').textContent).toBe('2');
+      expect(one(row(target, 'Abrams — Ashen Veil'), '.dl-row__number').textContent).toBe('7');
+      // The counts say how many are on now.
+      expect(all(target, '.dl-section__count').map((c) => c.textContent)).toEqual(['8', '3']);
+      pointer(target, false);
+      await settle();
+      const lists = sections(target);
+      expect(lists.Off).toEqual(['Celeste — Coral Reef', 'Wraith — Formal', 'Yamato — Ember Coat']);
+      expect(lists['On in profile Default']).toContain('6 haze_nightshift');
+      expect(lists['On in profile Default']).toHaveLength(8);
+    });
+
+    it('stays while the keyboard is in the list, then moves', async () => {
+      const target = await start();
+      const before = names(target);
+      const first = row(target, before[0] ?? '');
+      first.focus();
+      keydown(first, ' ');
+      await settle();
+      expect(app.library?.mods[0]?.enabled).toBe(false);
+      expect(names(target)).toEqual(before);
+      keydown(document.body, 'Tab');
+      one(target, 'input[type=search]').focus();
+      await settle();
+      expect(sections(target).Off).toContain(before[0]);
+    });
+
+    it('can’t be dragged where it no longer belongs', async () => {
+      const target = await start();
+      pointer(target, true);
+      toggleOf(row(target, 'Yamato — Ember Coat')).click();
+      await settle();
+      expect(row(target, 'Yamato — Ember Coat').querySelector('.dl-row__grip')).toBeNull();
+      expect(await menuOf(target, 'Yamato — Ember Coat')).toEqual(['Mod page', 'Open folder', 'Delete mod']);
+    });
+
+    it('keeps the focus on its switch when it moves', async () => {
+      const target = await start();
+      pointer(target, true);
+      fire(one(target, '.viewport'), 'pointerdown');
+      const toggle = toggleOf(row(target, 'Yamato — Ember Coat'));
+      toggle.focus();
+      toggle.click();
+      await settle();
+      pointer(target, false);
+      await settle();
+      await settle();
+      expect(document.activeElement).toBe(toggleOf(row(target, 'Yamato — Ember Coat')));
+    });
+
+    it('leaves a filter it no longer fits only once the list is left', async () => {
+      const target = await start();
+      click(all(target, '[role=radio]')[2] as HTMLElement);
+      await settle();
+      pointer(target, true);
+      toggleOf(row(target, 'Yamato — Ember Coat')).click();
+      await settle();
+      expect(names(target)).toEqual(['Yamato — Ember Coat', 'Yamato — Porcelain']);
+      pointer(target, false);
+      await settle();
+      expect(names(target)).toEqual([]);
+      expect(target.textContent).toContain('Nothing found');
+    });
+  });
+
+  describe('the menu of a mod', () => {
+    it('has what can be done with it; one that is off has no order', async () => {
+      const target = await start();
+      expect(await menuOf(target, 'Celeste — Coral Reef')).toEqual([
+        'Move to the very top',
+        'Move up',
+        'Move down',
+        'Mod page',
+        'Open folder',
+        'Delete mod',
+      ]);
+      expect(await menuOf(target, 'Wraith — Formal')).toEqual(['Mod page', 'Open folder', 'Delete mod']);
+      expect(await menuOf(target, 'haze_nightshift')).toEqual(['Open folder', 'Delete mod']);
+    });
+
+    it('moves the mod among those that are on, and keeps the focus on its button', async () => {
+      const target = await start();
+      const on = () => sections(target)['On in profile Default']?.map((n) => n.replace(/^\d+ /, '')) ?? [];
+      const first = on();
+      // Between Abrams and Lash in the profile stand two mods that are off.
+      await choose(target, 'Lash — Velvet Dusk', 'Move up');
+      expect(on().slice(6, 8)).toEqual(['Lash — Velvet Dusk', 'Abrams — Ashen Veil']);
+      expect(document.activeElement).toBe(one(row(target, 'Lash — Velvet Dusk'), '[aria-haspopup="menu"]'));
+      await choose(target, 'Lash — Velvet Dusk', 'Move down');
+      expect(on()).toEqual(first);
+      await choose(target, 'Lash — Velvet Dusk', 'Move to the very top');
+      expect(on().slice(0, 2)).toEqual(['Lash — Velvet Dusk', first[0]]);
+    });
+
+    it('says why the first can’t go up and the last can’t go down', async () => {
+      const target = await start();
+      const items = async (mod: string) => {
+        click(one(row(target, mod), '[aria-haspopup="menu"]'));
+        await settle();
+        const off = all(target, '[role="menuitem"][aria-disabled="true"]').map((i) => i.textContent?.trim());
+        keydown(document.activeElement ?? document.body, 'Escape');
+        return off;
+      };
+      expect(await items('Haze — Midnight Bloom')).toEqual(['Move to the very top', 'Move up']);
+      expect(await items('Seven — Storm Glass')).toEqual(['Move down']);
+    });
+
+    it('opens the mod’s page in the catalog', async () => {
+      const target = await start();
+      await choose(target, 'Celeste — Coral Reef', 'Mod page');
+      expect([router.current, ...router.path]).toEqual(['catalog', 'mod', '710003']);
+      router.go('library');
+    });
+  });
+
+  it('brings the mod whose details open from elsewhere into sight', async () => {
+    const target = await start('library-many');
+    const id = app.library?.mods.find((m) => m.name === 'Mod 260 of many')?.id ?? '';
+    router.open('library', id);
+    await settle();
+    expect(one(target, '.viewport').scrollTop).toBeGreaterThan(1000);
+    const scrolled = one(target, '.viewport').scrollTop;
+    router.open('library', app.library?.mods.find((m) => m.name === 'Mod 259 of many')?.id ?? '');
+    await settle();
+    expect(one(target, '.viewport').scrollTop).toBe(scrolled);
+  });
+
+  it('opens the details with a click on the row and marks the row, without asking about an update', async () => {
+    const target = await start();
+    await invoke('subscribe', { events: { onmessage: (e: unknown) => app.handle(e as never) } });
+    await settle();
+    click(one(row(target, 'Yamato — Ember Coat'), '.dl-row__name'));
+    await settle();
+    expect(one(target, 'aside h2').textContent).toBe('Yamato — Ember Coat');
+    expect(all(target, '.dl-row.is-selected .dl-row__name').map((n) => n.textContent)).toEqual(['Yamato — Ember Coat']);
+    expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+    // From the catalog's Update button it does ask.
+    router.go('library');
+    await settle();
+    router.open('library', 'gb-710002');
+    await settle();
+    expect(one(document.body, '[aria-modal="true"]').textContent).toContain('Update Yamato — Ember Coat?');
+  });
+
+  it('updates a mod from its row; several at once from the header', async () => {
+    const target = await start();
+    await invoke('subscribe', { events: { onmessage: (e: unknown) => app.handle(e as never) } });
+    await settle();
+    expect(all(target, '.dl-row').filter((r) => r.textContent?.includes('Update')).map((r) => one(r, '.dl-row__name').textContent)).toEqual([
+      'Yamato — Ember Coat',
+    ]);
+    expect(all(target, 'button').some((b) => b.textContent?.includes('Update all'))).toBe(false);
+    click(button(row(target, 'Yamato — Ember Coat'), 'Update'));
+    await settle();
+    expect(one(document.body, '[role=dialog]').textContent).toContain('Update Yamato — Ember Coat?');
+    click(button(one(document.body, '[role=dialog]'), 'Later'));
+    await settle();
+    const report = structuredClone($state.snapshot(app.updates));
+    const status = report?.checks.find((c) => c.mod_id === 'gb-710002')?.status;
+    const other = report?.checks.find((c) => c.mod_id === 'gb-710005');
+    if (!report || !status || !other) {
+      throw new Error('the mock library needs an update');
+    }
+    other.status = status;
+    app.updates = report;
+    await settle();
+    expect(button(target, 'Update all').textContent).toContain('2');
+  });
+
+  it('asks once for the saved pictures of the whole list', async () => {
+    const { library } = await import('../../lib/api');
+    const ask = vi.spyOn(library, 'pictures');
+    const target = await start();
+    expect(ask).toHaveBeenCalledOnce();
+    expect(ask.mock.calls[0]?.[0]).toHaveLength(11);
+    expect(one(row(target, 'Haze — Midnight Bloom'), 'img').getAttribute('src')).toBeTruthy();
+    expect(row(target, 'haze_nightshift').querySelector('img')).toBeNull();
+    toggleOf(row(target, 'Haze — Midnight Bloom')).click();
+    await settle();
+    expect(ask).toHaveBeenCalledOnce();
+  });
+
+  describe('a profile without mods', () => {
+    it('says what to do, above the mods that are off', async () => {
+      const target = await start('library-profile-empty');
+      const box = one(target, '.profile-empty');
+      expect(box.textContent).toContain('No mods in profile Evening yet');
+      expect(Object.keys(sections(target))).toEqual(['Off']);
+      click(button(box, 'Browse catalog'));
+      expect(router.current).toBe('catalog');
+      router.go('library');
+    });
+
+    it('doesn’t send to a catalog that is off', async () => {
+      const target = await start('library-profile-empty');
+      if (app.settings) {
+        app.settings = { ...app.settings, catalog: { ...app.settings.catalog, enabled: false } };
+      }
+      await settle();
+      expect(one(target, '.profile-empty').textContent).not.toContain('catalog');
+    });
+  });
+
+  it('shows the shape of the list while the library is being read', async () => {
+    const target = await start();
+    const view = app.library;
+    app.library = null;
+    await settle();
+    expect(all(target, '.dl-row.skeleton').length).toBeGreaterThan(3);
+    expect(one(target, '[role=status]').textContent).toContain('Reading your library');
+    app.library = view;
+    await settle();
+    expect(target.querySelector('.skeleton')).toBeNull();
   });
 
   it('shows an empty library with the catalog and Add from disk, and only Add from disk in local mode', async () => {
@@ -126,74 +461,104 @@ describe('the Library screen', () => {
     expect(app.toasts).toEqual([]);
   });
 
-  it('says so, with Undo, when the row left the list with it', async () => {
+  it('says so, with Undo, when the mod isn’t in the list that is shown', async () => {
     const target = await start();
-    click(all(target, '[role=tab]').find((tab) => tab.textContent?.includes('Enabled')) as HTMLElement);
+    click(all(target, '[role=radio]')[2] as HTMLElement);
     await settle();
-    one<HTMLInputElement>(target, '.dl-row input[type=checkbox]').click();
+    toggleOf(row(target, 'Yamato — Ember Coat')).click();
     await settle();
     const toast = app.toasts.at(-1);
-    expect(toast?.title).toBe('Haze — Midnight Bloom disabled');
+    expect(toast?.title).toBe('Yamato — Ember Coat disabled');
     toast?.action?.onclick();
     await settle();
-    expect(app.library?.mods[0]?.enabled).toBe(true);
+    expect(app.library?.mods[1]?.enabled).toBe(true);
   });
 
-  it('switches a part of a mod on and off under its row, without a notice about it', async () => {
-    const target = await start('library-parts');
-    const row = () => {
-      const found = all(target, '.item').find((i) => i.textContent?.includes('McGinnis — Brass Knight'));
+  describe('the files of a mod in its details', () => {
+    const open = async (target: HTMLElement, id: string) => {
+      router.open('library', id);
+      await settle();
+      return one(target, 'aside');
+    };
+    const part = (panel: ParentNode, name: string) => {
+      const found = all(panel, '.file').find((f) => f.textContent?.includes(name));
       if (!found) {
-        throw new Error('the mock library needs a mod of two parts');
+        throw new Error(`no file ${name}`);
       }
       return found;
     };
-    const state = () => app.library?.mods.find((m) => m.id === 'gb-710004')?.add_ons.map(([, on]) => on);
-    expect(state()).toEqual([true, false]);
-    expect(one(row(), '.dl-row').textContent).not.toContain('add-on');
-    click(button(row(), 'Show add-ons'));
-    await settle();
-    expect(row().textContent).toContain('Off · ');
-    const toggle = () => one<HTMLInputElement>(row(), '.dl-addon input[role=switch]');
-    expect(all(row(), '.dl-addon input[role=switch]')).toHaveLength(1);
-    toggle().click();
-    await settle();
-    expect(state()).toEqual([true, true]);
-    expect(one(row(), '.dl-row').textContent).toContain('+ 1 add-on');
-    toggle().click();
-    await settle();
-    expect(state()).toEqual([true, false]);
-    expect(app.toasts).toEqual([]);
+    const state = (id: string) => app.library?.mods.find((m) => m.id === id)?.add_ons.map(([, on]) => on);
+
+    it('have a switch each when they work together', async () => {
+      const target = await start('library-parts');
+      const panel = await open(target, 'gb-710004');
+      expect(state('gb-710004')).toEqual([true, false]);
+      expect(all(panel, '.file input[role=switch]')).toHaveLength(2);
+      expect(panel.textContent).not.toContain('work together');
+      toggleOf(part(panel, 'brass_knight_team')).click();
+      await settle();
+      expect(state('gb-710004')).toEqual([true, true]);
+      expect(panel.textContent).toContain('They change different things, so they work together.');
+      expect(one(row(target, 'McGinnis — Brass Knight'), '.dl-row__sub').textContent).toContain('2 files');
+      toggleOf(part(panel, 'brass_knight_team')).click();
+      await settle();
+      expect(state('gb-710004')).toEqual([true, false]);
+      expect(app.toasts).toEqual([]);
+    });
+
+    it('switch the mod off with the last one (239)', async () => {
+      const target = await start('library-parts');
+      const panel = await open(target, 'gb-710004');
+      toggleOf(part(panel, 'mcginnis_brass_knight')).click();
+      await settle();
+      expect(app.library?.mods.find((m) => m.id === 'gb-710004')?.enabled).toBe(false);
+      expect(sections(target).Off).toContain('McGinnis — Brass Knight');
+    });
+
+    it('have no switch when there is one: the mod has it', async () => {
+      const target = await start();
+      const panel = await open(target, 'gb-710001');
+      expect(all(panel, '.file')).toHaveLength(1);
+      expect(panel.querySelector('.file input')).toBeNull();
+    });
+
+    it('can be deleted one by one', async () => {
+      const { api } = await import('../../lib/api');
+      const plan = vi.spyOn(api, 'removalPlan');
+      const target = await start('library-parts');
+      const panel = await open(target, 'gb-710004');
+      click(button(part(panel, 'brass_knight_team'), 'Delete this file'));
+      await settle();
+      expect(plan).toHaveBeenCalledWith('gb-710004', ['gb-710004-team']);
+    });
+
+    it('stand under the choice of a variant when the mod has one', async () => {
+      const target = await start('library-parts');
+      const panel = await open(target, 'gb-710003');
+      expect(all(panel, '[role=radiogroup] .dl-variant')).toHaveLength(2);
+      expect(all(panel, '.file input[role=switch]')).toHaveLength(1);
+      click(all(panel, '.dl-variant__radio')[1] as HTMLElement);
+      await settle();
+      expect(app.library?.mods.find((m) => m.id === 'gb-710003')?.variant_groups[0]?.active).toBe('gb-710003-crimson');
+    });
   });
 
-  it('Undo after switching on a part of an unused mod takes the whole mod out again', async () => {
-    const target = await start('library-parts');
-    const wraith = () => app.library?.mods.find((m) => m.id === 'gb-710008');
-    const row = () => all(target, '.item').find((i) => i.textContent?.includes('Wraith — Formal')) as HTMLElement;
-    expect(wraith()?.enabled).toBe(false);
-    click(button(target, 'Disabled'));
+  it('says in the details what is on, in which place, and which version it is', async () => {
+    const target = await start();
+    await invoke('subscribe', { events: { onmessage: (e: unknown) => app.handle(e as never) } });
+    router.open('library', 'gb-710010');
     await settle();
-    click(button(row(), 'Show add-ons'));
+    const panel = one(target, 'aside');
+    expect(panel.textContent).toContain('On, number 8 in the order');
+    expect(panel.textContent).toContain('kestrel_mods, GameBanana');
+    expect(panel.textContent).toContain('v1, nothing newer yet');
+    expect(panel.textContent).toContain('Overlaps with none of them');
+    expect(panel.textContent).toContain('In the game folder · no extra disk space');
+    router.open('library', 'gb-710008');
     await settle();
-    one<HTMLInputElement>(row(), '.dl-addon input[role=switch]').click();
-    await settle();
-    expect(wraith()?.enabled).toBe(true);
-    expect(wraith()?.add_ons.map(([, on]) => on)).toEqual([true, true]);
-    app.toasts.at(-1)?.action?.onclick();
-    await settle();
-    expect(wraith()?.enabled).toBe(false);
-  });
-
-  it('shows the parts of a mod that also has variants', async () => {
-    const target = await start('library-parts');
-    const row = all(target, '.item').find((i) => i.textContent?.includes('Celeste — Coral Reef'));
-    if (!row) {
-      throw new Error('the mock library needs a mod with variants');
-    }
-    click(button(row, 'Show variants'));
-    await settle();
-    expect(all(row, '.dl-variant')).toHaveLength(2);
-    expect(all(row, '.dl-addon input[role=switch]')).toHaveLength(1);
+    // What a mod that is off would overlap with isn't known.
+    expect(one(target, 'aside').textContent).not.toContain('Other mods');
+    expect(one(target, 'aside .state').textContent?.trim()).toBe('Off');
   });
 
   it('offers to repair a skin with the old camera, then uses the copy and can go back to the original (ADR 0010)', async () => {
@@ -206,7 +571,7 @@ describe('the Library screen', () => {
       throw new Error('the mock library needs a mod');
     }
     const row = one(target, '.dl-row');
-    expect(row.textContent).toContain('Old camera');
+    expect(row.textContent).toContain('The camera may go wrong in the game');
 
     router.open('library', first.id);
     await settle();
@@ -219,7 +584,7 @@ describe('the Library screen', () => {
     expect(files[1]?.repaired_from).toBe(files[0]?.id);
     expect(all(target, '.dl-banner--warning')).toHaveLength(0);
     expect(one(target, '.dl-banner--success').textContent).toContain('Camera repaired');
-    expect(one(target, '.dl-row').textContent).not.toContain('Old camera');
+    expect(one(target, '.dl-row').textContent).not.toContain('camera');
     // The details say it, with the way back (236).
     expect(app.toasts).toEqual([]);
 
@@ -241,18 +606,11 @@ describe('the Library screen', () => {
     expect(text.todo).toContain('The original file hasn’t changed.');
   });
 
-  it('filters by tab and search', async () => {
-    const target = await start();
-    click(button(target, 'Local'));
-    await settle();
-    expect(names(target)).toEqual(['haze_nightshift']);
-  });
-
   it('reorders with the keyboard: Space picks up, arrows move, Space drops, Esc puts back', async () => {
     const target = await start();
     const grip = all(target, '.dl-row__grip')[3] as HTMLElement;
     keydown(grip, ' ');
-    expect(target.textContent).toContain('McGinnis — Brass Knight picked up, position 4 of 11.');
+    expect(target.textContent).toContain('McGinnis — Brass Knight picked up, position 4 of 9.');
     keydown(grip, 'ArrowUp');
     expect(names(target)[2]).toBe('McGinnis — Brass Knight');
     keydown(grip, ' ');
@@ -265,7 +623,7 @@ describe('the Library screen', () => {
     keydown(again, 'Escape');
     await settle();
     expect(names(target)[2]).toBe('McGinnis — Brass Knight');
-    expect(target.textContent).toContain('back at position 3 of 11');
+    expect(target.textContent).toContain('back at position 3 of 9');
   });
 
   it('starts the details of each mod afresh: what was typed for one mod does not stay for the next', async () => {
@@ -292,28 +650,101 @@ describe('the Library screen', () => {
     expect(field().value).toBe(local.name);
   });
 
-  it('opens a mod’s details from the address and deletes it through D6', async () => {
-    const target = await start();
-    router.open('library', 'gb-710003');
-    await settle();
-    const details = one(target, 'aside');
-    expect(details.textContent).toContain('Celeste — Coral Reef');
-    expect(details.textContent).toContain('In the game folder · no extra disk space');
-    click(button(details, 'Delete mod'));
-    await settle();
-    const dialog = one(document.body, '[role=alertdialog]');
-    expect(dialog.textContent).toContain('Delete “Celeste — Coral Reef”?');
-    click(button(dialog, 'To the recycle bin'));
-    click(all(dialog, 'button').at(-1) as HTMLElement);
-    await settle();
-    expect(app.library?.mods.some((m) => m.id === 'gb-710003')).toBe(false);
+  describe('deleting a mod', () => {
+    const confirm = async () => {
+      const dialog = one(document.body, '[role=alertdialog]');
+      click(all(dialog, 'button').at(-1) as HTMLElement);
+      await settle();
+      await settle();
+    };
+
+    it('from its details shows the next one there, with the focus in the panel', async () => {
+      const target = await start();
+      router.open('library', 'gb-710003');
+      await settle();
+      expect(one(target, 'aside').textContent).toContain('Celeste — Coral Reef');
+      click(button(one(target, 'aside'), 'Delete mod'));
+      await settle();
+      expect(one(document.body, '[role=alertdialog]').textContent).toContain('Delete “Celeste — Coral Reef”?');
+      click(button(one(document.body, '[role=alertdialog]'), 'To the recycle bin'));
+      await confirm();
+      expect(app.library?.mods.some((m) => m.id === 'gb-710003')).toBe(false);
+      expect(one(target, 'aside h2').textContent).toBe('McGinnis — Brass Knight');
+      expect(document.activeElement).toBe(one(target, 'aside'));
+    });
+
+    it('shows the one before after the last, and closes the panel after the only one', async () => {
+      const target = await start();
+      router.open('library', 'gb-710008');
+      await settle();
+      click(button(one(target, 'aside'), 'Delete mod'));
+      await settle();
+      await confirm();
+      expect(one(target, 'aside h2').textContent).toBe('haze_nightshift');
+      if (app.library) {
+        app.library = { ...app.library, mods: app.library.mods.filter((m) => m.id === 'local-1') };
+      }
+      await settle();
+      vi.spyOn(app, 'reloadLibrary').mockImplementation(() => {
+        app.library = app.library && { ...app.library, mods: [] };
+        return Promise.resolve();
+      });
+      laterPress();
+      click(button(one(target, 'aside'), 'Delete mod'));
+      await settle();
+      await confirm();
+      expect(target.querySelector('aside')).toBeNull();
+    });
+
+    it('can’t be cancelled while it runs, and says that it goes on when it takes long', async () => {
+      const { library } = await import('../../lib/api');
+      const target = await start();
+      await choose(target, 'Celeste — Coral Reef', 'Delete mod');
+      const remove = vi.spyOn(library, 'remove').mockReturnValue(new Promise(() => undefined));
+      const dialog = one(document.body, '[role=alertdialog]');
+      const said = () => dialog.querySelector('[role=status]')?.textContent;
+      expect(button(dialog, 'Cancel').disabled).toBe(false);
+      expect(said(), 'its room is kept before the work starts').toBe('');
+      vi.useFakeTimers();
+      try {
+        click(all(dialog, 'button').at(-1) as HTMLElement);
+        await vi.advanceTimersByTimeAsync(100);
+        flushSync();
+        expect(remove).toHaveBeenCalledTimes(1);
+        expect(button(dialog, 'Cancel').disabled).toBe(true);
+        expect(said()).toBe('');
+        await vi.advanceTimersByTimeAsync(1000);
+        flushSync();
+        expect(said()).toContain('Still working');
+        keydown(dialog, 'Escape');
+        flushSync();
+        expect(document.body.contains(dialog)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('from its menu leaves the list where it is, with the focus on the next row', async () => {
+      const target = await start();
+      one(target, '.viewport').scrollTop = 60;
+      await choose(target, 'Celeste — Coral Reef', 'Delete mod');
+      await confirm();
+      expect(target.querySelector('aside')).toBeNull();
+      expect(document.activeElement).toBe(row(target, 'McGinnis — Brass Knight'));
+      expect(one(target, '.viewport').scrollTop).toBe(60);
+    });
   });
 
-  it('resolves a conflict in the panel and keeps it there with Done and Undo (150)', async () => {
+  it('resolves an overlap in the panel and keeps it there with Done and Undo (150)', async () => {
     const target = await start();
-    click(button(target, 'Conflicts'));
+    router.open('library', 'gb-710005');
+    await settle();
+    expect(one(target, 'aside').textContent).toContain('Covered by Yamato — Ember Coat');
+    click(button(one(target, 'aside'), 'Show overlaps'));
     await settle();
     const panel = one(target, 'aside');
+    expect(panel.getAttribute('aria-label')).toBe('Overlaps');
+    expect(document.activeElement).toBe(panel);
     click(button(panel, 'Move Yamato — Porcelain above'));
     await settle();
     expect(panel.textContent).toContain('Done. Yamato — Porcelain now wins');
@@ -322,13 +753,56 @@ describe('the Library screen', () => {
     click(button(panel, 'Undo'));
     await settle();
     expect(app.library?.conflicts[0]?.winner_mod).toBe('gb-710002');
+    // Esc leads back to the mod it was opened from, to the button that opened it.
+    keydown(panel, 'Escape');
+    await settle();
+    expect(one(target, 'aside h2').textContent).toBe('Yamato — Porcelain');
+    expect(document.activeElement).toBe(button(one(target, 'aside'), 'Show overlaps'));
+  });
+
+  describe('the panels', () => {
+    it('details take the focus, close with Esc and give it back to the row', async () => {
+      const target = await start();
+      row(target, 'Celeste — Coral Reef').focus();
+      keydown(row(target, 'Celeste — Coral Reef'), 'Enter');
+      await settle();
+      const panel = one(target, 'aside');
+      expect(document.activeElement).toBe(panel);
+      keydown(panel, 'Escape');
+      await settle();
+      expect(target.querySelector('aside')).toBeNull();
+      expect(document.activeElement).toBe(row(target, 'Celeste — Coral Reef'));
+    });
+
+    it('waiting changes take the focus, close with Esc and give it back to the button', async () => {
+      const target = await start('library-switch');
+      const opener = document.createElement('button');
+      document.body.append(opener);
+      opener.focus();
+      app.pendingOpen = true;
+      await settle();
+      const panel = one(target, '[role=dialog]');
+      expect(document.activeElement).toBe(panel);
+      keydown(panel, 'Escape');
+      await settle();
+      expect(app.pendingOpen).toBe(false);
+      expect(document.activeElement).toBe(opener);
+    });
+  });
+
+  it('leaves to the sidebar what waits for Apply', async () => {
+    let target = await start('library-switch');
+    expect(target.querySelector('.dl-banner')).toBeNull();
+    document.body.replaceChildren();
+    target = await start('library-running');
+    expect(target.querySelector('.dl-banner')).toBeNull();
+    expect(target.textContent).not.toContain('Pending');
   });
 
   it('lists the changes made while the game runs, undoes one, and shows what was applied after it closed', async () => {
     const target = await start();
     devtools.setGameRunning(true);
     await settle();
-    expect(target.textContent).toContain('Deadlock is running');
     one<HTMLInputElement>(target, '.dl-row input[type=checkbox]').click();
     await settle();
     expect(app.library?.pending_count).toBe(1);
@@ -389,7 +863,7 @@ describe('the Library screen', () => {
 
   it('shows the file list of a profile switch on request', async () => {
     const target = await start('library-switch');
-    click(button(target, 'Review switch'));
+    app.pendingOpen = true;
     await settle();
     const panel = one(target, '[role=dialog]');
     expect(panel.textContent).toContain('Evening → Weekend');
@@ -487,7 +961,7 @@ describe('the Library screen', () => {
     const target = await start('library-updates');
     await invoke('subscribe', { events: { onmessage: (e: unknown) => app.handle(e as never) } });
     await settle();
-    click(button(target, 'Update all'));
+    click(button(row(target, 'Yamato — Ember Coat'), 'Update'));
     await settle();
     let dialog = one(document.body, '[role=dialog]');
     expect(dialog.textContent).toContain('The new version has a different set of files.');
@@ -501,7 +975,7 @@ describe('the Library screen', () => {
     const target = await start();
     await invoke('subscribe', { events: { onmessage: (e: unknown) => app.handle(e as never) } });
     await settle();
-    click(button(target, 'Update all'));
+    click(button(row(target, 'Yamato — Ember Coat'), 'Update'));
     await settle();
     const dialog = one(document.body, '[role=dialog]');
     expect(dialog.textContent).toContain('Install update');
@@ -510,7 +984,7 @@ describe('the Library screen', () => {
     await settle();
     expect(document.body.querySelector('[role=dialog]')).toBeNull();
     expect(app.updates?.available).toBe(0);
-    expect(button(target, 'Update all').getAttribute('aria-disabled')).toBe('true');
+    expect(target.querySelector('.dl-row__actions .dl-btn:not(.dl-btn--icon)')).toBeNull();
   });
 
   it('moves the focus through the rows with the arrows, Home and End; one row is the tab stop (decision 216)', async () => {
@@ -544,27 +1018,42 @@ describe('the Library screen', () => {
     expect(document.activeElement).toBe(rows()[1]);
   });
 
-  it('moves a mod up, down and to the top from its details (decision 216)', async () => {
+  it('goes to the search with / and with Ctrl+F, but not under a dialog', async () => {
     const target = await start();
-    const first = names(target).slice(0, 3);
-    const third = app.library?.mods.find((m) => m.name === first[2]);
-    router.open('library', third?.id ?? '');
+    const search = one(target, 'input[type=search]');
+    keydown(document.body, '/');
+    expect(document.activeElement).toBe(search);
+    search.blur();
+    keydown(row(target, 'Celeste — Coral Reef'), 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(search);
+    // From another field too: there "/" is a letter, Ctrl+F isn't.
+    router.open('library', 'local-1');
     await settle();
-    const details = () => one(target, 'aside');
-    click(button(details(), 'Move up'));
-    await settle();
-    expect(names(target).slice(0, 3)).toEqual([first[0], first[2], first[1]]);
-    click(button(details(), 'Move down'));
-    await settle();
-    expect(names(target).slice(0, 3)).toEqual(first);
-    click(button(details(), 'Move to the top'));
-    await settle();
-    expect(names(target).slice(0, 3)).toEqual([first[2], first[0], first[1]]);
-    expect(button(details(), 'Move to the top').getAttribute('aria-disabled')).toBe('true');
-    expect(button(details(), 'Move up').getAttribute('aria-disabled')).toBe('true');
+    const field = one<HTMLInputElement>(target, 'aside input[type=text], aside input:not([type])');
+    field.focus();
+    keydown(field, '/');
+    expect(document.activeElement).toBe(field);
+    keydown(field, 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(search);
+    await choose(target, 'Celeste — Coral Reef', 'Delete mod');
+    keydown(document.activeElement ?? document.body, 'f', { ctrlKey: true });
+    expect(document.activeElement).not.toBe(search);
   });
 
   describe('a double click runs it once', () => {
+    it('Open folder', async () => {
+      const { library } = await import('../../lib/api');
+      const show = vi.spyOn(library, 'show').mockResolvedValue(null);
+      const target = await start();
+      router.open('library', 'gb-710003');
+      await settle();
+      await doubleClick(() => button(one(target, 'aside'), 'Open folder'));
+      expect(show).toHaveBeenCalledTimes(1);
+      // Another mod's folder doesn't wait for it.
+      await choose(target, 'Lash — Velvet Dusk', 'Open folder');
+      expect(show).toHaveBeenCalledTimes(2);
+    });
+
     it('Add from your PC, Check for updates and Fix now', async () => {
       const { api, library, updates } = await import('../../lib/api');
       const add = vi.spyOn(api, 'addFromDisk').mockResolvedValue([]);

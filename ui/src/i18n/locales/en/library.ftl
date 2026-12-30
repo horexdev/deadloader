@@ -1,12 +1,34 @@
-# The Library (S4): header, states, list, mod details, conflicts (C1), deleting (D6).
+# The Library (S4): header, states, list, mod details, overlaps (C1), deleting (D6).
 library-title = Library
-library-profile = Profile
-library-enabled-count = { $enabled } of { $total } enabled
-library-disk = { $size } on disk
+library-total =
+    { $count ->
+        [one] { $count } mod
+       *[other] { $count } mods
+    }, { $size } on disk
+library-loading = Reading your library…
+library-filter-all = All
+library-filter-updates = With an update
+library-filter-overlaps = Overlapping
+library-section-on = On in profile { $name }
+library-section-on-hint = The higher a mod, the more it counts
+library-section-off = Off
+library-section-off-hint = By name
+library-join = { $first }, { $next }
+library-row-variant = variant { $name }
+library-covers = Covers { $name }
+library-covers-more = Covers { $name } and { $more } more
+library-covered = Covered by { $name }
+library-covered-more = Covered by { $name } and { $more } more
+library-note-damaged = Files damaged
+library-note-camera = The camera may go wrong in the game
+library-already-top = It’s at the very top already
+library-already-bottom = It’s the last one already
+library-profile-empty-title = No mods in profile { $name } yet
+library-profile-empty-text = Turn something on in the list below, or find something new in the catalog.
+library-profile-empty-local = Turn something on in the list below.
 library-not-checked = Updates not checked yet
 library-checked-today = Updates checked today at { $time }
 library-checked-on = Updates checked on { $date }
-library-game-not-found = Game not found
 library-add-disk = Add from your PC
 library-add-title = Add mods from your PC
 library-add-filter = Mod files
@@ -28,13 +50,7 @@ library-search-again = Search again
 library-gameinfo-reset-title = Deadlock updated. Mods are off
 library-gameinfo-reset-text = The update removed the mod lines from gameinfo.gi. Deadlock starts without mods until you press Fix now.
 library-gameinfo-fix-now = Fix now
-library-running-what = Deadlock is running
-library-running-why = Your changes are applied when you close the game.
 library-pending = Pending changes
-library-switch-what = Profile { $name } isn’t in the game yet
-library-switch-why = The game still has { $applied }. Apply { $name } now, or press Play to apply it and start the game.
-library-switch-why-first = Apply { $name } now, or press Play to apply it and start the game.
-library-review-switch = Review switch
 library-applying-what = Applying profile { $name }…
 library-applying-why = You can keep browsing. Play is back when this finishes.
 library-applying-step = Step { $done } of { $total }
@@ -56,61 +72,24 @@ library-applying-both =
 library-applying-left-seconds = About { $seconds } s left
 library-applying-left-minutes = About { $minutes } min { $seconds } s left
 library-show = Show
-library-tab-all = All
-library-tab-enabled = Enabled
-library-tab-disabled = Disabled
-library-tab-updates = Updates
-library-tab-conflicts = Conflicts
-library-tab-local = Local
-library-search = Search library
+library-search = Find a mod
 library-search-clear = Clear search
-library-higher-wins = Higher in the list wins when two mods change the same file.
 library-reorder-hint = Reorder: drag the handle, or focus it and press Space
-library-list-label = Mods in profile { $name }, in priority order
 library-toggle = { $name } enabled
 library-toggle-missing = Deadlock wasn’t found. Choose the game folder to apply changes
 library-grip = Reorder { $name }, position { $position } of { $total }
 library-more = More actions for { $name }
-library-show-variants = Show variants
-library-hide-variants = Hide variants
-library-show-addons = Show add-ons
-library-hide-addons = Hide add-ons
 library-live-picked = { $name } picked up, position { $position } of { $total }. ↑ ↓ move it, Space drops, Esc cancels.
 library-live-moved = { $name }, position { $position } of { $total }.
 library-live-moved-grabbed = { $name }, position { $position } of { $total }. Space drops, Esc cancels.
 library-live-dropped = { $name } dropped at position { $position } of { $total }.
 library-live-back = { $name } is back at position { $position } of { $total }.
 library-live-drag = Release to drop { $name } above { $above }, at position { $position } of { $total }.
-library-badge-pending = Pending
-library-badge-damaged = Files damaged
-library-badge-update = Update available
-library-badge-wins = Conflict · wins
-library-badge-loses = Conflict · loses
-library-badge-variants =
-    { $count ->
-        [one] { $count } variant
-       *[other] { $count } variants
-    }
-library-badge-local = Local
-library-badge-copied = Copied · +{ $size }
-library-local = Local
 library-unknown-author = Unknown author
 library-gamebanana = GameBanana
-library-from-disk = from your PC
-library-addons-sub =
-    { $count ->
-        [one] + { $count } add-on
-       *[other] + { $count } add-ons
-    }
 library-variants = Variants
-library-variants-downloaded = { $count } downloaded
 library-active = Active
-library-select-to-switch = Select to switch
-library-parts = Files of this mod
-library-main-files = Main files
 library-from = from { $archive }
-library-on-with-mod = On with the mod · { $size }
-library-remove-addon = Remove add-on
 library-toast-enabled = { $name } enabled
 library-toast-disabled = { $name } disabled
 library-toast-variant = { $name } switched to { $variant }
@@ -118,33 +97,39 @@ library-empty-title = Your library is empty
 library-empty-text = Install mods from the catalog, or add .vpk, .zip, .7z or .rar files from your PC. You can also drop files onto this window.
 library-empty-local-text = The catalog is off in local mode. Add .vpk, .zip, .7z or .rar files from your PC, or drop them onto this window.
 library-browse = Browse catalog
-library-no-match-title = No mods here
-library-no-match-text = No mod matches this tab and search. Try another tab or clear the search.
+library-no-match-title = Nothing found
+library-no-match-text = Try another word or another filter.
 
 ## Mod details
-library-details = Mod details
-library-open-mod-page = Open mod page
+library-open-mod-page = Mod page
 library-close-details = Close details
-library-enabled-in = Enabled in { $profile }
-library-position = Position { $position } of { $total }
-library-move-top = Move to the top
+library-is-on = On
+library-place = , number { $place } in the order
+library-is-off = Off
+library-files-together = They change different things, so they work together.
+library-delete-file = Delete this file
+library-up-to-date = { $version }, nothing newer yet
+library-others = Other mods
+library-no-overlaps = Overlaps with none of them
+library-show-overlaps = Show overlaps
+library-overlaps = Overlaps
+library-close-overlaps = Close overlaps
+library-no-overlaps-title = No overlaps
+library-move-top = Move to the very top
 library-move-up = Move up
 library-move-down = Move down
 library-version = Version
 library-no-version = No version given
-library-from-gamebanana = From GameBanana
 library-imported = Added from your PC
 library-newer-in-library = A newer version is in the library.
 library-switch-to = Switch to
 library-delete-old = Delete old versions
-library-no-older = No older versions kept
 library-older =
     { $count ->
         [one] { $count } older version kept · { $size }
        *[other] { $count } older versions kept · { $size }
     }
-library-files = Files
-library-on-disk = { $size } on disk
+library-files = Files of this mod
 library-linked = In the game folder · no extra disk space
 library-copied = Copied · { $size } more disk space
 library-not-in-game = Not in the game folder
@@ -159,25 +144,11 @@ library-link-not-a-page = This isn’t a GameBanana mod page. Paste an address l
 library-link-removed = This mod is no longer on GameBanana.
 library-link-failed = The page couldn’t be read. Check the address and try again.
 library-imported-from = Imported from
-library-no-conflicts = No conflicts with other enabled mods
-library-conflict-wins =
-    { $count ->
-        [one] Wins over { $name } · { $count } file
-       *[other] Wins over { $name } · { $count } files
-    }
-library-conflict-loses =
-    { $count ->
-        [one] Loses to { $name } · { $count } file
-       *[other] Loses to { $name } · { $count } files
-    }
-library-show-conflicts = Show conflicts
-library-delete-mod = Delete mod…
+library-delete-mod = Delete mod
 library-open-folder = Open folder
 
-## Conflicts (C1)
+## Overlaps (C1)
 library-conflicts-sub = Two enabled mods change the same game files. The one higher in the list wins.
-library-close-conflicts = Close conflicts
-library-no-conflicts-title = No conflicts
 library-wins = Wins
 library-loses = Loses
 library-off = Off
@@ -204,11 +175,11 @@ library-pick-variant = Pick another variant
 library-no-variants = Neither mod has variants
 library-done-wins = Done. { $name } now wins
 library-done-off = Done. { $off } is off and { $other }’s files are used
-library-identical = Identical files aren’t conflicts and aren’t listed.
+library-identical = Identical files don’t count as an overlap and aren’t listed.
 
 ## D6 Delete mod
 library-d6-title = Delete “{ $name }”?
-library-d6-files-title = Delete old versions of “{ $name }”?
+library-d6-files-title = Delete files of “{ $name }”?
 library-d6-what =
     { $count ->
         [one] { $count } file · { $size }.
@@ -236,7 +207,6 @@ library-deleted-files =
 
 ## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
 
-library-badge-camera = Old camera
 library-camera = Camera
 library-camera-old-title = Old camera
 library-camera-old-text = This skin was made before the game update of 16 October 2026. With it the camera sits inside the hero and stops following.

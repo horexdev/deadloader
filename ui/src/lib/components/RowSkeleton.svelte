@@ -33,7 +33,6 @@
     <span class="dl-skel dl-skel--title" style:width={`${widths[0]}%`}></span>
     <span class="dl-skel dl-skel--text" style:width={`${widths[1]}%`}></span>
   </div>
-  <span></span>
   <span class="actions"></span>
 </div>
 

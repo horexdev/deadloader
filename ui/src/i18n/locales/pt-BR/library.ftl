@@ -1,12 +1,34 @@
-# The Library (S4): header, states, list, mod details, conflicts (C1), deleting (D6).
+# The Library (S4): header, states, list, mod details, overlaps (C1), deleting (D6).
 library-title = Biblioteca
-library-profile = Perfil
-library-enabled-count = { $enabled } de { $total } ativados
-library-disk = { $size } no disco
+library-total =
+    { $count ->
+        [one] { $count } mod
+       *[other] { $count } mods
+    }, { $size } no disco
+library-loading = Lendo sua biblioteca…
+library-filter-all = Todos
+library-filter-updates = Com atualização
+library-filter-overlaps = Sobrepostos
+library-section-on = Ativados no perfil { $name }
+library-section-on-hint = Quanto mais alto o mod, mais ele conta
+library-section-off = Desativados
+library-section-off-hint = Por nome
+library-join = { $first }, { $next }
+library-row-variant = variante { $name }
+library-covers = Cobre { $name }
+library-covers-more = Cobre { $name } e mais { $more }
+library-covered = Coberto por { $name }
+library-covered-more = Coberto por { $name } e mais { $more }
+library-note-damaged = Arquivos danificados
+library-note-camera = A câmera pode falhar no jogo
+library-already-top = Já está bem no topo
+library-already-bottom = Já é o último
+library-profile-empty-title = Ainda não há mods no perfil { $name }
+library-profile-empty-text = Ative algo na lista abaixo ou encontre algo novo no catálogo.
+library-profile-empty-local = Ative algo na lista abaixo.
 library-not-checked = Atualizações ainda não verificadas
 library-checked-today = Atualizações verificadas hoje às { $time }
 library-checked-on = Atualizações verificadas em { $date }
-library-game-not-found = Jogo não encontrado
 library-add-disk = Adicionar do seu PC
 library-add-title = Adicionar mods do seu PC
 library-add-filter = Arquivos de mod
@@ -28,13 +50,7 @@ library-search-again = Procurar de novo
 library-gameinfo-reset-title = O Deadlock foi atualizado. Os mods estão desativados
 library-gameinfo-reset-text = A atualização removeu as linhas de mods do gameinfo.gi. O Deadlock inicia sem mods até você apertar Corrigir agora.
 library-gameinfo-fix-now = Corrigir agora
-library-running-what = O Deadlock está em execução
-library-running-why = Suas alterações são aplicadas quando você fechar o jogo.
 library-pending = Alterações pendentes
-library-switch-what = O perfil { $name } ainda não está no jogo
-library-switch-why = O jogo ainda tem { $applied }. Aplique { $name } agora ou aperte Jogar para aplicá-lo e iniciar o jogo.
-library-switch-why-first = Aplique { $name } agora ou aperte Jogar para aplicá-lo e iniciar o jogo.
-library-review-switch = Ver a troca
 library-applying-what = Aplicando o perfil { $name }…
 library-applying-why = Você pode continuar navegando. Jogar volta quando isto terminar.
 library-applying-step = Etapa { $done } de { $total }
@@ -59,61 +75,24 @@ library-applying-both =
 library-applying-left-seconds = Faltam cerca de { $seconds } s
 library-applying-left-minutes = Faltam cerca de { $minutes } min { $seconds } s
 library-show = Mostrar
-library-tab-all = Todos
-library-tab-enabled = Ativados
-library-tab-disabled = Desativados
-library-tab-updates = Atualizações
-library-tab-conflicts = Conflitos
-library-tab-local = Locais
-library-search = Pesquisar na biblioteca
+library-search = Encontrar um mod
 library-search-clear = Limpar pesquisa
-library-higher-wins = Quando dois mods alteram o mesmo arquivo, vence o que está mais acima na lista.
 library-reorder-hint = Reordenar: arraste a alça, ou foque nela e aperte Espaço
-library-list-label = Mods do perfil { $name }, por prioridade
 library-toggle = { $name } ativado
 library-toggle-missing = O Deadlock não foi encontrado. Escolha a pasta do jogo para aplicar alterações
 library-grip = Mover { $name }, posição { $position } de { $total }
 library-more = Mais ações para { $name }
-library-show-variants = Mostrar variantes
-library-hide-variants = Ocultar variantes
-library-show-addons = Mostrar complementos
-library-hide-addons = Ocultar complementos
 library-live-picked = { $name } pego, posição { $position } de { $total }. ↑ ↓ move, Espaço solta, Esc cancela.
 library-live-moved = { $name }, posição { $position } de { $total }.
 library-live-moved-grabbed = { $name }, posição { $position } de { $total }. Espaço solta, Esc cancela.
 library-live-dropped = { $name } solto na posição { $position } de { $total }.
 library-live-back = { $name } está de volta à posição { $position } de { $total }.
 library-live-drag = Solte para colocar { $name } acima de { $above }, na posição { $position } de { $total }.
-library-badge-pending = Pendente
-library-badge-damaged = Arquivos danificados
-library-badge-update = Atualização disponível
-library-badge-wins = Conflito · vence
-library-badge-loses = Conflito · perde
-library-badge-variants =
-    { $count ->
-        [one] { $count } variante
-       *[other] { $count } variantes
-    }
-library-badge-local = Local
-library-badge-copied = Copiado · +{ $size }
-library-local = Local
 library-unknown-author = Autor desconhecido
 library-gamebanana = GameBanana
-library-from-disk = do seu PC
-library-addons-sub =
-    { $count ->
-        [one] + { $count } complemento
-       *[other] + { $count } complementos
-    }
 library-variants = Variantes
-library-variants-downloaded = { $count } baixadas
 library-active = Ativa
-library-select-to-switch = Selecione para trocar
-library-parts = Arquivos deste mod
-library-main-files = Arquivos principais
 library-from = de { $archive }
-library-on-with-mod = Ativado junto com o mod · { $size }
-library-remove-addon = Remover complemento
 library-toast-enabled = { $name } ativado
 library-toast-disabled = { $name } desativado
 library-toast-variant = { $name } trocado para { $variant }
@@ -121,33 +100,39 @@ library-empty-title = Sua biblioteca está vazia
 library-empty-text = Instale mods do catálogo ou adicione arquivos .vpk, .zip, .7z ou .rar do seu PC. Você também pode soltar arquivos nesta janela.
 library-empty-local-text = No modo local, o catálogo fica desligado. Adicione arquivos .vpk, .zip, .7z ou .rar do seu PC ou solte-os nesta janela.
 library-browse = Explorar o catálogo
-library-no-match-title = Nenhum mod aqui
-library-no-match-text = Nenhum mod corresponde a esta aba e a esta pesquisa. Tente outra aba ou limpe a pesquisa.
+library-no-match-title = Nada encontrado
+library-no-match-text = Tente outra palavra ou outro filtro.
 
 ## Mod details
-library-details = Detalhes do mod
-library-open-mod-page = Abrir a página do mod
+library-open-mod-page = Página do mod
 library-close-details = Fechar detalhes
-library-enabled-in = Ativado em { $profile }
-library-position = Posição { $position } de { $total }
+library-is-on = Ativado
+library-place = , número { $place } na ordem
+library-is-off = Desativado
+library-files-together = Eles mudam coisas diferentes, por isso funcionam juntos.
+library-delete-file = Excluir este arquivo
+library-up-to-date = { $version }, nada mais novo por enquanto
+library-others = Outros mods
+library-no-overlaps = Não se sobrepõe a nenhum
+library-show-overlaps = Mostrar sobreposições
+library-overlaps = Sobreposições
+library-close-overlaps = Fechar sobreposições
+library-no-overlaps-title = Sem sobreposições
 library-move-top = Mover para o topo
 library-move-up = Mover para cima
 library-move-down = Mover para baixo
 library-version = Versão
 library-no-version = Nenhuma versão informada
-library-from-gamebanana = Do GameBanana
 library-imported = Adicionado do seu PC
 library-newer-in-library = Há uma versão mais nova na biblioteca.
 library-switch-to = Trocar para
 library-delete-old = Excluir versões antigas
-library-no-older = Nenhuma versão antiga guardada
 library-older =
     { $count ->
         [one] { $count } versão antiga guardada · { $size }
        *[other] { $count } versões antigas guardadas · { $size }
     }
-library-files = Arquivos
-library-on-disk = { $size } no disco
+library-files = Arquivos deste mod
 library-linked = Na pasta do jogo · sem espaço extra em disco
 library-copied = Copiado · mais { $size } de espaço em disco
 library-not-in-game = Fora da pasta do jogo
@@ -162,25 +147,11 @@ library-link-not-a-page = Isto não é uma página de mod do GameBanana. Cole um
 library-link-removed = Este mod não está mais no GameBanana.
 library-link-failed = Não foi possível ler a página. Confira o endereço e tente de novo.
 library-imported-from = Importado de
-library-no-conflicts = Sem conflitos com outros mods ativados
-library-conflict-wins =
-    { $count ->
-        [one] Vence { $name } · { $count } arquivo
-       *[other] Vence { $name } · { $count } arquivos
-    }
-library-conflict-loses =
-    { $count ->
-        [one] Perde para { $name } · { $count } arquivo
-       *[other] Perde para { $name } · { $count } arquivos
-    }
-library-show-conflicts = Mostrar conflitos
-library-delete-mod = Excluir mod…
+library-delete-mod = Excluir mod
 library-open-folder = Abrir pasta
 
-## Conflicts (C1)
+## Overlaps (C1)
 library-conflicts-sub = Dois mods ativados alteram os mesmos arquivos do jogo. Vence o que está mais acima na lista.
-library-close-conflicts = Fechar conflitos
-library-no-conflicts-title = Sem conflitos
 library-wins = Vence
 library-loses = Perde
 library-off = Desativado
@@ -207,11 +178,11 @@ library-pick-variant = Escolher outra variante
 library-no-variants = Nenhum dos dois mods tem variantes
 library-done-wins = Pronto. Agora { $name } vence
 library-done-off = Pronto. { $off } está desativado e os arquivos de { $other } são usados
-library-identical = Arquivos idênticos não são conflitos e não aparecem aqui.
+library-identical = Arquivos idênticos não contam como sobreposição e não são listados.
 
 ## D6 Delete mod
 library-d6-title = Excluir “{ $name }”?
-library-d6-files-title = Excluir as versões antigas de “{ $name }”?
+library-d6-files-title = Excluir arquivos de “{ $name }”?
 library-d6-what =
     { $count ->
         [one] { $count } arquivo · { $size }.
@@ -239,7 +210,6 @@ library-deleted-files =
 
 ## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
 
-library-badge-camera = Câmera antiga
 library-camera = Câmera
 library-camera-old-title = Câmera antiga
 library-camera-old-text = Esta skin foi feita antes da atualização do jogo de 16 de outubro de 2026. Com ela, a câmera fica dentro do herói e para de segui-lo.

@@ -7,8 +7,8 @@ export const CARD_MIN_W = 220;
 export const CARD_INFO_H = 86;
 /** `--space-4`: gap between catalog cards. */
 export const GRID_GAP = 16;
-/** `--space-1`: gap between library rows (`.dl-list`). */
-export const LIST_GAP = 4;
+/** The head of a section of the library list. */
+export const SECTION_H = 40;
 /** `--row-h`: library row height. */
 export const ROW_H = 56;
 /** `--row-h-compact`: log row height. */

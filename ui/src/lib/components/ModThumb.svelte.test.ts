@@ -37,4 +37,11 @@ describe('ModThumb', () => {
     const { target } = setup(undefined);
     expect(one(target, '.dl-row__thumb').childElementCount).toBe(0);
   });
+
+  it('is larger where a mod is shown on its own', () => {
+    const { target } = render(ModThumb, { src: 'thumbs/1.jpg', large: true });
+    expect(one(target, 'img').classList).toContain('is-large');
+    const none = render(ModThumb, { src: null, large: true });
+    expect(one(none.target, '.dl-row__thumb').classList).toContain('is-large');
+  });
 });

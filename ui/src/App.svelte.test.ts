@@ -345,15 +345,14 @@ describe('the app', () => {
     await settle();
     expect(document.activeElement?.textContent).toBe(t('downloads-title'));
 
-    // A section or a panel inside the same screen is not another screen.
+    // A panel inside the same screen is not another screen: the focus goes into it, not to the heading.
     router.go('library');
     await settle();
     await shown(target, '.dl-row');
-    const row = one(target, '.dl-row');
-    row.focus();
+    one(target, '.dl-row').focus();
     router.open('library', app.library?.mods[0]?.id ?? '');
     await settle();
-    expect(document.activeElement).toBe(row);
+    expect(document.activeElement).toBe(one(target, 'aside.panel'));
   });
 
   it('moves the focus into a mod page and back to its card', async () => {

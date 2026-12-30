@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import type { ModView, UpdateReport } from '../../lib/api';
 import {
-  badges,
   cameraRepair,
+  contextOf,
   oldCamera,
   byFolder,
-  conflictRole,
   counts,
+  filesInUse,
   fileLabel,
   heroName,
   matches,
   modVersion,
   moved,
+  neighbour,
   pairs,
   parts,
-  partsKind,
+  place,
+  sections,
   targetIndex,
   variantName,
   versionText,
-  type Context,
   undoPart,
 } from './model';
 
@@ -75,25 +76,41 @@ const report: UpdateReport = {
   stopped: null,
 };
 
-const ctx: Context = {
-  conflicts: [{ winner_mod: 'a', winner_file: 'a-1', loser_mod: 'b', loser_file: 'b-1', paths: ['models/x/y.vmdl_c'] }],
-  updates: report,
-};
+const overlap = (winner: string, loser: string) => ({
+  winner_mod: winner,
+  winner_file: `${winner}-1`,
+  loser_mod: loser,
+  loser_file: `${loser}-1`,
+  paths: ['models/x/y.vmdl_c'],
+});
+
+const ctx = contextOf([overlap('a', 'b')], report);
 
 describe('library model', () => {
-  it('counts and filters the tabs and the search', () => {
-    const local = mod('l', { source: { kind: 'local', imported_from: null }, enabled: false, author: null });
-    const mods = [mod('a'), mod('b'), local];
-    expect(counts(mods, ctx)).toEqual({ all: 3, enabled: 2, disabled: 1, updates: 1, conflicts: 2, local: 1 });
-    expect(matches(mods[0] as ModView, 'all', 'MOD A', ctx)).toBe(true);
-    expect(matches(mods[0] as ModView, 'all', 'nyx', ctx)).toBe(true);
-    expect(matches(local, 'all', 'nyx', ctx)).toBe(false);
+  it('counts what each filter shows', () => {
+    const mods = [mod('a'), mod('b'), mod('c', { enabled: false })];
+    expect(counts(mods, ctx)).toEqual({ all: 3, updates: 1, overlaps: 2 });
+    expect(mods.filter((m) => matches(m, 'updates', '', ctx)).map((m) => m.id)).toEqual(['b']);
+    expect(mods.filter((m) => matches(m, 'overlaps', '', ctx)).map((m) => m.id)).toEqual(['a', 'b']);
   });
 
-  it('says who wins a conflict', () => {
-    expect(conflictRole('a', ctx.conflicts)).toBe('wins');
-    expect(conflictRole('b', ctx.conflicts)).toBe('loses');
-    expect(conflictRole('c', ctx.conflicts)).toBeNull();
+  it('searches the name, the author, the files and the words the row adds', () => {
+    const a = mod('a');
+    expect(matches(a, 'all', ' MOD A', ctx)).toBe(true);
+    expect(matches(a, 'all', 'nyx', ctx)).toBe(true);
+    expect(matches(a, 'all', 'a_ab12f', ctx)).toBe(true);
+    const local = mod('l', { source: { kind: 'local', imported_from: null }, author: null });
+    expect(matches(local, 'all', 'nyx', ctx)).toBe(false);
+    expect(matches(local, 'all', 'your pc', ctx)).toBe(false);
+    expect(matches(local, 'all', 'your pc', ctx, 'Added from your PC')).toBe(true);
+  });
+
+  it('says for each mod whom it covers and who covers it, each once', () => {
+    const { overlaps } = contextOf([overlap('a', 'b'), overlap('a', 'b'), overlap('a', 'c'), overlap('b', 'c')], null);
+    expect(overlaps.get('a')).toEqual({ covers: ['b', 'c'], coveredBy: [] });
+    expect(overlaps.get('b')).toEqual({ covers: ['c'], coveredBy: ['a'] });
+    expect(overlaps.get('c')).toEqual({ covers: [], coveredBy: ['a', 'b'] });
+    expect(overlaps.has('d')).toBe(false);
   });
 
   it('names files after their archive, or their folder inside a shared one', () => {
@@ -122,8 +139,7 @@ describe('library model', () => {
     expect(versionText(null)).toBeNull();
     expect(modVersion(faun)).toBe('v1');
     expect(variantName(faun)).toBe('faunceleste_red');
-    expect(partsKind(faun)).toBe('variants');
-    expect(partsKind(mod('a'))).toBeNull();
+    expect(filesInUse(faun)).toBe(1);
     const withAddOn = mod('m', {
       add_ons: [
         ['m-1', true],
@@ -131,7 +147,7 @@ describe('library model', () => {
       ],
     });
     expect(parts(withAddOn)).toEqual({ main: ['m-1'], addOns: [['m-2', true]] });
-    expect(partsKind(withAddOn)).toBe('addons');
+    expect(filesInUse(withAddOn)).toBe(2);
   });
 
   it('takes the first part that is on for the main file, and the rest can be switched', () => {
@@ -158,13 +174,6 @@ describe('library model', () => {
     // The last part went off with the mod, which still remembers it.
     expect(undoPart(m([false, true]), 'm-2', false)).toEqual({ enabled: true });
     expect(undoPart(m([false, true], false), 'm-2', false)).toEqual({ enabled: false });
-  });
-
-  it('lists badges by importance; conflicts only for enabled mods', () => {
-    const b = mod('b', { pending: true, in_game: { copied: true, bytes: 10 } });
-    expect(badges(b, ctx)).toEqual(['pending', 'update', 'loses', 'copied']);
-    expect(badges(mod('a', { enabled: false }), ctx)).toEqual([]);
-    expect(badges(faun, ctx)).toEqual(['variants']);
   });
 
   it('moves an item within bounds', () => {
@@ -205,8 +214,6 @@ describe('foreign files', () => {
 });
 
 describe('the camera of a skin (ADR 0010)', () => {
-  const ctx: Context = { conflicts: [], updates: null };
-
   function skin(camera: 'old' | 'current'): ModView {
     const m = mod('skin');
     m.files = m.files.map((f) => ({ ...f, camera }));
@@ -229,31 +236,84 @@ describe('the camera of a skin (ADR 0010)', () => {
     return m;
   }
 
-  it('finds the file in use that has the old camera, and marks the row', () => {
+  it('finds the file in use that has the old camera', () => {
     const m = skin('old');
     expect(oldCamera(m)?.id).toBe('skin-1');
     expect(cameraRepair(m)).toBeNull();
-    expect(badges(m, ctx)).toContain('camera');
   });
 
   it('says nothing about a skin built for the current game', () => {
     const m = skin('current');
     expect(oldCamera(m)).toBeNull();
-    expect(badges(m, ctx)).not.toContain('camera');
   });
 
   it('after a repair the copy is in use: no warning, and the copy is known as a repair', () => {
     const m = repaired();
     expect(oldCamera(m)).toBeNull();
     expect(cameraRepair(m)?.id).toBe('skin-2');
-    expect(badges(m, ctx)).not.toContain('camera');
+  });
+});
+
+const everything = () => true;
+const names = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+describe('the two sections', () => {
+  const a = mod('a');
+  const b = mod('b');
+  const c = mod('c');
+  const x = mod('x', { enabled: false, name: 'zebra 10' });
+  const y = mod('y', { enabled: false, name: 'Zebra 9' });
+  const ids = (list: { mod: ModView }[]) => list.map((row) => row.mod.id);
+  const off = (m: ModView): ModView => ({ ...m, enabled: false });
+  const on = (m: ModView): ModView => ({ ...m, enabled: true });
+
+  it('keep the profile’s order for the mods that are on, with their numbers, and sort the rest by name', () => {
+    const mods = [a, x, b, y, c];
+    const rows = sections(mods, place(mods, everything, '', false, null), names);
+    expect(ids(rows.on)).toEqual(['a', 'b', 'c']);
+    expect(rows.on.map((row) => row.number)).toEqual([1, 2, 3]);
+    expect(ids(rows.off)).toEqual(['y', 'x']);
   });
 
-  it('puts the camera badge right after the ones about damage and waiting changes', () => {
-    const m = skin('old');
-    m.pending = true;
-    m.files = m.files.map((f) => ({ ...f, damaged: true }));
-    m.source = { kind: 'local', imported_from: null };
-    expect(badges(m, ctx).slice(0, 3)).toEqual(['pending', 'damaged', 'camera']);
+  it('number a mod by its place among all that are on, also when a search hides the others', () => {
+    const mods = [a, x, b, c];
+    const rows = sections(mods, place(mods, (m) => m.id === 'c', 'c', false, null), names);
+    expect(rows.on.map((row) => [row.mod.id, row.number])).toEqual([['c', 3]]);
+    expect(rows.off).toEqual([]);
+  });
+
+  it('keep a mod where it was switched, with its number, until the list is left', () => {
+    const before = place([a, b, c, x], everything, '', false, null);
+    const mods = [a, off(b), c, on(x)];
+    const held = place(mods, everything, '', true, before);
+    const rows = sections(mods, held, names);
+    expect(rows.on.map((row) => [row.mod.id, row.number])).toEqual([['a', 1], ['b', 2], ['c', 3]]);
+    expect(ids(rows.off)).toEqual(['x']);
+    const left = sections(mods, place(mods, everything, '', false, held), names);
+    expect(ids(left.on)).toEqual(['a', 'c', 'x']);
+    expect(ids(left.off)).toEqual(['b']);
+  });
+
+  it('keep a row the filter no longer matches until the list is left, or the filter changes', () => {
+    const overlapping = (m: ModView) => m.enabled;
+    const before = place([a, b], overlapping, 'overlaps', false, null);
+    const mods = [a, off(b)];
+    expect([...place(mods, overlapping, 'overlaps', true, before).of.keys()]).toEqual(['a', 'b']);
+    expect([...place(mods, overlapping, 'overlaps', false, before).of.keys()]).toEqual(['a']);
+    expect([...place(mods, overlapping, 'all', true, before).of.keys()]).toEqual(['a']);
+  });
+
+  it('take in what appears meanwhile and let go of what was deleted', () => {
+    const before = place([a, b], everything, '', false, null);
+    expect([...place([b, c], everything, '', true, before).of.keys()]).toEqual(['b', 'c']);
+  });
+});
+
+describe('after a deletion', () => {
+  it('the next one follows, the one before when it was the last, none when it was the only one', () => {
+    expect(neighbour(['a', 'b', 'c'], 'b')).toBe('c');
+    expect(neighbour(['a', 'b', 'c'], 'c')).toBe('b');
+    expect(neighbour(['a'], 'a')).toBeNull();
+    expect(neighbour(['a'], 'z')).toBeNull();
   });
 });

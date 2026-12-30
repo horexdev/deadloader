@@ -11,8 +11,8 @@
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import X from '@lucide/svelte/icons/x';
   import type { ModView } from '../../lib/api';
-  import { Badge, Button, EmptyState } from '../../lib/components';
-  import { t } from '../../i18n';
+  import { Badge, Button, EmptyState, panel } from '../../lib/components';
+  import { formatNumber, t } from '../../i18n';
   import { byFolder, pairs, variantGroups, type Context, type Pair } from './model';
 
   /** What the panel did to a pair, so it can say so and undo it. */
@@ -27,10 +27,14 @@
 
   interface Props {
     mods: ModView[];
+    /** The mod it was opened from: its pairs come first. */
+    about: string;
     ctx: Context;
     /** The pairs acted on in this panel, newest last. */
     done: Done[];
     onclose: () => void;
+    /** Where the focus goes when the panel closes. */
+    back: () => HTMLElement | null | undefined;
     /** Move `loser` right above `winner`. */
     onmove: (pair: Pair) => void;
     ondisable: (pair: Pair) => void;
@@ -38,7 +42,9 @@
     onundo: (done: Done) => void;
   }
 
-  const { mods, ctx, done, onclose, onmove, ondisable, onvariant, onundo }: Props = $props();
+  const { mods, about, ctx, done, onclose, back, onmove, ondisable, onvariant, onundo }: Props = $props();
+
+  const attach = panel({ onclose: () => onclose(), back: () => back() });
 
   const SHOWN_FILES = 3;
   let open: Record<string, boolean> = $state({});
@@ -46,7 +52,8 @@
 
   const key = (p: Pair) => `${p.winner}|${p.loser}`;
   const mod = (id: string) => mods.find((m) => m.id === id);
-  const position = (id: string) => mods.findIndex((m) => m.id === id) + 1;
+  /** The place in the list, by which the higher one counts; none once a mod is off. */
+  const position = (id: string) => mods.filter((m) => m.enabled).findIndex((m) => m.id === id) + 1;
 
   const same = (a: Pair, b: Pair) =>
     (a.winner === b.winner && a.loser === b.loser) || (a.winner === b.loser && a.loser === b.winner);
@@ -62,21 +69,22 @@
         out.push({ pair: d.pair, done: d });
       }
     }
-    return out;
+    const own = ({ pair }: { pair: Pair }) => pair.winner === about || pair.loser === about;
+    return [...out.filter(own), ...out.filter((o) => !own(o))];
   });
 </script>
 
-<aside class="panel dl-split__panel" aria-label={t('library-tab-conflicts')}>
+<aside class="panel dl-split__panel" tabindex="-1" aria-label={t('library-overlaps')} {@attach attach}>
   <div class="head">
     <div class="title">
-      <h2>{t('library-tab-conflicts')}</h2>
+      <h2>{t('library-overlaps')}</h2>
       <span class="sub">{t('library-conflicts-sub')}</span>
     </div>
-    <Button variant="ghost" size="sm" iconOnly icon={X} label={t('library-close-conflicts')} onclick={onclose} />
+    <Button variant="ghost" iconOnly icon={X} label={t('library-close-overlaps')} onclick={onclose} />
   </div>
   <div class="body">
     {#if shown.length === 0}
-      <EmptyState compact icon={CircleCheck} title={t('library-no-conflicts-title')} text={t('library-no-conflicts')} />
+      <EmptyState compact icon={CircleCheck} title={t('library-no-overlaps-title')} />
     {/if}
     {#each shown as { pair, done: d } (key(pair))}
       {@const off = d?.kind === 'disable'}
@@ -87,7 +95,7 @@
       <div class="pair">
         {#each [{ m: winner, wins: true }, { m: loser, wins: false }] as side (side.wins)}
           <div class="side">
-            <span class="dl-badge dl-badge--outline">#{side.m ? position(side.m.id) : '?'}</span>
+            <span class="number">{side.m?.enabled ? formatNumber(position(side.m.id)) : ''}</span>
             <span class="name" {@attach tooltip({ text: side.m?.name ?? '' })}>{side.m?.name}</span>
             {#if off}
               <span class="dl-badge {side.wins ? 'dl-badge--outline' : 'dl-badge--success'}">
@@ -185,19 +193,35 @@
     width: 400px;
     display: flex;
     flex-direction: column;
-    background: var(--surface);
+    box-sizing: border-box;
+    background: var(--bg-app);
     border-left: 1px solid var(--line);
     overflow: hidden;
   }
 
+  .panel:focus {
+    outline: none;
+  }
+
+  .panel:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
   @media (max-width: 1099px) {
+    .panel {
+      width: 360px;
+    }
+  }
+
+  /* No room for the list next to it: over the list. */
+  @media (max-width: 899px) {
     .panel {
       position: absolute;
       top: 0;
       right: 0;
       bottom: 0;
       z-index: 40;
-      width: 380px;
       box-shadow: var(--shadow-3);
     }
   }
@@ -247,9 +271,14 @@
     border-radius: 8px;
   }
 
+  .number {
+    font: var(--type-caption);
+    color: var(--ink-subtle);
+  }
+
   .side {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
     gap: 10px;
     align-items: center;
   }
@@ -269,6 +298,7 @@
 
   .folders {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     background: var(--surface-sunken);
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -294,6 +324,21 @@
   .grow {
     flex: 1 1 auto;
     min-width: 0;
+  }
+
+  .folder .grow,
+  .actions :global(.dl-btn__label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .folder .caption {
+    flex: none;
+  }
+
+  .actions :global(.dl-btn) {
+    max-width: 100%;
   }
 
   .wrap {

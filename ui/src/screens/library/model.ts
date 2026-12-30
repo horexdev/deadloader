@@ -1,15 +1,41 @@
-// What the Library screen derives from the core's library view: filters and counts, the files a mod uses, the words
-// for its row (version, variant, add-ons), its badges, and moving rows. Pure functions; the screen adds the texts.
+// What the Library screen derives from the core's library view: the two sections, filters and counts, what overlaps, the
+// files a mod uses, the words for its row (version, variant, files), and moving rows. Pure functions; the screen adds
+// the texts.
 
 import type { ConflictView, FileView, ModView, UpdateReport, UpdateStatus } from '../../lib/api';
 
-export const FILTERS = ['all', 'enabled', 'disabled', 'updates', 'conflicts', 'local'] as const;
+export const FILTERS = ['all', 'updates', 'overlaps'] as const;
 export type FilterId = (typeof FILTERS)[number];
 
-/** What the screen knows besides the library: the last update check. */
+/** The other mods that change the same files of the game, by id. */
+export interface Overlap {
+  /** They come after it: the game uses its files, not theirs. */
+  covers: string[];
+  coveredBy: string[];
+}
+
+/** What the screen knows besides the mods, looked up by mod. */
 export interface Context {
   conflicts: ConflictView[];
   updates: UpdateReport | null;
+  overlaps: ReadonlyMap<string, Overlap>;
+  /** The mods with an update. */
+  updatable: ReadonlySet<string>;
+}
+
+export function contextOf(conflicts: ConflictView[], updates: UpdateReport | null): Context {
+  const overlaps = new Map<string, Overlap>();
+  const of = (id: string): Overlap => {
+    const known = overlaps.get(id) ?? { covers: [], coveredBy: [] };
+    overlaps.set(id, known);
+    return known;
+  };
+  for (const { winner, loser } of pairs(conflicts)) {
+    of(winner).covers.push(loser);
+    of(loser).coveredBy.push(winner);
+  }
+  const updatable = (updates?.checks ?? []).filter((c) => c.status.kind === 'update_available').map((c) => c.mod_id);
+  return { conflicts, updates, overlaps, updatable: new Set(updatable) };
 }
 
 export function isLocal(mod: ModView): boolean {
@@ -24,45 +50,82 @@ export function hasUpdate(id: string, updates: UpdateReport | null): boolean {
   return updateOf(id, updates)?.kind === 'update_available';
 }
 
-/** "wins" when the mod wins any of its conflicts with an enabled mod, "loses" when it only loses. */
-export function conflictRole(id: string, conflicts: ConflictView[]): 'wins' | 'loses' | null {
-  if (conflicts.some((c) => c.winner_mod === id)) {
-    return 'wins';
-  }
-  return conflicts.some((c) => c.loser_mod === id) ? 'loses' : null;
-}
-
-export function matches(mod: ModView, filter: FilterId, query: string, ctx: Context): boolean {
-  const text = query.trim().toLowerCase();
-  if (text && !`${mod.name} ${mod.author ?? ''}`.toLowerCase().includes(text)) {
+/** `words`: what the row says besides the name, the author and the files. */
+export function matches(mod: ModView, filter: FilterId, query: string, ctx: Context, words = ''): boolean {
+  if (filter === 'updates' ? !ctx.updatable.has(mod.id) : filter === 'overlaps' && !ctx.overlaps.has(mod.id)) {
     return false;
   }
-  switch (filter) {
-    case 'all':
-      return true;
-    case 'enabled':
-      return mod.enabled;
-    case 'disabled':
-      return !mod.enabled;
-    case 'updates':
-      return hasUpdate(mod.id, ctx.updates);
-    case 'conflicts':
-      return conflictRole(mod.id, ctx.conflicts) !== null;
-    case 'local':
-      return isLocal(mod);
-  }
+  const text = query.trim().toLowerCase();
+  return (
+    text === '' ||
+    [mod.name, mod.author ?? '', words, ...mod.files.map((f) => f.archive_name)].some((part) => part.toLowerCase().includes(text))
+  );
 }
 
 export function counts(mods: ModView[], ctx: Context): Record<FilterId, number> {
-  const out = Object.fromEntries(FILTERS.map((f) => [f, 0])) as Record<FilterId, number>;
+  const of = (filter: FilterId) => mods.filter((mod) => matches(mod, filter, '', ctx)).length;
+  return { all: mods.length, updates: of('updates'), overlaps: of('overlaps') };
+}
+
+export type Section = 'on' | 'off';
+
+/** The shown mods and the section each is in, under one filter, search and profile (`key`). */
+export interface Places {
+  key: string;
+  of: ReadonlyMap<string, Section>;
+}
+
+/**
+ * Where each shown mod is. While the list is in use (`inUse`), a mod stays in the section it was in, also when it was
+ * switched there or no longer matches; it moves once the list is left. A new `key` starts afresh.
+ */
+export function place(
+  mods: ModView[],
+  shows: (mod: ModView) => boolean,
+  key: string,
+  inUse: boolean,
+  before: Places | null,
+): Places {
+  const kept = inUse && before?.key === key ? before.of : null;
+  const of = new Map<string, Section>();
   for (const mod of mods) {
-    for (const filter of FILTERS) {
-      if (matches(mod, filter, '', ctx)) {
-        out[filter] += 1;
-      }
+    const section = kept?.get(mod.id) ?? (shows(mod) ? (mod.enabled ? 'on' : 'off') : undefined);
+    if (section) {
+      of.set(mod.id, section);
     }
   }
-  return out;
+  return { key, of };
+}
+
+export interface Row {
+  mod: ModView;
+  /** Its place among the mods that are on; null in the other section. */
+  number: number | null;
+}
+
+/** The mods that are on in the profile's order, and the others by name. */
+export function sections(mods: ModView[], places: Places, names: Intl.Collator): Record<Section, Row[]> {
+  const on: Row[] = [];
+  const off: Row[] = [];
+  let number = 0;
+  for (const mod of mods) {
+    const section = places.of.get(mod.id);
+    if (section === 'on' || (section === undefined && mod.enabled)) {
+      number += 1;
+    }
+    if (section === 'on') {
+      on.push({ mod, number });
+    } else if (section === 'off') {
+      off.push({ mod, number: null });
+    }
+  }
+  return { on, off: off.sort((a, b) => names.compare(a.mod.name, b.mod.name)) };
+}
+
+/** What to show instead of `id` once it is gone: the one after it, else the one before. */
+export function neighbour(ids: readonly string[], id: string): string | null {
+  const at = ids.indexOf(id);
+  return at < 0 ? null : (ids[at + 1] ?? ids[at - 1] ?? null);
 }
 
 /** The file a mod shows as its own: the active variant of each group, else the first file of the group. */
@@ -72,7 +135,7 @@ function chosen(mod: ModView): string[] {
 
 /**
  * The main files and the add-ons: with variants, the chosen variants are the main files and every standalone file is
- * an add-on; without, the first standalone file that is on is the main one (LibraryRow.md "Main files").
+ * an add-on; without, the first standalone file that is on is the main one.
  */
 export function parts(mod: ModView): { main: string[]; addOns: [string, boolean][] } {
   const variants = chosen(mod);
@@ -111,12 +174,9 @@ export function variantGroups(mod: ModView) {
   return mod.variant_groups.filter((g) => g.files.length > 1);
 }
 
-/** "variants" or "addons" when the row can be expanded (23, 144), else null. */
-export function partsKind(mod: ModView): 'variants' | 'addons' | null {
-  if (variantGroups(mod).length > 0) {
-    return 'variants';
-  }
-  return parts(mod).addOns.length > 0 ? 'addons' : null;
+/** How many of its files the mod puts into the game. */
+export function filesInUse(mod: ModView): number {
+  return inUse(mod).size;
 }
 
 function stem(name: string): string {
@@ -193,49 +253,6 @@ export function moved<T>(ids: readonly T[], from: number, to: number): T[] {
   const [item] = out.splice(from, 1);
   if (item !== undefined) {
     out.splice(Math.max(0, Math.min(to, out.length)), 0, item);
-  }
-  return out;
-}
-
-export type BadgeKind =
-  | 'pending'
-  | 'damaged'
-  | 'camera'
-  | 'update'
-  | 'wins'
-  | 'loses'
-  | 'variants'
-  | 'local'
-  | 'copied';
-
-/** The row's badges, most important first; the row shows two (LibraryRow.md). */
-export function badges(mod: ModView, ctx: Context): BadgeKind[] {
-  const out: BadgeKind[] = [];
-  if (mod.pending) {
-    out.push('pending');
-  }
-  if (damaged(mod)) {
-    out.push('damaged');
-  }
-  if (oldCamera(mod)) {
-    out.push('camera');
-  }
-  if (hasUpdate(mod.id, ctx.updates)) {
-    out.push('update');
-  }
-  // Conflicts are between enabled mods (133, 154).
-  const role = mod.enabled ? conflictRole(mod.id, ctx.conflicts) : null;
-  if (role) {
-    out.push(role);
-  }
-  if (variantGroups(mod).length > 0) {
-    out.push('variants');
-  }
-  if (isLocal(mod)) {
-    out.push('local');
-  }
-  if (mod.in_game?.copied) {
-    out.push('copied');
   }
   return out;
 }
