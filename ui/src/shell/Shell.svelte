@@ -1,22 +1,24 @@
 <!-- The window: title bar, sidebar (expanded, rail, or the rail with the overlay, decisions 139/141), the current
-     screen, D13 and the toasts. Screens live in src/screens/<route>/Screen.svelte and are found by their folder. -->
+     screen with the notices under it, and D13. Screens live in src/screens/<route>/Screen.svelte and are found by their
+     folder. -->
 <script lang="ts">
   import { flushSync, untrack, type Snippet } from 'svelte';
   import Sidebar, { type SidebarMode, type SidebarRoute } from '../lib/components/Sidebar.svelte';
-  import ToastStack from '../lib/components/ToastStack.svelte';
   import { api } from '../lib/api';
   import type { AppState } from '../lib/app.svelte';
   import { SIDEBAR_AUTO_COLLAPSE_PX } from '../lib/layout';
-  import { DOUBLE_CLICK_MS, once } from '../lib/once';
+  import { once } from '../lib/once';
   import type { Router } from '../lib/router.svelte';
   import { formatNumber, t } from '../i18n';
   import ErrorHost from './ErrorHost.svelte';
+  import Notices from './Notices.svelte';
   import PlayConfirm from './PlayConfirm.svelte';
   import ProfileSwitcher from './ProfileSwitcher.svelte';
   import TitleBar from './TitleBar.svelte';
   import { sidebarNetwork } from './network';
   import { gameStatus, profileBlock } from './profile-block';
   import { regionSwitch } from './regions';
+  import { strip } from './strip.svelte';
 
   interface Props {
     app: AppState;
@@ -34,8 +36,6 @@
   let overlayOpen = $state(false);
   /** The profile button the switcher is open from. */
   let switcher: HTMLElement | null = $state(null);
-  /** When Apply in the sidebar was pressed last. */
-  let appliedAt = -Infinity;
   const pressApply = once(() => app.apply());
   let content: HTMLElement | undefined = $state();
   let body: HTMLElement | undefined = $state();
@@ -111,10 +111,12 @@
   );
 
   /** The screen has changed: the focus goes to its heading, or to the screen while it has none yet, so Tab goes on from
-   *  its top. A screen that put the focus somewhere itself keeps it there, and so does an open dialog. */
+   *  its top. A screen that put the focus somewhere itself keeps it there, and so does an open dialog; a notice, whose
+   *  button may have opened the screen, doesn't. */
   export function focusScreen(): void {
     const active = document.activeElement;
-    if (!content || document.querySelector('[aria-modal="true"]') || (active !== content && content.contains(active))) {
+    const inScreen = active !== content && content?.contains(active) && !active?.closest('.dl-toast-stack');
+    if (!content || document.querySelector('[aria-modal="true"]') || inScreen) {
       return;
     }
     const heading = content.querySelector<HTMLElement>('h1');
@@ -194,15 +196,8 @@
         router.go('library');
       }
     },
-    onapply: () => {
-      appliedAt = performance.now();
-      void pressApply();
-    },
+    onapply: () => void pressApply(),
     onprofile: (event?: MouseEvent) => {
-      // After a quick apply the profile stands where Apply was: the second half of a double click is not for it.
-      if (performance.now() - appliedAt < DOUBLE_CLICK_MS) {
-        return;
-      }
       const anchor = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
       switcher = switcher ? null : anchor;
     },
@@ -227,7 +222,8 @@
       style:--slide-from={slideFrom === null ? undefined : `${slideFrom}px`}
       onanimationend={slideEnded}
     >
-      {@render children()}
+      <div class="screen">{@render children()}</div>
+      {#if strip.owners === 0}<Notices {app} />{/if}
     </main>
   </div>
   <div class="dl-visually-hidden" role="status" data-profile-state>{said}</div>
@@ -250,7 +246,6 @@
       }}
     />
   {/if}
-  <ToastStack toasts={app.toasts} dismissLabel={t('toast-dismiss')} ondismiss={(id) => app.dismiss(id)} />
 </div>
 
 <style>
@@ -269,10 +264,18 @@
   }
 
   .content {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
-    overflow: auto;
     background: var(--bg-app);
+  }
+
+  /* The screen has what the notices leave of the height; it scrolls, they stay. */
+  .screen {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
   }
 
   /* The focus is put here when the screen changes; it is no control, so it draws no ring. The next Tab does. */

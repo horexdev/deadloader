@@ -107,6 +107,7 @@
   import lockup from '../../assets/brand/lockup-dark.svg';
   import Button from './Button.svelte';
   import Count from './Count.svelte';
+  import { guardDoubleClick } from '../once';
   import { trapTab } from './focus';
   import { tooltip } from './tooltip';
   import type { IconComponent } from './types';
@@ -335,7 +336,8 @@
       </button>
     {/if}
     {#if waiting}
-      <div bind:this={waitingButtons} class="dl-waiting">
+      <!-- After a quick apply the profile stands where Apply was. -->
+      <div bind:this={waitingButtons} class="dl-waiting" role="presentation" onclickcapture={guardDoubleClick}>
         {#if rail}
           <button
             type="button"

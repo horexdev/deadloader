@@ -59,6 +59,33 @@ describe.skipIf(path === undefined && !process.env.CI)('the foot of the sidebar'
     expect(await page.run(unreachable(scroll))).toEqual([]);
   });
 
+  it.each(VIEWS)('and the strip of notices leave each other alone: $name', async ({ size, overlay, scroll }) => {
+    await page.open('?scenario=library-waiting#/library', size, `document.querySelector('.dl-row') && ${APPLY}`);
+    await page.run(`document.querySelectorAll('.dl-toast__close').forEach((close) => close.click())`);
+    await page.until(`document.querySelectorAll('.dl-toast').length === 0`);
+    if (overlay) {
+      await page.run(`document.querySelector('.dl-sidebar__head button').click()`);
+      await page.until(`document.querySelector('.dl-sidebar--overlay')`);
+    }
+    const places = `[...${SIDEBAR}.querySelectorAll('a, button')].map((control) => {
+      const box = control.getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height];
+    })`;
+    const before = await page.run(places);
+    await page.run(`(() => {
+      __mock.notice({ kind: 'damaged_files', files: ['haze_midnight_bloom_pak01_dir.vpk'] });
+      __mock.notice({ kind: 'swept', files: 3 });
+    })()`);
+    await page.until(`document.querySelectorAll('.dl-toast:not([hidden])').length === 2`);
+    expect(await page.run(places)).toEqual(before);
+    expect(await page.run(unreachable(scroll))).toEqual([]);
+    // The strip begins where the docked sidebar ends.
+    const [strip, side] = await page.run<[number, number]>(
+      `[document.querySelector('.dl-toast-stack').getBoundingClientRect().left, document.querySelector('.dl-sidebar').getBoundingClientRect().right]`,
+    );
+    expect(strip).toBeGreaterThanOrEqual(side);
+  });
+
   it('leads from the status line to the game’s settings, from the sidebar over the page too', async () => {
     await page.open('#/library', { width: 960, height: 600 }, `document.querySelector('.dl-row')`);
     await page.run(`document.querySelector('.dl-sidebar__head button').click()`);

@@ -109,7 +109,7 @@
   }
 </script>
 
-<div class="panel" role="dialog" aria-labelledby="pending-title">
+<div class="panel dl-split__main" role="dialog" aria-labelledby="pending-title">
   <div class="head">
     <h2 id="pending-title">{mode === 'applied' ? t('library-applied-title') : t('library-pending')}</h2>
     {#if mode !== 'applied' && mode !== 'empty'}<Count value={formatNumber(count)} />{/if}

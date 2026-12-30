@@ -6,7 +6,6 @@ activity-sub =
        *[other] Solicitações de rede, alterações de arquivos e eventos do app do deadloader. Os logs ficam no seu PC por { $days } dias.
     }
 activity-open-logs = Abrir a pasta de logs
-activity-logs-opened = Pasta de logs aberta no Explorador de Arquivos
 activity-summary = Hoje em resumo
 activity-net-today = Rede hoje
 activity-hosts-label = Hosts contatados hoje. Escolha um para filtrar

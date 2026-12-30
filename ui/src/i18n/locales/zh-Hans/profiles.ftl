@@ -124,13 +124,6 @@ profiles-deleted-applied =
        *[other] 已从游戏文件夹移除 { $count } 个模组。它们仍在你的库中。
     }
 profiles-exported = 已导出配置方案“{ $name }”
-profiles-imported = 已导入配置方案“{ $name }”
-profiles-imported-text = 它已被选择，但尚未应用。
-profiles-imported-without =
-    { $count ->
-       *[other] 已导入配置方案“{ $name }”，缺少 { $count } 个模组
-    }
-profiles-imported-without-text = 它已被选择，但尚未应用。你可以之后再添加缺少的模组。
 profiles-imported-downloading =
     { $count ->
        *[other] 已导入配置方案“{ $name }”。正在下载 { $count } 个模组

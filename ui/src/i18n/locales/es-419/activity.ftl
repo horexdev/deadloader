@@ -6,7 +6,6 @@ activity-sub =
        *[other] Solicitudes de red, cambios de archivos y eventos de la aplicación de deadloader. Los registros se guardan en tu PC durante { $days } días.
     }
 activity-open-logs = Abrir la carpeta de registros
-activity-logs-opened = Carpeta de registros abierta en el Explorador
 activity-summary = Hoy de un vistazo
 activity-net-today = Red hoy
 activity-hosts-label = Hosts contactados hoy. Elige uno para filtrar

@@ -63,7 +63,11 @@ describe('the foot of the sidebar', () => {
     const { app, target } = await open('switched');
     const apply = one(target, APPLY);
     apply.focus();
-    click(apply);
+    const press = (element: Element, detail: number) => {
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: 100, clientY: 690 }));
+      flushSync();
+    };
+    press(apply, 1);
     await vi.waitFor(() => expect(app.library?.pending_count).toBe(0));
     flushSync();
     await tick();
@@ -72,12 +76,11 @@ describe('the foot of the sidebar', () => {
     expect(one(target, '.dl-profile__state').textContent).toBe('In the game');
     expect(document.activeElement).toBe(profile);
     // The profile has moved to where Apply was.
-    click(profile);
+    press(profile, 2);
     expect(target.querySelector('[role="listbox"]')).toBeNull();
-    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1000);
+    // The keyboard has no such second half.
     click(profile);
     expect(target.querySelector('[role="listbox"]')).not.toBeNull();
-    vi.restoreAllMocks();
   });
 
   it('is busy while any apply runs', async () => {
