@@ -14,6 +14,8 @@ sidebar-close = Zavřít postranní panel
 profile-applied = Ve hře
 profile-not-applied = Zatím není ve hře
 profile-button = Profil { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = Zobrazit změny
 profile-see-changes =
     { $count ->
         [one] Zobrazit { $count } změnu

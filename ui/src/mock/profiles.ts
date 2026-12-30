@@ -237,6 +237,15 @@ export function handlers(host: Host): Record<string, (args: Record<string, unkno
   };
 }
 
+export function folderOf(data: ProfilesMock, name: string): string {
+  return data.info[name]?.root ?? D;
+}
+
+/** The profile that is in the game folder of `name`. */
+export function appliedIn(data: ProfilesMock, name: string): string | null {
+  return data.applied[folderOf(data, name)] ?? null;
+}
+
 /** Apply or Play put the selected profile into its game folder. */
 export function markApplied(data: ProfilesMock, name: string): void {
   const info = (data.info[name] ??= { root: null, last: null, mods: [] });

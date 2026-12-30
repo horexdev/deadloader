@@ -20,6 +20,8 @@
   interface Props {
     profile: ProfileOverview;
     selected: boolean;
+    /** Whether changes of the selected profile wait to go into the game; null for the other profiles. */
+    waits: boolean | null;
     /** The game folders deadloader knows. */
     installations: readonly string[];
     /** The pictures of the mods by id; null until the core has answered. */
@@ -43,6 +45,7 @@
   const {
     profile,
     selected,
+    waits,
     installations,
     pictures,
     now,
@@ -62,7 +65,7 @@
   const uid = $props.id();
   let field: HTMLInputElement | undefined = $state();
 
-  const game = $derived(stateOf(profile, selected, installations));
+  const game = $derived(stateOf(profile, waits, installations));
   const line = $derived.by(() => {
     const id = `profiles-state-${game.kind}${game.drive ? '-on' : ''}`;
     const at = profile.last_applied_unix_ms ?? now;
@@ -153,7 +156,7 @@
     <div class="pf-main">
       <span class="pf-name" {@attach tooltip({ text: profile.name })}>{profile.name}</span>
       <span
-        class={['pf-game', `is-${game.kind}`, selected && 'is-selected']}
+        class={['pf-game', `is-${game.kind}`, waits && 'is-pending']}
         {@attach tooltip({ text: appliedAt ?? folder ?? '', sub: appliedAt ? (folder ?? undefined) : undefined })}>{line}</span
       >
     </div>
@@ -223,7 +226,7 @@
     color: var(--active-text);
   }
 
-  .pf-game.is-waiting.is-selected {
+  .pf-game.is-pending {
     color: var(--warning);
   }
 

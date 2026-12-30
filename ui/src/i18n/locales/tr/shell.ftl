@@ -14,6 +14,8 @@ sidebar-close = Kenar çubuğunu kapat
 profile-applied = Oyunda
 profile-not-applied = Henüz oyunda değil
 profile-button = Profil { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = Değişiklikleri gör
 profile-see-changes = { $count } değişikliği gör
 game-found = Deadlock bulundu
 game-running = Deadlock çalışıyor

@@ -8,7 +8,6 @@ profiles-export-dialog = 프로필 내보내기
 profiles-file-filter = deadloader 프로필
 profiles-new = 새 프로필
 profiles-selected = 선택됨
-profiles-applied = 적용됨
 profiles-selected-title = 라이브러리에서 편집하고 플레이하는 프로필
 profiles-select = 선택
 profiles-select-of = “{ $name }” 선택
@@ -56,11 +55,6 @@ profiles-installation = 게임 폴더
 profiles-installation-hint = “{ $name }”와(과) 같습니다. 나중에 프로필 메뉴에서 바꿀 수 있습니다.
 profiles-new-note = 프로필을 만들어도 선택되거나 적용되지 않습니다. 게임은 바뀌지 않습니다.
 profiles-create = 프로필 만들기
-profiles-pending-what = 프로필 “{ $name }”이(가) 아직 게임에 적용되지 않았습니다
-profiles-pending-why-other = { $drive }의 게임 폴더에는 아직 “{ $other }”이(가) 있습니다. 지금 이 프로필을 적용하거나, 플레이를 눌러 적용하고 게임을 시작하세요.
-profiles-pending-why-empty = { $drive }의 게임 폴더에는 지금 deadloader 모드가 없습니다. 지금 이 프로필을 적용하거나, 플레이를 눌러 적용하고 게임을 시작하세요.
-profiles-keep = “{ $name }” 유지
-profiles-apply = “{ $name }” 적용
 profiles-other-what = “{ $name }”은(는) 다른 게임 폴더를 사용합니다
 profiles-other-why = 적용과 플레이는 { $path }을(를) 사용합니다. { $drive }의 게임은 “{ $other }”을(를) 유지합니다.
 profiles-other-why-empty = 적용과 플레이는 { $path }을(를) 사용합니다. { $drive }의 게임은 바뀌지 않습니다.
@@ -106,16 +100,6 @@ profiles-d9-local-mode = 카탈로그가 꺼져 있어(로컬 모드) deadloader
 profiles-d9-after = 어느 쪽이든 “{ $name }”이(가) 선택된 프로필이 되지만 적용되지는 않습니다. 적용 또는 플레이를 누를 때까지 게임 폴더는 바뀌지 않습니다.
 profiles-import-without = 없이 가져오기
 profiles-download-missing = 없는 모드 다운로드 ({ $count })
-profiles-turned-off =
-    { $count ->
-       *[other] 모드 { $count }개 꺼짐
-    }
-profiles-turned-on =
-    { $count ->
-       *[other] 모드 { $count }개 켜짐
-    }
-profiles-differ = 다른 파일만 바꿨습니다.
-profiles-same = 같은 모드가 이미 게임에 있었습니다. 순서와 변형만 확인했습니다.
 profiles-deleted = 프로필 “{ $name }”을(를) 삭제했습니다
 profiles-deleted-not-applied = 적용되지 않았던 프로필이라 게임 폴더는 바뀌지 않았습니다.
 profiles-deleted-applied =

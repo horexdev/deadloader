@@ -8,7 +8,6 @@ profiles-export-dialog = Ekspor profil
 profiles-file-filter = Profil deadloader
 profiles-new = Profil baru
 profiles-selected = Dipilih
-profiles-applied = Diterapkan
 profiles-selected-title = Profil yang Anda ubah di Pustaka dan mainkan
 profiles-select = Pilih
 profiles-select-of = Pilih “{ $name }”
@@ -56,11 +55,6 @@ profiles-installation = Folder game
 profiles-installation-hint = Sama seperti “{ $name }”. Anda bisa mengubahnya nanti dari menu profil.
 profiles-new-note = Membuat profil tidak memilih atau menerapkannya. Game tidak berubah.
 profiles-create = Buat profil
-profiles-pending-what = Profil “{ $name }” belum ada di game
-profiles-pending-why-other = Folder game di { $drive } masih berisi “{ $other }”. Terapkan profil ini sekarang, atau tekan Main untuk menerapkannya dan memulai game.
-profiles-pending-why-empty = Folder game di { $drive } saat ini tidak berisi mod dari deadloader. Terapkan profil ini sekarang, atau tekan Main untuk menerapkannya dan memulai game.
-profiles-keep = Pertahankan “{ $name }”
-profiles-apply = Terapkan “{ $name }”
 profiles-other-what = “{ $name }” memakai folder game lain
 profiles-other-why = Terapkan dan Main memakai { $path }. Game di { $drive } tetap memakai “{ $other }”.
 profiles-other-why-empty = Terapkan dan Main memakai { $path }. Game di { $drive } tidak berubah.
@@ -106,16 +100,6 @@ profiles-d9-local-mode = Katalog nonaktif (mode lokal), jadi deadloader tidak bi
 profiles-d9-after = Apa pun pilihannya, “{ $name }” menjadi profil yang dipilih tetapi tidak diterapkan. Folder game baru berubah saat Anda menekan Terapkan atau Main.
 profiles-import-without = Impor tanpa mod itu
 profiles-download-missing = Unduh yang hilang ({ $count })
-profiles-turned-off =
-    { $count ->
-       *[other] { $count } mod dinonaktifkan
-    }
-profiles-turned-on =
-    { $count ->
-       *[other] { $count } mod diaktifkan
-    }
-profiles-differ = Hanya file yang berbeda yang diubah.
-profiles-same = Mod yang sama sudah ada di game. Hanya urutan dan varian yang diperiksa.
 profiles-deleted = Profil “{ $name }” dihapus
 profiles-deleted-not-applied = Profil itu tidak diterapkan, jadi folder game tidak berubah.
 profiles-deleted-applied =

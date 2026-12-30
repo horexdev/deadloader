@@ -8,7 +8,6 @@ profiles-export-dialog = Export the profile
 profiles-file-filter = deadloader profiles
 profiles-new = New profile
 profiles-selected = Selected
-profiles-applied = Applied
 profiles-selected-title = The profile you edit in Library and play
 profiles-select = Select
 profiles-select-of = Select “{ $name }”
@@ -58,11 +57,6 @@ profiles-installation = Game folder
 profiles-installation-hint = Same as “{ $name }”. You can change it later from the profile’s menu.
 profiles-new-note = Creating a profile doesn’t select or apply it. The game doesn’t change.
 profiles-create = Create profile
-profiles-pending-what = Profile “{ $name }” isn’t in the game yet
-profiles-pending-why-other = The game folder on { $drive } still has “{ $other }”. Apply this profile now, or press Play to apply it and start the game.
-profiles-pending-why-empty = The game folder on { $drive } has no mods from deadloader right now. Apply this profile now, or press Play to apply it and start the game.
-profiles-keep = Keep “{ $name }”
-profiles-apply = Apply “{ $name }”
 profiles-other-what = “{ $name }” uses another game folder
 profiles-other-why = Apply and Play use { $path }. The game on { $drive } keeps “{ $other }”.
 profiles-other-why-empty = Apply and Play use { $path }. The game on { $drive } isn’t changed.
@@ -111,18 +105,6 @@ profiles-d9-local-mode = The catalog is off (local mode), so deadloader can’t 
 profiles-d9-after = Either way, “{ $name }” becomes your selected profile but isn’t applied. The game folder doesn’t change until you press Apply or Play.
 profiles-import-without = Import without them
 profiles-download-missing = Download missing ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } mod disabled
-       *[other] { $count } mods disabled
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } mod enabled
-       *[other] { $count } mods enabled
-    }
-profiles-differ = Only the files that differ were changed.
-profiles-same = The same mods were already in the game. Only order and variants were checked.
 profiles-deleted = Profile “{ $name }” deleted
 profiles-deleted-not-applied = It wasn’t applied, so the game folder didn’t change.
 profiles-deleted-applied =

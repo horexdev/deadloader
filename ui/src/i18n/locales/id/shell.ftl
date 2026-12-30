@@ -14,6 +14,8 @@ sidebar-close = Tutup bilah samping
 profile-applied = Sudah di game
 profile-not-applied = Belum di game
 profile-button = Profil { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = Lihat perubahan
 profile-see-changes = Lihat { $count } perubahan
 game-found = Deadlock ditemukan
 game-running = Deadlock sedang berjalan
