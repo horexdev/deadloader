@@ -5,8 +5,8 @@ activity-open-logs = 打开日志文件夹
 activity-logs-opened = 已在资源管理器中打开日志文件夹
 activity-summary = 今日概览
 activity-net-today = 今日网络
-activity-hosts-label = 今天连接过的主机。选择一个进行筛选
-activity-hosts-contacted = 连接了 { $count } 个主机
+activity-hosts-label = 今天连接过的网站。选择一个进行筛选
+activity-hosts-contacted = 连接了 { $count } 个网站
 activity-host-title = { $count } 个请求 · { $source }。选择以筛选
 activity-net-none-local = 无（本地模式）
 activity-net-none-yet = 暂无
@@ -16,7 +16,7 @@ activity-blocked-tail =
     { $count ->
        *[other] 的请求在建立连接之前就被拦截了。
     }
-activity-blocked-short = 拦截了 { $count } 个请求，未连接主机。
+activity-blocked-short = 拦截了 { $count } 个请求。
 activity-show-entry = 显示条目
 activity-game-today = 今日游戏文件夹
 activity-show-in-files = 在“文件”中显示
@@ -36,7 +36,7 @@ activity-game-gameinfo = gameinfo.gi 更新了 { $count } 次
 activity-no-requests-today = 今天没有请求。
 activity-no-requests-yet = 暂无请求。
 activity-local-short = 目录已关闭，deadloader 不会联网。
-activity-never-contacted = 自安装以来，deadloader 没有连接过任何主机。
+activity-never-contacted = 自安装以来，deadloader 从未联网。
 activity-tab-network = 网络
 activity-tab-files = 文件
 activity-tab-app = 应用

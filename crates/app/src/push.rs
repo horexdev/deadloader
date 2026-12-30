@@ -52,7 +52,9 @@ impl GameWatch {
                 library: after.library,
             }),
             Ok(None) => {}
-            Err(message) => outbox.send(UiEvent::ApplyAfterGameFailed { message }),
+            Err(message) => outbox.send(UiEvent::ApplyAfterGameFailed {
+                message: backend.reported(message),
+            }),
         }
         // After the apply above: it puts our lines back itself when it has something to place.
         self.guard(backend, outbox);
@@ -80,7 +82,9 @@ pub fn import_dropped(backend: &Backend, outbox: &Outbox, paths: &[PathBuf]) {
     }
     match backend.import_paths(paths) {
         Ok(outcomes) => outbox.send(UiEvent::Dropped { outcomes }),
-        Err(message) => outbox.send(UiEvent::DropFailed { message }),
+        Err(message) => outbox.send(UiEvent::DropFailed {
+            message: backend.reported(message),
+        }),
     }
 }
 
@@ -94,7 +98,9 @@ pub fn start_notices(backend: &Backend, outbox: &Outbox) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backend::tests::{FakeGame, Fixture, VANILLA, applied_then_updated, with_game};
+    use crate::backend::tests::{
+        FakeGame, Fixture, Lines, VANILLA, applied_then_updated, with_game,
+    };
     use crate::events::Notice;
     use crate::events::tests::Recorder;
     use deadloader_core::message::MessageId;
@@ -254,6 +260,8 @@ mod tests {
         game.running.store(true, Ordering::Relaxed);
         watch.tick(&backend, &outbox);
         backend.set_enabled(&id, true).expect("on");
+        let lines = std::sync::Arc::new(Lines::default());
+        backend.log_errors_to(std::sync::Arc::clone(&lines) as _);
         // The game folder disappears while the game runs (e.g. Steam moved it).
         std::fs::remove_dir_all(f.dir.join("Deadlock")).expect("moved away");
         ui.take();
@@ -262,9 +270,11 @@ mod tests {
         watch.tick(&backend, &outbox);
         let events = ui.take();
         assert!(
-            matches!(&events[1], UiEvent::ApplyAfterGameFailed { .. }),
+            matches!(&events[1], UiEvent::ApplyAfterGameFailed { message } if message.args.contains_key("log_id")),
             "{events:?}"
         );
+        let written = lines.0.lock().expect("lines").clone();
+        assert_eq!(written.len(), 1, "{written:?}");
     }
 
     #[test]
@@ -296,15 +306,19 @@ mod tests {
         std::fs::create_dir_all(&data).expect("data");
         std::fs::write(data.join("manifest.json"), "{ broken").expect("manifest");
         let backend = f.backend(&FakeGame::default());
+        let lines = std::sync::Arc::new(Lines::default());
+        backend.log_errors_to(std::sync::Arc::clone(&lines) as _);
         let (outbox, ui) = listening();
         import_dropped(
             &backend,
             &outbox,
             &[f.mod_file("haze.vpk", "models/haze/body.vmdl_c")],
         );
+        // The cause is in the log, and the message leads there.
         assert!(matches!(
             &ui.take()[1],
-            UiEvent::DropFailed { message } if message.id == MessageId::E23
+            UiEvent::DropFailed { message }
+                if message.id == MessageId::E23 && message.args.contains_key("log_id")
         ));
     }
 

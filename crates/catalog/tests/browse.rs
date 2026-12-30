@@ -404,7 +404,32 @@ fn a_redirect_off_the_allowlist_is_blocked_with_e16() {
     };
     assert_eq!(message.id, MessageId::E16);
     assert_eq!(message.args["host"], "evil.example");
+    assert_eq!(message.args["reason"], "not_listed");
     assert_eq!(h.transport.calls(), [newest_url(2)]);
+}
+
+#[test]
+fn an_address_that_cannot_be_followed_is_not_mistaken_for_a_site_to_allow() {
+    // Allowing the site in the settings helps with none of these, so the message has to tell them apart.
+    for (n, location, reason) in [
+        (2, "http://gamebanana.com/apiv11", "not_https"),
+        (3, "https://", "bad_redirect"),
+    ] {
+        let h = online();
+        h.on(
+            &newest_url(n),
+            Reply::status(302).header("Location", location),
+        );
+        let err = h
+            .catalog
+            .list(&newest(n), Initiator::Auto)
+            .expect_err("blocked");
+        let CatalogError::Blocked { message } = &err else {
+            panic!("{location}: {err:?}");
+        };
+        assert_eq!(message.id, MessageId::E16);
+        assert_eq!(message.args["reason"], reason, "{location}");
+    }
 }
 
 #[test]

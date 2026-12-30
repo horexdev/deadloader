@@ -211,7 +211,7 @@ catalog-videos = Видео
 ## D2: a description picture from a host not allowed yet (122)
 catalog-image-title = Загрузить изображение с нового сайта?
 catalog-image-body-before = deadloader скачает это изображение с
-catalog-image-body-after = . Этот хост не GameBanana. Запрос появится в «Активности», как и любой другой.
+catalog-image-body-after = . Это не GameBanana. Запрос появится в «Активности», как и любой другой.
 catalog-image-note = Размер изображений ограничен. Разрешённые сайты можно удалить в «Настройки → Каталог».
 catalog-image-always = Всегда разрешать изображения с этого сайта
 catalog-image-cancel = Отмена

@@ -15,7 +15,6 @@ errors-limit-size = Dimensione estratta
 errors-limit-ratio = Rapporto di compressione
 errors-limit-files = File di mod
 errors-limit-entry-ratio = Compressione di un file
-errors-limit-memory = Memoria per l’estrazione
 errors-limit-over = Oltre il limite
 errors-limit-within = Entro il limite
 errors-limit-more-than = più di { $limit }

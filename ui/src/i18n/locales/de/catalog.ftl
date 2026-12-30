@@ -204,10 +204,10 @@ catalog-sources = Alternative Quellen
 catalog-videos = Videos
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = Bild von einem neuen Host laden?
+catalog-image-title = Bild von einer neuen Website laden?
 catalog-image-body-before = deadloader lädt dieses Bild von
-catalog-image-body-after = { " " }herunter. Dieser Host ist nicht GameBanana. Die Anfrage erscheint wie jede andere in der Aktivität.
-catalog-image-note = Bilder sind größenbegrenzt. Erlaubte Hosts kannst du unter Einstellungen → Katalog entfernen.
-catalog-image-always = Bilder von diesem Host immer erlauben
+catalog-image-body-after = { " " }herunter. Das ist nicht GameBanana. Die Anfrage erscheint wie jede andere in der Aktivität.
+catalog-image-note = Bilder sind größenbegrenzt. Erlaubte Websites kannst du unter Einstellungen → Katalog entfernen.
+catalog-image-always = Bilder von dieser Website immer erlauben
 catalog-image-cancel = Abbrechen
 catalog-image-load = Bild laden

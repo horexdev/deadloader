@@ -190,7 +190,16 @@ pub enum Notice {
     /// Profile files that could not be read; they are left as they are.
     BrokenProfiles(Vec<String>),
     /// Library files that are missing or no longer readable VPKs (E14).
-    DamagedFiles(Vec<String>),
+    DamagedFiles(Vec<DamagedFile>),
+}
+
+/// A library file that is missing or no longer readable: its id for the log, and the names the user knows it by.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DamagedFile {
+    pub id: String,
+    pub mod_name: String,
+    /// The download or imported file it came from.
+    pub archive_name: String,
 }
 
 #[derive(Debug)]
@@ -691,8 +700,18 @@ impl Session {
             .collect();
         session.index(&ids);
         if !session.damaged.is_empty() {
-            let mut damaged: Vec<String> = session.damaged.iter().cloned().collect();
-            damaged.sort();
+            let damaged = session
+                .manifest
+                .mods
+                .iter()
+                .flat_map(|m| m.files.iter().map(move |f| (m, f)))
+                .filter(|(_, f)| session.damaged.contains(&f.id))
+                .map(|(m, f)| DamagedFile {
+                    id: f.id.clone(),
+                    mod_name: m.name.clone(),
+                    archive_name: f.archive_name.clone(),
+                })
+                .collect();
             notices.push(Notice::DamagedFiles(damaged));
         }
         Ok(Opened { session, notices })

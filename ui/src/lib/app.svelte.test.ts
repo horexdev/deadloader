@@ -178,14 +178,27 @@ describe('the app state', () => {
       expect(location.hash).toBe('#/profiles');
     });
 
-    it('reports damaged library files as E14 with the files in the details', () => {
-      app.handle({ event: 'notice', data: { kind: 'damaged_files', files: ['a1b2.vpk', 'c3d4.vpk'] } });
+    it('reports damaged library files as E14 with the mods, their files and the log entry in the details', () => {
+      app.handle({
+        event: 'notice',
+        data: {
+          kind: 'damaged_files',
+          files: [
+            { id: 'a1b2', mod_name: 'Night Shift', archive_name: 'haze_nightshift.vpk' },
+            { id: 'c3d4', mod_name: 'Ember Coat', archive_name: 'geist.vpk' },
+          ],
+          log_id: 'app-7',
+        },
+      });
       const toast = app.toasts.at(-1);
       expect(toast?.kind).toBe('error');
       expect(toast?.title).toBe('A mod file is missing or damaged in the library.');
       toast?.action?.onclick();
       expect(app.error?.message.id).toBe('E14');
-      expect(app.error?.message.args.detail).toContain('a1b2.vpk');
+      expect(app.error?.message.args).toEqual({
+        names: 'Night Shift (haze_nightshift.vpk), Ember Coat (geist.vpk)',
+        log_id: 'app-7',
+      });
       app.error = null;
     });
 
@@ -219,7 +232,7 @@ describe('the app state', () => {
       app.handle({ event: 'notice', data: { kind: 'settings_unreadable', message } });
       const toast = app.toasts.at(-1);
       expect(toast?.kind).toBe('error');
-      expect(toast?.title).toContain('settings.json');
+      expect(toast?.title).toBe('deadloader can’t read your settings.');
     });
   });
 
@@ -469,6 +482,18 @@ describe('the app state', () => {
       await vi.waitFor(() => expect(log).toHaveBeenCalled());
       await Promise.resolve();
       expect(app.error?.message).toEqual({ id: 'Internal', args: { detail: 'Error: boom' } });
+    });
+
+    it('logs a call that never got an answer from the core, once, however often its details are opened', async () => {
+      const log = vi.spyOn(activity, 'logUiError');
+      const lost = { id: 'Internal' as const, args: { detail: 'Error: ipc broke' } };
+      const shown = app.message(lost);
+      await vi.waitFor(() => expect(log).toHaveBeenCalledWith('Error: ipc broke', null));
+      app.showError(shown);
+      await vi.waitFor(() => expect(app.error?.message.args['log_id']).toEqual(expect.any(String)));
+      app.showError(shown);
+      expect(app.error?.message.args['log_id']).toEqual(expect.any(String));
+      expect(log).toHaveBeenCalledTimes(1);
     });
 
     it('never logs a core message again: the core logged it and named the entry', () => {

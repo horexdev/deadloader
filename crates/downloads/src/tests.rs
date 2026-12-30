@@ -1349,13 +1349,20 @@ fn a_stalled_connection_times_out_and_waits() {
 fn a_failed_hook_keeps_the_archive_and_retry_only_runs_the_hook() {
     let mut h = Harness::new("hook");
     h.open();
-    *h.hook.fail_next.lock().expect("lock") =
-        Some(UserMessage::new(MessageId::E8).arg("reason", "damaged"));
+    *h.hook.fail_next.lock().expect("lock") = Some(
+        UserMessage::new(MessageId::E8)
+            .arg("reason", "damaged")
+            .arg("detail", "bad crc in chunk 3"),
+    );
     let bytes = content(5000, 27);
     let id = h.add(1, &bytes);
     h.events.wait("failed", state_is(id, "failed"));
     let message = message_of(h.events.last_state(id));
     assert_eq!(message.id, MessageId::E8);
+    // The screen no longer tells the technical cause, so the entry has to.
+    let entry = failure_entry(&h);
+    assert_eq!(entry["args"]["reason"], "damaged");
+    assert_eq!(entry["args"]["detail"], "bad crc in chunk 3");
     assert!(h.data().join("1.zip").exists());
     h.dl().retry(id).expect("retry");
     h.events.wait("done", removed(id));

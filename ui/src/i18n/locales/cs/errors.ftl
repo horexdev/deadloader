@@ -15,7 +15,6 @@ errors-limit-size = Rozbalená velikost
 errors-limit-ratio = Kompresní poměr
 errors-limit-files = Soubory modů
 errors-limit-entry-ratio = Komprese jednoho souboru
-errors-limit-memory = Paměť pro rozbalení
 errors-limit-over = Nad limitem
 errors-limit-within = V rámci limitu
 errors-limit-more-than = více než { $limit }

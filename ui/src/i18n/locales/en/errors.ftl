@@ -15,7 +15,6 @@ errors-limit-size = Unpacked size
 errors-limit-ratio = Compression ratio
 errors-limit-files = Mod files
 errors-limit-entry-ratio = Compression of one file
-errors-limit-memory = Memory to unpack
 errors-limit-over = Over the limit
 errors-limit-within = Within the limit
 errors-limit-more-than = more than { $limit }

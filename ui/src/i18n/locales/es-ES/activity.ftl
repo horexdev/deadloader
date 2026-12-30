@@ -9,11 +9,11 @@ activity-open-logs = Abrir la carpeta de registros
 activity-logs-opened = Carpeta de registros abierta en el Explorador
 activity-summary = Hoy de un vistazo
 activity-net-today = Red hoy
-activity-hosts-label = Hosts contactados hoy. Elige uno para filtrar
+activity-hosts-label = Sitios contactados hoy. Elige uno para filtrar
 activity-hosts-contacted =
     { $count ->
-        [one] { $count } host contactado
-       *[other] { $count } hosts contactados
+        [one] { $count } sitio contactado
+       *[other] { $count } sitios contactados
     }
 activity-host-title =
     { $count ->
@@ -35,8 +35,8 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } solicitud bloqueada, host no contactado.
-       *[other] { $count } solicitudes bloqueadas, hosts no contactados.
+        [one] { $count } solicitud bloqueada.
+       *[other] { $count } solicitudes bloqueadas.
     }
 activity-show-entry = Mostrar entrada
 activity-game-today = Carpeta del juego hoy
@@ -73,7 +73,7 @@ activity-game-gameinfo =
 activity-no-requests-today = Hoy no hubo solicitudes.
 activity-no-requests-yet = Todavía no hay solicitudes.
 activity-local-short = El catálogo está desactivado y deadloader no se conecta a Internet.
-activity-never-contacted = deadloader no ha contactado con ningún host desde que se instaló.
+activity-never-contacted = deadloader no se ha conectado a Internet desde que se instaló.
 activity-tab-network = Red
 activity-tab-files = Archivos
 activity-tab-app = Aplicación

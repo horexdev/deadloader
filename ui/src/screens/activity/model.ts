@@ -186,8 +186,8 @@ export function entryProblem(entry: LogEntry): UserMessage | null {
   if (last.error !== undefined) {
     const image = first.purpose === 'thumbnail' || first.purpose === 'description-image';
     return image
-      ? { id: 'E19', args: { reason: 'no_response', detail: last.error } }
-      : { id: 'E6', args: { reason: /timed? ?out/i.test(last.error) ? 'timeout' : 'other', detail: last.error } };
+      ? { id: 'E19', args: { reason: 'no_response' } }
+      : { id: 'E6', args: { reason: first.purpose === 'download' ? 'download' : 'other' } };
   }
   const status = last.status ?? 0;
   if (status === 429 || status >= 500) {

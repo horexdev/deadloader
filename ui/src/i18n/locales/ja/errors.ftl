@@ -15,7 +15,6 @@ errors-limit-size = 展開後のサイズ
 errors-limit-ratio = 圧縮率
 errors-limit-files = MOD ファイル
 errors-limit-entry-ratio = 1 ファイルの圧縮率
-errors-limit-memory = 展開に必要なメモリ
 errors-limit-over = 上限超過
 errors-limit-within = 上限内
 errors-limit-more-than = { $limit } 超

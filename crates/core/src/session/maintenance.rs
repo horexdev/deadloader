@@ -106,8 +106,13 @@ pub enum EditRefused {
     NewerSchema { found: u32, supported: u32 },
     /// Valid JSON, but values that can't be used.
     Problems { problems: Vec<EditProblem> },
-    /// Valid JSON, but not a file of this kind (no schema, wrong shape, an unsafe library path…).
-    Invalid { detail: String },
+    /// Valid JSON, but not a file of this kind (no schema, wrong shape, an unsafe library path…). `log_id`: the entry
+    /// that has `detail`, once it is written.
+    Invalid {
+        detail: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        log_id: Option<String>,
+    },
     /// The file couldn't be written.
     Failed { message: UserMessage },
 }
@@ -187,6 +192,7 @@ impl From<&SettingsError> for EditRefused {
             },
             other => Self::Invalid {
                 detail: other.to_string(),
+                log_id: None,
             },
         }
     }
@@ -208,6 +214,7 @@ impl From<&ModelError> for EditRefused {
             },
             other => Self::Invalid {
                 detail: other.to_string(),
+                log_id: None,
             },
         }
     }

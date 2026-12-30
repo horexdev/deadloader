@@ -15,7 +15,6 @@ errors-limit-size = Ukuran hasil ekstraksi
 errors-limit-ratio = Rasio kompresi
 errors-limit-files = File mod
 errors-limit-entry-ratio = Kompresi satu file
-errors-limit-memory = Memori untuk ekstraksi
 errors-limit-over = Melebihi batas
 errors-limit-within = Dalam batas
 errors-limit-more-than = lebih dari { $limit }

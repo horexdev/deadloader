@@ -5,8 +5,8 @@ activity-open-logs = Buka folder log
 activity-logs-opened = Folder log dibuka di File Explorer
 activity-summary = Sekilas hari ini
 activity-net-today = Jaringan hari ini
-activity-hosts-label = Host yang dihubungi hari ini. Pilih satu untuk memfilter
-activity-hosts-contacted = { $count } host dihubungi
+activity-hosts-label = Situs yang dihubungi hari ini. Pilih satu untuk memfilter
+activity-hosts-contacted = { $count } situs dihubungi
 activity-host-title = { $count } permintaan · { $source }. Pilih untuk memfilter
 activity-net-none-local = tidak ada (mode lokal)
 activity-net-none-yet = belum ada
@@ -16,7 +16,7 @@ activity-blocked-tail =
     { $count ->
        *[other] diblokir sebelum koneksi dibuat.
     }
-activity-blocked-short = { $count } permintaan diblokir, host tidak dihubungi.
+activity-blocked-short = { $count } permintaan diblokir.
 activity-show-entry = Tampilkan entri
 activity-game-today = Folder game hari ini
 activity-show-in-files = Tampilkan di File
@@ -36,7 +36,7 @@ activity-game-gameinfo = gameinfo.gi diperbarui { $count } kali
 activity-no-requests-today = Tidak ada permintaan hari ini.
 activity-no-requests-yet = Belum ada permintaan.
 activity-local-short = Katalog nonaktif dan deadloader tidak terhubung ke internet.
-activity-never-contacted = deadloader belum menghubungi host mana pun sejak diinstal.
+activity-never-contacted = deadloader belum pernah terhubung ke internet sejak dipasang.
 activity-tab-network = Jaringan
 activity-tab-files = File
 activity-tab-app = Aplikasi

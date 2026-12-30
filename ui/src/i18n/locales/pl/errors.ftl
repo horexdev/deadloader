@@ -15,7 +15,6 @@ errors-limit-size = Rozmiar po rozpakowaniu
 errors-limit-ratio = Stopień kompresji
 errors-limit-files = Pliki modów
 errors-limit-entry-ratio = Kompresja jednego pliku
-errors-limit-memory = Pamięć do rozpakowania
 errors-limit-over = Powyżej limitu
 errors-limit-within = W granicach limitu
 errors-limit-more-than = ponad { $limit }

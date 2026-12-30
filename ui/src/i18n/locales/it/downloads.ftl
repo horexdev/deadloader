@@ -59,7 +59,7 @@ downloads-left-seconds = mancano { $seconds } s
 downloads-left-minutes = mancano { $minutes } min { $seconds } s
 downloads-left-hours = mancano { $hours } h { $minutes } min
 downloads-rate = { $speed }/s · { $left }
-downloads-verifying-note = Controllo del file con il checksum di GameBanana
+downloads-verifying-note = Controllo che il file sia stato scaricato bene
 downloads-extracting-note = Vengono tenuti solo i file .vpk
 downloads-choice-note =
     { $count ->

@@ -15,7 +15,6 @@ errors-limit-size = Açılmış boyut
 errors-limit-ratio = Sıkıştırma oranı
 errors-limit-files = Mod dosyaları
 errors-limit-entry-ratio = Tek dosyanın sıkıştırması
-errors-limit-memory = Açmak için bellek
 errors-limit-over = Sınırın üstünde
 errors-limit-within = Sınır içinde
 errors-limit-more-than = { $limit } üzeri

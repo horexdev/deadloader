@@ -11,13 +11,13 @@ activity-open-logs = Відкрити теку журналів
 activity-logs-opened = Теку журналів відкрито у Провіднику
 activity-summary = Сьогодні коротко
 activity-net-today = Мережа сьогодні
-activity-hosts-label = Хости, до яких зверталися сьогодні. Виберіть, щоб відфільтрувати
+activity-hosts-label = Сайти, до яких deadloader звертався сьогодні. Виберіть, щоб відфільтрувати
 activity-hosts-contacted =
     { $count ->
-        [one] { $count } хост
-        [few] { $count } хости
-        [many] { $count } хостів
-       *[other] { $count } хости
+        [one] { $count } сайт
+        [few] { $count } сайти
+        [many] { $count } сайтів
+       *[other] { $count } сайту
     }
 activity-host-title =
     { $count ->
@@ -45,10 +45,10 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } запит заблоковано, до хоста не зверталися.
-        [few] { $count } запити заблоковано, до хостів не зверталися.
-        [many] { $count } запитів заблоковано, до хостів не зверталися.
-       *[other] { $count } запити заблоковано, до хостів не зверталися.
+        [one] { $count } запит заблоковано.
+        [few] { $count } запити заблоковано.
+        [many] { $count } запитів заблоковано.
+       *[other] { $count } запиту заблоковано.
     }
 activity-show-entry = Показати запис
 activity-game-today = Тека гри сьогодні
@@ -93,7 +93,7 @@ activity-game-gameinfo =
 activity-no-requests-today = Сьогодні запитів не було.
 activity-no-requests-yet = Запитів поки не було.
 activity-local-short = Каталог вимкнено, і deadloader не виходить у мережу.
-activity-never-contacted = Від встановлення deadloader не звертався до жодного хоста.
+activity-never-contacted = deadloader ще жодного разу не виходив у мережу.
 activity-tab-network = Мережа
 activity-tab-files = Файли
 activity-tab-app = Застосунок

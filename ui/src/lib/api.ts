@@ -180,6 +180,13 @@ export interface DialogText {
 /** Rust `Result<ImportOutcome, UserMessage>` as serde writes it. */
 export type ImportResult = { Ok: ImportOutcome } | { Err: UserMessage };
 
+/** A library file that is missing or damaged, with the mod it belongs to. */
+export interface DamagedFile {
+  id: string;
+  mod_name: string;
+  archive_name: string;
+}
+
 /** What the start found (crates/app/src/events.rs `Notice`). */
 export type Notice =
   | { kind: 'settings_corrected'; fields: string[] }
@@ -187,7 +194,7 @@ export type Notice =
   | { kind: 'recovered'; undone: boolean }
   | { kind: 'swept'; files: number }
   | { kind: 'broken_profiles'; names: string[] }
-  | { kind: 'damaged_files'; files: string[] }
+  | { kind: 'damaged_files'; files: DamagedFile[]; log_id: string | null }
   | { kind: 'foreign'; files: number }
   /** F5: a game update put the original gameinfo.gi back; `fixed`: our lines are in again. */
   | { kind: 'game_updated'; fixed: boolean }
@@ -1110,7 +1117,8 @@ export type EditRefused =
   | { kind: 'json'; line: number; column: number }
   | { kind: 'newer_schema'; found: number; supported: number }
   | { kind: 'problems'; problems: EditProblem[] }
-  | { kind: 'invalid'; detail: string }
+  /** `detail` is for the log; `log_id` is its entry. */
+  | { kind: 'invalid'; detail: string; log_id?: string }
   | { kind: 'failed'; message: UserMessage };
 
 export interface EditSaved {

@@ -209,10 +209,10 @@ catalog-sources = Inne źródła
 catalog-videos = Filmy
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = Wczytać obraz z nowego serwera?
+catalog-image-title = Wczytać obraz z nowej strony?
 catalog-image-body-before = deadloader pobierze ten obraz z
-catalog-image-body-after = . Ten host to nie GameBanana. Żądanie pojawi się w Aktywności jak każde inne.
-catalog-image-note = Rozmiar obrazów jest ograniczony. Dozwolone serwery możesz usunąć w Ustawienia → Katalog.
-catalog-image-always = Zawsze zezwalaj na obrazy z tego serwera
+catalog-image-body-after = . To nie jest GameBanana. Żądanie pojawi się w Aktywności jak każde inne.
+catalog-image-note = Rozmiar obrazów jest ograniczony. Dozwolone strony możesz usunąć w Ustawienia → Katalog.
+catalog-image-always = Zawsze zezwalaj na obrazy z tej strony
 catalog-image-cancel = Anuluj
 catalog-image-load = Wczytaj obraz

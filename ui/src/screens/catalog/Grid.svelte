@@ -32,7 +32,7 @@
   import { router } from '../../lib/router.svelte';
   import { describe, formatNumber, t } from '../../i18n';
   import Filters from './Filters.svelte';
-  import { browser } from './browse.svelte';
+  import { browser, messageIn } from './browse.svelte';
   import {
     byline,
     clampSearch,
@@ -267,6 +267,9 @@
     return { what: t('catalog-error-title'), todo: null };
   });
 
+  /** The core's message in the error, with its log entry: what Details opens. */
+  const errorMessage = $derived(messageIn(browser.error));
+
   const apiMessage = $derived.by(() => {
     if (network.kind === 'api_changed') {
       return network.message;
@@ -425,7 +428,7 @@
               variant="ghost"
               onclick={() => void navigator.clipboard?.writeText(String(apiMessage?.args['log_id']))}
             />
-            <a class="dl-link" href="#/activity">{t('catalog-open-activity')}</a>
+            <a class="dl-link" href={`#/activity/${encodeURIComponent(String(apiMessage.args['log_id']))}`}>{t('catalog-open-activity')}</a>
           </div>
         {/if}
       </div>
@@ -433,7 +436,7 @@
   {:else}
     {#if network.kind === 'rate_limited'}
       {@const text = describe(network.message)}
-      <Banner kind="warning" title={text.what} text={`${text.why ?? ''} ${t('catalog-rate-retry', { seconds: waitSeconds })}`}>
+      <Banner kind="warning" title={text.what} text={t('catalog-rate-retry', { seconds: waitSeconds })}>
         {#snippet actions()}
           <Button label={t('catalog-retry-now')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
         {/snippet}
@@ -458,6 +461,10 @@
         <EmptyState icon={offline ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
           {#snippet actions()}
             <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
+            {#if errorMessage}
+              {@const message = errorMessage}
+              <Button label={t('errors-details')} variant="ghost" onclick={() => app.showError(message)} />
+            {/if}
           {/snippet}
         </EmptyState>
       </div>

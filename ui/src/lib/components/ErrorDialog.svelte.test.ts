@@ -65,12 +65,27 @@ describe('ErrorDialog (D12)', () => {
     });
   });
 
-  it('shows the technical detail when there is no log entry', () => {
-    const { target } = render(ErrorDialog, { ...text, detail: 'os error 112', labels, onclose: vi.fn() });
+  it('names what the error is about', () => {
+    const { target } = render(ErrorDialog, { ...text, detail: 'Night Shift (haze.vpk)', labels, onclose: vi.fn() });
     const details = one(target, '.dl-dialog__details');
     expect(details.textContent).toContain('Details');
     expect(details.textContent).not.toContain('log entry');
-    expect(one(details, '.dl-mono').textContent).toBe('os error 112');
+    expect(one(details, '.dl-mono').textContent).toBe('Night Shift (haze.vpk)');
+  });
+
+  it('names what the error is about and the log entry, both', () => {
+    const { target } = render(ErrorDialog, {
+      ...text,
+      detail: 'Night Shift (haze.vpk)',
+      logId: 'app-1',
+      labels,
+      activityHref: '#/activity/app-1',
+      onclose: vi.fn(),
+    });
+    const rows = all(target, '.dl-dialog__details');
+    expect(rows.map((row) => one(row, '.dl-mono').textContent)).toEqual(['Night Shift (haze.vpk)', 'app-1']);
+    expect(rows[0]?.querySelector('a')).toBeNull();
+    expect(rows[1]?.querySelector('a')).not.toBeNull();
   });
 
   it('leaves no gap for a reason that is not told', () => {

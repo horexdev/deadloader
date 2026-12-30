@@ -61,7 +61,7 @@ downloads-left-seconds = zbývá { $seconds } s
 downloads-left-minutes = zbývá { $minutes } min { $seconds } s
 downloads-left-hours = zbývá { $hours } h { $minutes } min
 downloads-rate = { $speed }/s · { $left }
-downloads-verifying-note = Soubor se kontroluje podle kontrolního součtu z GameBanana
+downloads-verifying-note = Kontroluje se, jestli se soubor stáhl správně
 downloads-extracting-note = Ponechají se jen soubory .vpk
 downloads-choice-note =
     { $count ->

@@ -209,10 +209,10 @@ catalog-sources = Alternativní zdroje
 catalog-videos = Videa
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = Načíst obrázek z nového serveru?
-catalog-image-body-before = deadloader stáhne tento obrázek ze serveru
-catalog-image-body-after = . Tento hostitel není GameBanana. Požadavek se zobrazí v Aktivitě jako každý jiný.
-catalog-image-note = Velikost obrázků je omezená. Povolené servery můžete odebrat v Nastavení → Katalog.
-catalog-image-always = Vždy povolit obrázky z tohoto serveru
+catalog-image-title = Načíst obrázek z nového webu?
+catalog-image-body-before = deadloader stáhne tento obrázek z webu
+catalog-image-body-after = . Není to GameBanana. Požadavek se zobrazí v Aktivitě jako každý jiný.
+catalog-image-note = Velikost obrázků je omezená. Povolené weby můžete odebrat v Nastavení → Katalog.
+catalog-image-always = Vždy povolit obrázky z tohoto webu
 catalog-image-cancel = Zrušit
 catalog-image-load = Načíst obrázek

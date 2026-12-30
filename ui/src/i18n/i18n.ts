@@ -250,7 +250,8 @@ export interface MessageText {
   readonly why: string | null;
   /** Always set for errors. */
   readonly todo: string | null;
-  /** Technical details for the Details view, untranslated. */
+  /** What the message is about, for the Details view: the mods and their files. The technical cause (`args.detail`)
+   *  is only in the log entry. */
   readonly detail: string | null;
 }
 
@@ -270,11 +271,11 @@ export function describe(message: MessageInput, now: Date = new Date()): Message
     return formatIn(bundle, key, attr, values) ?? formatIn(fallback, key, attr, values);
   };
   const isError = (ERROR_IDS as readonly string[]).includes(id);
-  const detail = args.detail;
+  const names = args.names;
   return {
     what: t(key, values),
     why: part('why') ?? (isError ? '' : null),
     todo: part('todo') ?? (isError ? '' : null),
-    detail: detail === undefined ? null : String(detail),
+    detail: names === undefined ? null : String(names),
   };
 }

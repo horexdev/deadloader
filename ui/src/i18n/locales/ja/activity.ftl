@@ -5,8 +5,8 @@ activity-open-logs = ログフォルダーを開く
 activity-logs-opened = エクスプローラーでログフォルダーを開きました
 activity-summary = 今日の概要
 activity-net-today = 今日のネットワーク
-activity-hosts-label = 今日接続したホスト。選択すると絞り込みます
-activity-hosts-contacted = { $count }件のホストに接続
+activity-hosts-label = 今日接続したサイト。選択すると絞り込みます
+activity-hosts-contacted = { $count }件のサイトに接続
 activity-host-title = 要求{ $count }件 · { $source }。選択すると絞り込みます
 activity-net-none-local = なし（ローカルモード）
 activity-net-none-yet = まだありません
@@ -16,7 +16,7 @@ activity-blocked-tail =
     { $count ->
        *[other] ）は接続前にブロックされました。
     }
-activity-blocked-short = { $count }件の要求をブロック、ホストには接続していません。
+activity-blocked-short = { $count }件の要求をブロックしました。
 activity-show-entry = エントリを表示
 activity-game-today = 今日のゲームフォルダー
 activity-show-in-files = 「ファイル」で表示
@@ -36,7 +36,7 @@ activity-game-gameinfo = gameinfo.giを{ $count }回更新
 activity-no-requests-today = 今日は要求がありません。
 activity-no-requests-yet = まだ要求はありません。
 activity-local-short = カタログはオフで、deadloaderはインターネットに接続しません。
-activity-never-contacted = deadloaderはインストール以来、どのホストにも接続していません。
+activity-never-contacted = deadloaderはインストール以来、一度もインターネットに接続していません。
 activity-tab-network = ネットワーク
 activity-tab-files = ファイル
 activity-tab-app = アプリ

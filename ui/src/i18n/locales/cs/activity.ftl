@@ -11,13 +11,13 @@ activity-open-logs = Otevřít složku protokolů
 activity-logs-opened = Složka protokolů je otevřená v Průzkumníkovi
 activity-summary = Dnešek v kostce
 activity-net-today = Síť dnes
-activity-hosts-label = Hostitelé kontaktovaní dnes. Vyberte jednoho pro filtr
+activity-hosts-label = Weby, ke kterým se deadloader dnes připojil. Vyberte jeden pro filtr
 activity-hosts-contacted =
     { $count ->
-        [one] { $count } kontaktovaný hostitel
-        [few] { $count } kontaktovaní hostitelé
-        [many] { $count } kontaktovaného hostitele
-       *[other] { $count } kontaktovaných hostitelů
+        [one] { $count } kontaktovaný web
+        [few] { $count } kontaktované weby
+        [many] { $count } kontaktovaného webu
+       *[other] { $count } kontaktovaných webů
     }
 activity-host-title =
     { $count ->
@@ -45,10 +45,10 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } požadavek zablokován, hostitel nekontaktován.
-        [few] { $count } požadavky zablokovány, hostitelé nekontaktováni.
-        [many] { $count } požadavku zablokováno, hostitelé nekontaktováni.
-       *[other] { $count } požadavků zablokováno, hostitelé nekontaktováni.
+        [one] { $count } požadavek zablokován.
+        [few] { $count } požadavky zablokovány.
+        [many] { $count } požadavku zablokováno.
+       *[other] { $count } požadavků zablokováno.
     }
 activity-show-entry = Zobrazit záznam
 activity-game-today = Složka hry dnes
@@ -93,7 +93,7 @@ activity-game-gameinfo =
 activity-no-requests-today = Dnes žádné požadavky.
 activity-no-requests-yet = Zatím žádné požadavky.
 activity-local-short = Katalog je vypnutý a deadloader se nepřipojuje k internetu.
-activity-never-contacted = deadloader od instalace nekontaktoval žádného hostitele.
+activity-never-contacted = deadloader se od instalace ještě nepřipojil k internetu.
 activity-tab-network = Síť
 activity-tab-files = Soubory
 activity-tab-app = Aplikace

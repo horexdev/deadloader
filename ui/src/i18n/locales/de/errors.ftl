@@ -15,7 +15,6 @@ errors-limit-size = Entpackte Größe
 errors-limit-ratio = Kompressionsrate
 errors-limit-files = Mod-Dateien
 errors-limit-entry-ratio = Kompression einer Datei
-errors-limit-memory = Arbeitsspeicher zum Entpacken
 errors-limit-over = Über der Grenze
 errors-limit-within = Innerhalb der Grenze
 errors-limit-more-than = mehr als { $limit }

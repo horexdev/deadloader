@@ -1,7 +1,7 @@
 ## Notifications
 
 n1 = Deadlock diperbarui. Mod aktif kembali
-    .why = Pembaruan itu menghapus baris mod dari gameinfo.gi. deadloader menambahkannya lagi.
+    .why = Setiap pembaruan game mematikan mod. deadloader sudah menyalakannya lagi.
 n2 = { $name } dipasang dan diaktifkan
 n3 = Tersedia { $count } pembaruan mod
 n4 = Deadlock sedang berjalan
@@ -34,7 +34,7 @@ e1 = deadloader tidak dapat menyimpan datanya.
         { $reason ->
             [access_denied] Windows tidak mengizinkan penyimpanan file di folder tempat deadloader.exe berada, misalnya di dalam Program Files.
             [in_use] Program lain, sering kali antivirus, sedang membuka salah satu file deadloader.
-           *[other] Windows tidak dapat menyimpan file di folder tempat deadloader.exe berada.
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -48,7 +48,7 @@ e2 =
     }
     .why =
         { $reason ->
-            [steam] Steam belum terpasang, atau Windows tidak tahu cara membuka tautan Steam.
+            [steam] Mungkin Steam belum terpasang di PC ini.
            *[other] Steam atau Deadlock belum terpasang, atau folder game telah dipindahkan.
         }
     .todo =
@@ -56,20 +56,13 @@ e2 =
             [steam] Buka Steam sendiri dan lanjutkan di sana.
            *[other] Pilih sendiri folder game.
         }
-e3 = Program lain mengubah gameinfo.gi.
-    .why = File ini tidak sama dengan aslinya. Deadlock Mod Manager sering melakukan ini. deadloader tidak menimpa perubahan program lain.
-    .todo = Verifikasi file game di Steam. Setelah itu deadloader menambahkan barisnya.
-e4 = Katalog tidak tersedia.
-    .why = GameBanana mengubah cara kerja katalognya, dan versi deadloader ini tidak dapat membacanya. Pustaka dan profil Anda tetap berfungsi.
+e3 = Program lain mengubah file game gameinfo.gi.
+    .why = Mod Anda tidak akan dimuat sampai file itu dipulihkan. Deadlock Mod Manager sering mengubahnya.
+    .todo = Verifikasi file game di Steam. Sisanya diurus deadloader.
+e4 = Katalog tidak bisa ditampilkan.
+    .why = Pustaka dan profil Anda tetap berfungsi.
     .todo = Periksa apakah ada pembaruan deadloader, atau coba lagi nanti.
-e5 = GameBanana sedang sibuk.
-    .why =
-        { $reason ->
-            [rate_limited] Terlalu banyak permintaan dalam waktu singkat.
-            [server] Server GameBanana melaporkan kesalahan.
-            [not_working] GameBanana sedang tidak berfungsi dengan baik.
-           *[other] Terlalu banyak permintaan, atau terjadi kesalahan server.
-        }
+e5 = GameBanana sedang bermasalah.
     .todo =
         { $wait ->
             [seconds] deadloader mencoba lagi dalam { $retry_in_s } detik.
@@ -77,46 +70,41 @@ e5 = GameBanana sedang sibuk.
         }
 e6 =
     { $reason ->
-        [gave_up] Mod tidak terunduh.
-       *[other] Unduhan gagal.
+        [local_mode] Mode lokal aktif, jadi deadloader tidak terhubung ke internet.
+        [download] Mod tidak terunduh.
+       *[other] deadloader tidak bisa terhubung.
     }
-    .why =
-        { $reason ->
-            [local_mode] Mode lokal aktif dan deadloader tidak terhubung ke internet.
-            [dns] Alamat server unduhan tidak ditemukan.
-            [connect] deadloader tidak dapat terhubung ke server unduhan.
-            [tls] Koneksi aman ke server unduhan tidak dapat dibuat.
-            [timeout] Server terlalu lama merespons.
-            [connection_lost] Koneksi terputus.
-            [http_status] Server merespons dengan kesalahan (HTTP { $status }).
-            [gave_up] { "" }
-           *[other] Unduhan terhenti.
-        }
     .todo =
         { $reason ->
             [local_mode] Nyalakan katalog di Pengaturan untuk mengunduh mod.
-            [gave_up] Periksa koneksi internet Anda, lalu coba lagi.
-           *[other] Unduhan dilanjutkan dari titik terakhir.
+           *[other] Periksa koneksi internet Anda, lalu coba lagi.
         }
 e7 = File yang diunduh rusak.
-    .why =
-        { $reason ->
-            [size] Ukurannya tidak cocok dengan yang tercantum di GameBanana.
-           *[checksum] Checksum-nya tidak cocok dengan yang tercantum di GameBanana.
-        }
     .todo = Unduh ulang file tersebut.
-e8 = Arsip tidak dapat diekstrak.
+e8 =
+    { $reason ->
+        [not_a_vpk] File mod rusak.
+       *[damaged] Arsip tidak bisa diekstrak.
+    }
     .why =
         { $reason ->
-            [not_an_archive] File ini bukan arsip ZIP, 7z, atau RAR. Mungkin unduhannya tidak lengkap.
-            [damaged] Arsip rusak.
-            [encrypted] Arsip dilindungi kata sandi.
-            [unsupported] Arsip ini menggunakan metode kompresi yang tidak dapat dibaca deadloader.
-            [not_a_vpk] { $entry } bukan file .vpk yang valid.
-           *[other] Arsip rusak atau menggunakan format yang tidak didukung.
+            [not_an_archive] File ini bukan arsip ZIP, 7z, atau RAR.
+            [encrypted] Arsip ini dilindungi kata sandi.
+            [unsupported] deadloader tidak bisa membuka arsip jenis ini.
+            [not_a_vpk] deadloader tidak bisa membaca { $entry }.
+           *[damaged] Sepertinya arsip ini rusak.
         }
-    .todo = Coba file lain dari mod ini, atau laporkan masalahnya kepada pembuatnya.
-e9 = Arsip terlalu besar untuk diekstrak dengan aman.
+    .todo =
+        { $reason ->
+            [encrypted] Ekstrak sendiri, lalu tambahkan file .vpk lewat “Tambah dari PC Anda”.
+            [unsupported] Ekstrak sendiri, lalu tambahkan file .vpk lewat “Tambah dari PC Anda”.
+           *[damaged] Coba file lain dari mod ini, atau beri tahu pembuatnya.
+        }
+e9 =
+    { $reason ->
+        [ratio] Arsip ini mungkin berbahaya.
+       *[other] Arsip terlalu besar.
+    }
     .why =
         { $reason ->
             [too_large]
@@ -125,9 +113,9 @@ e9 = Arsip terlalu besar untuk diekstrak dengan aman.
                    *[no] Setelah diekstrak, ukurannya melebihi { $limit }.
                 }
             [too_many_files] Arsip ini berisi { $found } file mod. Batasnya { $limit }.
-            [ratio] { $entry } dikompresi lebih dari { $limit } kali, yang merupakan ciri khas arsip berbahaya.
-            [memory] Untuk mengekstraknya diperlukan memori { $needed }. Batasnya { $limit }.
-           *[other] Arsip ini melampaui salah satu batas keamanan untuk arsip.
+            [ratio] { $entry } dikemas dengan cara yang sering dipakai arsip berbahaya.
+            [memory] { "" }
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -142,8 +130,7 @@ e10 = Tidak ada file mod di arsip ini.
            *[empty] Arsip ini kosong.
         }
     .todo = Coba file lain dari mod ini. deadloader hanya memasang file mod .vpk.
-e11 = Arsip RAR tidak dapat diekstrak di PC ini.
-    .why = Alat bawaan Windows tidak dapat membaca RAR ini, dan 7-Zip maupun WinRAR tidak ditemukan.
+e11 = deadloader tidak bisa mengekstrak arsip RAR ini.
     .todo = Pasang 7-Zip (gratis), lalu coba lagi. File yang sudah diunduh tetap disimpan.
 e12 = Ruang disk tidak cukup.
     .why =
@@ -153,26 +140,21 @@ e12 = Ruang disk tidak cukup.
         }
     .todo = Kosongkan sebagian ruang atau hapus versi mod lama di Pustaka, lalu coba lagi.
 e13 = Perubahan tidak dapat diterapkan selama Deadlock berjalan.
-    .why = Windows mengunci file game selama game berjalan.
     .todo = Tutup Deadlock. deadloader langsung menerapkan perubahan setelahnya.
 e14 = Sebuah file mod di pustaka hilang atau rusak.
-    .why = File tersebut diubah atau dihapus di luar deadloader.
     .todo = Hapus mod lalu pasang lagi.
 e15 = Tautan tidak dapat dibuka.
     .why = Belum ada browser default yang diatur di Windows.
     .todo = Salin tautan dan buka sendiri.
-e16 = Permintaan diblokir.
-    .why =
-        { $reason ->
-            [not_https] Server mengalihkan ke alamat tanpa HTTPS. deadloader tidak mengikuti pengalihan seperti itu.
-            [bad_redirect] Server mengirim pengalihan yang tidak dapat diikuti deadloader.
-            [too_many_redirects] Server melakukan pengalihan terlalu banyak kali.
-           *[not_listed] { $host } tidak ada dalam daftar host yang diizinkan, jadi deadloader tidak terhubung ke sana.
-        }
+e16 =
+    { $reason ->
+        [bad_address] GameBanana memberikan alamat yang tidak berfungsi.
+       *[not_listed] deadloader tidak terhubung ke situs yang tidak dikenal.
+    }
     .todo =
         { $reason ->
-            [not_listed] Jika Anda memercayai host ini, izinkan di Pengaturan → Lanjutan. Jika tidak, Anda bisa mengabaikan pesan ini.
-           *[not_https] Coba lagi nanti.
+            [bad_address] Coba lagi nanti.
+           *[not_listed] Jika Anda memercayainya, izinkan di Pengaturan → Lanjutan. Alamatnya ada di entri log.
         }
 e17 = Profil tidak dapat diimpor.
     .why =
@@ -192,18 +174,11 @@ e18 = File di folder game tidak dapat diubah.
         { $reason ->
             [access_denied] Windows menolak akses ke folder game.
             [in_use] Sebuah file sedang digunakan oleh program lain, seperti antivirus atau pengelola mod lain.
-           *[other] Windows tidak dapat mengubah file tersebut.
+           *[other] { "" }
         }
     .todo = Tutup program lain, lalu coba lagi.
 e19 = Gambar tidak dapat dimuat.
-    .why =
-        { $reason ->
-            [no_response] Host tidak merespons.
-            [not_an_image] File ini bukan gambar.
-            [too_large] Gambar terlalu besar.
-           *[other] Host tidak mengirimkan gambar yang dapat digunakan.
-        }
-    .todo = Placeholder tetap ditampilkan. Anda dapat mencoba lagi.
+    .todo = Coba lagi nanti.
 e20 = Terlalu banyak mod yang diaktifkan.
     .why = Game hanya dapat memuat { $free } file mod lagi. Profil ini memerlukan { $wanted }.
     .todo = Nonaktifkan beberapa mod atau pilih lebih sedikit add-on.
@@ -211,42 +186,39 @@ e21 = Profil bernama “{ $name }” sudah ada.
     .why = Huruf besar tidak berpengaruh, jadi “Main” dan “main” dianggap nama yang sama.
     .todo = Pilih nama lain.
 e22 = “{ $name }” tidak dapat digunakan sebagai nama profil.
-    .why = Windows tidak mengizinkannya sebagai nama file. Contohnya: CON, titik di akhir, atau karakter apa pun dari \ / : * ? " < > |.
-    .todo = Pilih nama lain.
-e23 = deadloader tidak dapat membaca file miliknya, { $file }.
+    .todo = Pilih nama lain, tanpa titik di akhir dan tanpa \ / : * ? " < > |.
+e23 =
+    { $kind ->
+        [settings] deadloader tidak bisa membaca pengaturan Anda.
+        [manifest] deadloader tidak bisa membaca pustaka Anda.
+       *[other] deadloader tidak bisa membaca file miliknya, { $file }.
+    }
     .why =
         { $reason ->
-            [damaged_at] File rusak (baris { $line }, kolom { $column }).
-            [damaged] File rusak.
-            [newer] File ini dibuat oleh versi deadloader yang lebih baru.
-           *[invalid] Isinya tidak sesuai dengan yang diharapkan deadloader.
+            [newer] File ini disimpan oleh versi deadloader yang lebih baru.
+           *[damaged] File { $file } rusak.
         }
     .todo =
-        { $kind ->
-            [settings] Untuk sementara, pengaturan default dipakai. File dibiarkan apa adanya.
-            [manifest] Pulihkan manifest.json.bak, atau perbarui deadloader.
-           *[other] Pulihkan file dari cadangan, atau perbarui deadloader.
+        { $reason ->
+            [newer] Perbarui deadloader.
+           *[damaged]
+                { $kind ->
+                    [settings] Untuk sementara, pengaturan default dipakai. File dibiarkan apa adanya.
+                    [manifest] Jika ada file manifest.json.bak di folder deadloader-data, tutup deadloader, hapus manifest.json, lalu ganti nama file .bak menjadi manifest.json.
+                   *[other] Jika punya cadangan, pulihkan file dari sana.
+                }
         }
 e24 = File ini sudah tidak ada di GameBanana.
     .why = Pembuatnya telah menghapus atau menggantinya.
     .todo = Buka halaman mod untuk memilih file lain, atau periksa apakah ada pembaruan mod.
-e25 = GameBanana menolak permintaan.
-    .why = Server menjawab dengan kode { $status }. Biasanya ini hanya sementara.
+e25 = Ada masalah di pihak GameBanana.
     .todo = Coba lagi nanti. Jika terus terjadi, laporkan di halaman GitHub deadloader.
-e26 = Kamera skin ini tidak dapat diperbaiki.
-    .why =
-        { $reason ->
-            [unsupported] Model hero di dalamnya disimpan dengan cara yang tidak dapat ditulis ulang oleh deadloader, jadi tidak ada yang diubah.
-            [nothing] deadloader tidak menemukan model hero dengan kamera lama di file ini.
-            [unreadable] File di pustaka tidak dapat dibaca.
-           *[not_repaired] Salinan yang diperbaiki masih memiliki kamera lama, jadi deadloader membuangnya.
-        }
-    .todo = Perbarui mod jika pembuatnya punya versi yang lebih baru, atau biarkan nonaktif. File asli tidak diubah.
+e26 = Kamera skin ini tidak bisa diperbaiki.
+    .todo = Perbarui mod jika ada versi yang lebih baru, atau biarkan nonaktif. File aslinya tidak berubah.
 e27 = Mod tidak terunduh.
     .why = File ini sedang tidak tersedia di GameBanana.
     .todo = Coba lagi nanti atau pilih file lain di halaman mod.
-internal = Terjadi kesalahan di dalam deadloader.
-    .why = Ini bug di deadloader. Anda tidak melakukan kesalahan apa pun.
+internal = Ada yang salah di deadloader.
     .todo = Coba lagi. Jika terus terjadi, laporkan dan sertakan entri log dari Detail.
 
 ## Buttons named in the texts above

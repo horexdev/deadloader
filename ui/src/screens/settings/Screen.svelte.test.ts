@@ -184,6 +184,20 @@ describe('the Settings screen', () => {
     expect(all(target, '.st-excerpt .is-err')).toHaveLength(1);
   });
 
+  it('leads to the log entry when a file can’t be used, without the technical cause on the screen', async () => {
+    const { maintenance } = await import('../../lib/api');
+    const target = await open('advanced');
+    await vi.waitFor(() => expect(one<HTMLTextAreaElement>(target, 'textarea').value).toContain('{'));
+    vi.spyOn(maintenance, 'saveFile').mockResolvedValue({
+      Err: { kind: 'invalid', detail: 'unsafe library path "../x"', log_id: 'app-9' },
+    });
+    click(button(target, 'Check and save'));
+    await settle();
+    expect(target.textContent).toContain('This isn’t a file deadloader can use');
+    expect(target.textContent).not.toContain('unsafe library path');
+    expect(one<HTMLAnchorElement>(target, '.dl-dialog__details a').getAttribute('href')).toBe('#/activity/app-9');
+  });
+
   it('resets all settings after asking, with Undo in the toast', async () => {
     const target = await open('general');
     click(button(target, 'Reset all settings…'));

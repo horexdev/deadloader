@@ -176,10 +176,10 @@ catalog-sources = 其他来源
 catalog-videos = 视频
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = 从新的主机加载图片？
-catalog-image-body-before = deadloader 将从以下主机下载此图片：
-catalog-image-body-after = 。该主机不是 GameBanana。此请求会像其他请求一样显示在“活动”中。
-catalog-image-note = 图片大小有限制。你可以在“设置 → 目录”中移除已允许的主机。
-catalog-image-always = 始终允许来自此主机的图片
+catalog-image-title = 从新的网站加载图片？
+catalog-image-body-before = deadloader 将从以下网站下载此图片：
+catalog-image-body-after = 。这不是 GameBanana。此请求会像其他请求一样显示在“活动”中。
+catalog-image-note = 图片大小有限制。你可以在“设置 → 目录”中移除已允许的网站。
+catalog-image-always = 始终允许来自此网站的图片
 catalog-image-cancel = 取消
 catalog-image-load = 加载图片

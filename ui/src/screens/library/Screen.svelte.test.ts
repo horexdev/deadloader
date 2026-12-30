@@ -221,15 +221,15 @@ describe('the Library screen', () => {
     expect(app.toasts.at(-1)?.title).toBe(`${first.name} uses the original file again.`);
   });
 
-  it('says why a camera could not be repaired, with the model, in the error dialog (E26)', async () => {
+  it('says that a camera could not be repaired and what to do (E26)', async () => {
     const { describe: describeMessage } = await import('../../i18n');
     const text = describeMessage({
       id: 'E26',
       args: { reason: 'unsupported', model: 'models/heroes_wip/unicorn/unicorn.vmdl_c' },
     });
-    expect(text.what).toBe('The camera of this skin could not be repaired.');
-    expect(text.why).toContain('does not rewrite');
-    expect(text.todo).toContain('The original file was not changed.');
+    expect(text.what).toBe('The camera of this skin couldn’t be repaired.');
+    expect(text.why).toBe('');
+    expect(text.todo).toContain('The original file hasn’t changed.');
   });
 
   it('filters by tab and search', async () => {
@@ -289,7 +289,7 @@ describe('the Library screen', () => {
     await settle();
     const details = one(target, 'aside');
     expect(details.textContent).toContain('Celeste — Coral Reef');
-    expect(details.textContent).toContain('Linked · no extra disk space');
+    expect(details.textContent).toContain('In the game folder · no extra disk space');
     click(button(details, 'Delete mod'));
     await settle();
     const dialog = one(document.body, '[role=alertdialog]');

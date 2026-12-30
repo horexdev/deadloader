@@ -58,7 +58,7 @@ downloads-left-seconds = sisa { $seconds } dtk
 downloads-left-minutes = sisa { $minutes } mnt { $seconds } dtk
 downloads-left-hours = sisa { $hours } j { $minutes } mnt
 downloads-rate = { $speed }/dtk · { $left }
-downloads-verifying-note = Memeriksa file dengan checksum dari GameBanana
+downloads-verifying-note = Memeriksa apakah file terunduh dengan benar
 downloads-extracting-note = Hanya file .vpk yang disimpan
 downloads-choice-note =
     { $count ->

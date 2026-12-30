@@ -5,8 +5,8 @@ activity-open-logs = 로그 폴더 열기
 activity-logs-opened = 탐색기에서 로그 폴더를 열었습니다
 activity-summary = 오늘 한눈에 보기
 activity-net-today = 오늘의 네트워크
-activity-hosts-label = 오늘 연결한 호스트. 선택하면 필터링합니다
-activity-hosts-contacted = 호스트 { $count }개에 연결
+activity-hosts-label = 오늘 연결한 사이트. 선택하면 필터링합니다
+activity-hosts-contacted = 사이트 { $count }개에 연결
 activity-host-title = 요청 { $count }개 · { $source }. 선택하면 필터링합니다
 activity-net-none-local = 없음(로컬 모드)
 activity-net-none-yet = 아직 없음
@@ -16,7 +16,7 @@ activity-blocked-tail =
     { $count ->
        *[other] )가 연결 전에 차단되었습니다.
     }
-activity-blocked-short = 요청 { $count }개 차단됨, 호스트에 연결하지 않음.
+activity-blocked-short = 요청 { $count }개 차단됨.
 activity-show-entry = 항목 보기
 activity-game-today = 오늘의 게임 폴더
 activity-show-in-files = 파일 탭에서 보기
@@ -36,7 +36,7 @@ activity-game-gameinfo = gameinfo.gi { $count }회 업데이트
 activity-no-requests-today = 오늘은 요청이 없습니다.
 activity-no-requests-yet = 아직 요청이 없습니다.
 activity-local-short = 카탈로그가 꺼져 있으며 deadloader는 인터넷에 연결하지 않습니다.
-activity-never-contacted = deadloader는 설치 이후 어떤 호스트에도 연결하지 않았습니다.
+activity-never-contacted = deadloader는 설치 이후 인터넷에 연결한 적이 없습니다.
 activity-tab-network = 네트워크
 activity-tab-files = 파일
 activity-tab-app = 앱

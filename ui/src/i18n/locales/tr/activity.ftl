@@ -9,11 +9,11 @@ activity-open-logs = Günlük klasörünü aç
 activity-logs-opened = Günlük klasörü Dosya Gezgini’nde açıldı
 activity-summary = Bugün bir bakışta
 activity-net-today = Bugün ağ
-activity-hosts-label = Bugün bağlanılan sunucular. Filtrelemek için birini seçin
+activity-hosts-label = Bugün bağlanılan siteler. Filtrelemek için birini seçin
 activity-hosts-contacted =
     { $count ->
-        [one] { $count } sunucuya bağlanıldı
-       *[other] { $count } sunucuya bağlanıldı
+        [one] { $count } siteye bağlanıldı
+       *[other] { $count } siteye bağlanıldı
     }
 activity-host-title =
     { $count ->
@@ -35,8 +35,8 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } istek engellendi, sunucuya bağlanılmadı.
-       *[other] { $count } istek engellendi, sunuculara bağlanılmadı.
+        [one] { $count } istek engellendi.
+       *[other] { $count } istek engellendi.
     }
 activity-show-entry = Kaydı göster
 activity-game-today = Bugün oyun klasörü
@@ -73,7 +73,7 @@ activity-game-gameinfo =
 activity-no-requests-today = Bugün istek yok.
 activity-no-requests-yet = Henüz istek yok.
 activity-local-short = Katalog kapalı ve deadloader internete bağlanmıyor.
-activity-never-contacted = deadloader kurulduğundan beri hiçbir sunucuya bağlanmadı.
+activity-never-contacted = deadloader yüklendiğinden beri internete bağlanmadı.
 activity-tab-network = Ağ
 activity-tab-files = Dosyalar
 activity-tab-app = Uygulama

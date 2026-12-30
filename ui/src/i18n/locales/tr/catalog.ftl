@@ -204,10 +204,10 @@ catalog-sources = Alternatif kaynaklar
 catalog-videos = Videolar
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = Yeni bir sunucudan görsel yüklensin mi?
+catalog-image-title = Yeni bir siteden görsel yüklensin mi?
 catalog-image-body-before = deadloader bu görseli şuradan indirecek:
-catalog-image-body-after = . Bu sunucu GameBanana değil. İstek, diğerleri gibi Etkinlik’te görünür.
-catalog-image-note = Görsellerin boyutu sınırlıdır. İzin verilen sunucuları Ayarlar → Katalog’dan kaldırabilirsiniz.
-catalog-image-always = Bu sunucudan görsellere her zaman izin ver
+catalog-image-body-after = . Bu site GameBanana değil. İstek, diğerleri gibi Etkinlik’te görünür.
+catalog-image-note = Görsellerin boyutu sınırlıdır. İzin verilen siteleri Ayarlar → Katalog’dan kaldırabilirsiniz.
+catalog-image-always = Bu siteden görsellere her zaman izin ver
 catalog-image-cancel = İptal
 catalog-image-load = Görseli yükle

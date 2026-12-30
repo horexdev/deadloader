@@ -184,10 +184,10 @@ catalog-sources = Sumber alternatif
 catalog-videos = Video
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = Muat gambar dari host baru?
+catalog-image-title = Muat gambar dari situs baru?
 catalog-image-body-before = deadloader akan mengunduh gambar ini dari
-catalog-image-body-after = . Host ini bukan GameBanana. Permintaannya muncul di Aktivitas seperti permintaan lain.
-catalog-image-note = Ukuran gambar dibatasi. Anda bisa menghapus host yang diizinkan di Pengaturan → Katalog.
-catalog-image-always = Selalu izinkan gambar dari host ini
+catalog-image-body-after = . Situs ini bukan GameBanana. Permintaannya muncul di Aktivitas seperti permintaan lain.
+catalog-image-note = Ukuran gambar dibatasi. Anda bisa menghapus situs yang diizinkan di Pengaturan → Katalog.
+catalog-image-always = Selalu izinkan gambar dari situs ini
 catalog-image-cancel = Batal
 catalog-image-load = Muat gambar

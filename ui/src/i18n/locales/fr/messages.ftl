@@ -1,7 +1,7 @@
 ## Notifications
 
 n1 = Deadlock a été mis à jour. Les mods sont réactivés
-    .why = La mise à jour a retiré de gameinfo.gi les lignes qui chargent les mods. deadloader les a remises.
+    .why = Chaque mise à jour du jeu désactive les mods. deadloader les a réactivés.
 n2 = { $name } installé et activé
 n3 =
     { $count ->
@@ -54,7 +54,7 @@ e1 = deadloader ne peut pas enregistrer ses données.
         { $reason ->
             [access_denied] Windows n’autorise pas l’enregistrement de fichiers dans le dossier de deadloader.exe, par exemple dans « Programmes » (Program Files).
             [in_use] Un autre programme, souvent un antivirus, a ouvert l’un des fichiers de deadloader.
-           *[other] Windows n’a pas pu enregistrer de fichiers dans le dossier de deadloader.exe.
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -68,7 +68,7 @@ e2 =
     }
     .why =
         { $reason ->
-            [steam] Steam n’est pas installé, ou Windows ne sait pas ouvrir les liens Steam.
+            [steam] Steam n’est peut-être pas installé sur ce PC.
            *[other] Steam ou Deadlock n’est pas installé, ou le dossier du jeu a été déplacé.
         }
     .todo =
@@ -76,20 +76,13 @@ e2 =
             [steam] Ouvrez Steam vous-même et continuez là-bas.
            *[other] Choisissez vous-même le dossier du jeu.
         }
-e3 = Un autre programme a modifié gameinfo.gi.
-    .why = Le fichier ne correspond pas à l’original. C’est souvent le fait de Deadlock Mod Manager. deadloader n’écrase pas les modifications d’un autre programme.
-    .todo = Vérifiez les fichiers du jeu dans Steam. deadloader ajoute ensuite ses lignes.
-e4 = Le catalogue est indisponible.
-    .why = GameBanana a changé le fonctionnement de son catalogue, et cette version de deadloader ne peut pas le lire. Votre bibliothèque et vos profils fonctionnent toujours.
+e3 = Un autre programme a modifié gameinfo.gi, un fichier du jeu.
+    .why = Vos mods ne se chargeront pas tant que ce fichier n’est pas rétabli. Deadlock Mod Manager le modifie souvent.
+    .todo = Vérifiez les fichiers du jeu dans Steam. deadloader s’occupe du reste.
+e4 = Impossible d’afficher le catalogue.
+    .why = Votre bibliothèque et vos profils fonctionnent toujours.
     .todo = Vérifiez s’il existe une mise à jour de deadloader, ou réessayez plus tard.
-e5 = GameBanana est surchargé.
-    .why =
-        { $reason ->
-            [rate_limited] Trop de requêtes en peu de temps.
-            [server] Le serveur de GameBanana a signalé une erreur.
-            [not_working] GameBanana ne fonctionne pas bien en ce moment.
-           *[other] Trop de requêtes, ou une erreur du serveur.
-        }
+e5 = GameBanana a des problèmes en ce moment.
     .todo =
         { $wait ->
             [seconds]
@@ -101,46 +94,41 @@ e5 = GameBanana est surchargé.
         }
 e6 =
     { $reason ->
-        [gave_up] Le mod n’a pas été téléchargé.
-       *[other] Échec du téléchargement.
+        [local_mode] Le mode local est activé, donc deadloader ne va pas sur Internet.
+        [download] Le mod n’a pas été téléchargé.
+       *[other] deadloader n’a pas pu se connecter.
     }
-    .why =
-        { $reason ->
-            [local_mode] Le mode local est activé et deadloader ne se connecte pas à Internet.
-            [dns] L’adresse du serveur de téléchargement est introuvable.
-            [connect] deadloader n’a pas pu se connecter au serveur de téléchargement.
-            [tls] Impossible d’établir une connexion sécurisée avec le serveur de téléchargement.
-            [timeout] Le serveur a mis trop de temps à répondre.
-            [connection_lost] La connexion a été perdue.
-            [http_status] Le serveur a répondu par une erreur (HTTP { $status }).
-            [gave_up] { "" }
-           *[other] Le téléchargement a été interrompu.
-        }
     .todo =
         { $reason ->
             [local_mode] Activez le catalogue dans Paramètres pour télécharger des mods.
-            [gave_up] Vérifiez votre connexion Internet et réessayez.
-           *[other] Il reprend là où il s’est arrêté.
+           *[other] Vérifiez votre connexion Internet et réessayez.
         }
 e7 = Le fichier téléchargé est endommagé.
-    .why =
-        { $reason ->
-            [size] Sa taille ne correspond pas à celle indiquée par GameBanana.
-           *[checksum] Sa somme de contrôle ne correspond pas à celle indiquée par GameBanana.
-        }
     .todo = Téléchargez-le à nouveau.
-e8 = Impossible d’extraire l’archive.
+e8 =
+    { $reason ->
+        [not_a_vpk] Le fichier du mod est endommagé.
+       *[damaged] Impossible d’extraire l’archive.
+    }
     .why =
         { $reason ->
-            [not_an_archive] Le fichier n’est pas une archive ZIP, 7z ou RAR. Le téléchargement est peut-être incomplet.
-            [damaged] L’archive est endommagée.
-            [encrypted] L’archive est protégée par un mot de passe.
-            [unsupported] Elle utilise une méthode de compression que deadloader ne sait pas lire.
-            [not_a_vpk] { $entry } n’est pas un fichier .vpk valide.
-           *[other] Elle est endommagée ou utilise un format non pris en charge.
+            [not_an_archive] Le fichier n’est pas une archive ZIP, 7z ou RAR.
+            [encrypted] Elle est protégée par un mot de passe.
+            [unsupported] deadloader ne sait pas ouvrir ce type d’archive.
+            [not_a_vpk] deadloader ne peut pas lire { $entry }.
+           *[damaged] Elle semble endommagée.
         }
-    .todo = Essayez un autre fichier de ce mod, ou signalez le problème à son auteur.
-e9 = L’archive est trop volumineuse pour être extraite en toute sécurité.
+    .todo =
+        { $reason ->
+            [encrypted] Extrayez-la vous-même, puis ajoutez le fichier .vpk avec « Ajouter depuis votre PC ».
+            [unsupported] Extrayez-la vous-même, puis ajoutez le fichier .vpk avec « Ajouter depuis votre PC ».
+           *[damaged] Essayez un autre fichier de ce mod, ou prévenez son auteur.
+        }
+e9 =
+    { $reason ->
+        [ratio] Cette archive est peut-être dangereuse.
+       *[other] L’archive est trop volumineuse.
+    }
     .why =
         { $reason ->
             [too_large]
@@ -153,9 +141,9 @@ e9 = L’archive est trop volumineuse pour être extraite en toute sécurité.
                     [one] Elle contient { $found } fichier de mod. La limite est de { $limit }.
                    *[other] Elle contient { $found } fichiers de mod. La limite est de { $limit }.
                 }
-            [ratio] { $entry } est compressé plus de { $limit } fois, ce qui est typique d’une archive malveillante.
-            [memory] Son extraction nécessite { $needed } de mémoire. La limite est de { $limit }.
-           *[other] Elle dépasse l’une des limites de sécurité des archives.
+            [ratio] { $entry } est empaqueté comme le sont souvent les archives malveillantes.
+            [memory] { "" }
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -170,8 +158,7 @@ e10 = Aucun fichier de mod dans cette archive.
            *[empty] L’archive est vide.
         }
     .todo = Essayez un autre fichier de ce mod. deadloader n’installe que des fichiers de mod .vpk.
-e11 = Impossible d’extraire les archives RAR sur ce PC.
-    .why = L’outil intégré à Windows ne peut pas lire ce RAR, et ni 7-Zip ni WinRAR n’ont été trouvés.
+e11 = deadloader ne peut pas extraire cette archive RAR.
     .todo = Installez 7-Zip (gratuit) et réessayez. Le fichier téléchargé est conservé.
 e12 = Espace disque insuffisant.
     .why =
@@ -181,26 +168,21 @@ e12 = Espace disque insuffisant.
         }
     .todo = Libérez de l’espace ou supprimez d’anciennes versions de mods dans la Bibliothèque, puis réessayez.
 e13 = Impossible d’appliquer les modifications tant que Deadlock est en cours d’exécution.
-    .why = Windows verrouille les fichiers du jeu tant qu’il tourne.
     .todo = Fermez Deadlock. deadloader applique les modifications juste après.
 e14 = Un fichier de mod est manquant ou endommagé dans la bibliothèque.
-    .why = Il a été modifié ou supprimé en dehors de deadloader.
     .todo = Supprimez le mod et installez-le de nouveau.
 e15 = Impossible d’ouvrir le lien.
     .why = Aucun navigateur par défaut n’est défini dans Windows.
     .todo = Copiez le lien et ouvrez-le vous-même.
-e16 = Requête bloquée.
-    .why =
-        { $reason ->
-            [not_https] Le serveur a redirigé vers une adresse sans HTTPS. deadloader ne suit pas ce type de redirection.
-            [bad_redirect] Le serveur a envoyé une redirection que deadloader ne peut pas suivre.
-            [too_many_redirects] Le serveur a effectué trop de redirections.
-           *[not_listed] { $host } ne figure pas dans la liste des hôtes autorisés ; deadloader ne s’y est donc pas connecté.
-        }
+e16 =
+    { $reason ->
+        [bad_address] GameBanana a donné une adresse qui ne fonctionne pas.
+       *[not_listed] deadloader ne s’est pas connecté à un site inconnu.
+    }
     .todo =
         { $reason ->
-            [not_listed] Si vous faites confiance à cet hôte, autorisez-le dans Paramètres → Avancé. Sinon, vous pouvez ignorer ce message.
-           *[not_https] Réessayez plus tard.
+            [bad_address] Réessayez plus tard.
+           *[not_listed] Si vous lui faites confiance, autorisez-le dans Paramètres → Avancé. Son adresse figure dans l’entrée du journal.
         }
 e17 = Impossible d’importer le profil.
     .why =
@@ -220,18 +202,11 @@ e18 = Impossible de modifier les fichiers du dossier du jeu.
         { $reason ->
             [access_denied] Windows a refusé l’accès au dossier du jeu.
             [in_use] Un fichier est utilisé par un autre programme, comme un antivirus ou un autre gestionnaire de mods.
-           *[other] Windows n’a pas pu modifier les fichiers.
+           *[other] { "" }
         }
     .todo = Fermez les autres programmes et réessayez.
 e19 = Impossible de charger l’image.
-    .why =
-        { $reason ->
-            [no_response] L’hôte n’a pas répondu.
-            [not_an_image] Le fichier n’est pas une image.
-            [too_large] L’image est trop volumineuse.
-           *[other] L’hôte n’a pas envoyé d’image utilisable.
-        }
-    .todo = L’espace réservé reste affiché. Vous pouvez réessayer.
+    .todo = Réessayez plus tard.
 e20 = Trop de mods sont activés.
     .why =
         { $free ->
@@ -243,42 +218,39 @@ e21 = Un profil nommé « { $name } » existe déjà.
     .why = Les majuscules ne comptent pas, donc « Main » et « main » sont le même nom.
     .todo = Choisissez un autre nom.
 e22 = « { $name } » ne peut pas servir de nom de profil.
-    .why = Windows ne l’accepte pas comme nom de fichier. Exemples : CON, un point à la fin, ou l’un des caractères \ / : * ? " < > |.
-    .todo = Choisissez un autre nom.
-e23 = deadloader ne peut pas lire son fichier { $file }.
+    .todo = Choisissez un autre nom, sans point à la fin et sans \ / : * ? " < > |.
+e23 =
+    { $kind ->
+        [settings] deadloader ne peut pas lire vos paramètres.
+        [manifest] deadloader ne peut pas lire votre bibliothèque.
+       *[other] deadloader ne peut pas lire son fichier { $file }.
+    }
     .why =
         { $reason ->
-            [damaged_at] Le fichier est endommagé (ligne { $line }, colonne { $column }).
-            [damaged] Le fichier est endommagé.
-            [newer] Il a été créé par une version plus récente de deadloader.
-           *[invalid] Son contenu ne correspond pas à ce qu’attend deadloader.
+            [newer] Le fichier a été enregistré par une version plus récente de deadloader.
+           *[damaged] Le fichier { $file } est endommagé.
         }
     .todo =
-        { $kind ->
-            [settings] Les paramètres par défaut sont utilisés pour l’instant. Le fichier est laissé tel quel.
-            [manifest] Restaurez manifest.json.bak, ou mettez à jour deadloader.
-           *[other] Restaurez le fichier à partir d’une sauvegarde, ou mettez à jour deadloader.
+        { $reason ->
+            [newer] Mettez à jour deadloader.
+           *[damaged]
+                { $kind ->
+                    [settings] Les paramètres par défaut sont utilisés pour l’instant. Le fichier est laissé tel quel.
+                    [manifest] Si le dossier deadloader-data contient un fichier manifest.json.bak, fermez deadloader, supprimez manifest.json et renommez le fichier .bak en manifest.json.
+                   *[other] Si vous avez une sauvegarde, restaurez le fichier à partir de celle-ci.
+                }
         }
 e24 = Le fichier n’est plus sur GameBanana.
     .why = L’auteur l’a supprimé ou remplacé.
     .todo = Ouvrez la page du mod pour choisir un autre fichier, ou recherchez des mises à jour du mod.
-e25 = GameBanana a refusé la requête.
-    .why = Le serveur a répondu avec le code { $status }. C’est généralement temporaire.
+e25 = Un problème est survenu du côté de GameBanana.
     .todo = Réessayez plus tard. Si cela se reproduit, signalez-le sur la page GitHub de deadloader.
 e26 = La caméra de ce skin n’a pas pu être réparée.
-    .why =
-        { $reason ->
-            [unsupported] Son modèle de héros est enregistré d’une façon que deadloader ne sait pas réécrire ; rien n’a été modifié.
-            [nothing] deadloader n’a trouvé dans le fichier aucun modèle de héros avec l’ancienne caméra.
-            [unreadable] Le fichier de la bibliothèque n’a pas pu être lu.
-           *[not_repaired] La copie corrigée avait toujours l’ancienne caméra ; deadloader l’a supprimée.
-        }
-    .todo = Mettez le mod à jour si son auteur propose une version plus récente, ou laissez-le désactivé. Le fichier d’origine n’a pas été modifié.
+    .todo = Mettez le mod à jour s’il existe une version plus récente, ou laissez-le désactivé. Le fichier d’origine n’a pas changé.
 e27 = Le mod n’a pas été téléchargé.
     .why = Ce fichier n’est pas disponible sur GameBanana pour le moment.
     .todo = Réessayez plus tard ou choisissez un autre fichier sur la page du mod.
-internal = Une erreur s’est produite dans deadloader.
-    .why = C’est un bug de deadloader. Vous n’avez rien fait de mal.
+internal = Un problème est survenu dans deadloader.
     .todo = Réessayez. Si cela continue, signalez-le en joignant l’entrée du journal indiquée dans Détails.
 
 ## Buttons named in the texts above

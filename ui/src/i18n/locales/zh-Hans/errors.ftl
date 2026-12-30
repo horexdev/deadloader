@@ -15,7 +15,6 @@ errors-limit-size = 解压后大小
 errors-limit-ratio = 压缩比
 errors-limit-files = 模组文件
 errors-limit-entry-ratio = 单个文件的压缩比
-errors-limit-memory = 解压所需内存
 errors-limit-over = 超出上限
 errors-limit-within = 未超上限
 errors-limit-more-than = 超过 { $limit }

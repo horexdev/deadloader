@@ -59,7 +59,7 @@ downloads-left-seconds = { $seconds } sn kaldı
 downloads-left-minutes = { $minutes } dk { $seconds } sn kaldı
 downloads-left-hours = { $hours } sa { $minutes } dk kaldı
 downloads-rate = { $speed }/sn · { $left }
-downloads-verifying-note = Dosya, GameBanana’nın sağlama toplamıyla denetleniyor
+downloads-verifying-note = Dosyanın doğru indirilip indirilmediği denetleniyor
 downloads-extracting-note = Yalnızca .vpk dosyaları tutulur
 downloads-choice-note =
     { $count ->

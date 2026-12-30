@@ -176,10 +176,10 @@ catalog-sources = 대체 출처
 catalog-videos = 동영상
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = 새 호스트에서 이미지를 불러올까요?
-catalog-image-body-before = deadloader가 이 이미지를 다음 호스트에서 다운로드합니다:
-catalog-image-body-after = . 이 호스트는 GameBanana가 아닙니다. 이 요청도 다른 요청처럼 활동에 표시됩니다.
-catalog-image-note = 이미지 크기는 제한됩니다. 허용한 호스트는 설정 → 카탈로그에서 제거할 수 있습니다.
-catalog-image-always = 이 호스트의 이미지를 항상 허용
+catalog-image-title = 새 사이트에서 이미지를 불러올까요?
+catalog-image-body-before = deadloader가 이 이미지를 다음 사이트에서 다운로드합니다:
+catalog-image-body-after = . GameBanana가 아닙니다. 이 요청도 다른 요청처럼 활동에 표시됩니다.
+catalog-image-note = 이미지 크기는 제한됩니다. 허용한 사이트는 설정 → 카탈로그에서 제거할 수 있습니다.
+catalog-image-always = 이 사이트의 이미지를 항상 허용
 catalog-image-cancel = 취소
 catalog-image-load = 이미지 불러오기

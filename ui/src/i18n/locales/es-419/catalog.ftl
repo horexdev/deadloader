@@ -204,10 +204,10 @@ catalog-sources = Fuentes alternativas
 catalog-videos = Videos
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = ¿Cargar una imagen de un servidor nuevo?
+catalog-image-title = ¿Cargar una imagen de un sitio nuevo?
 catalog-image-body-before = deadloader descargará esta imagen de
-catalog-image-body-after = . Este host no es GameBanana. La solicitud aparece en Actividad como cualquier otra.
-catalog-image-note = El tamaño de las imágenes está limitado. Puedes quitar servidores permitidos en Configuración → Catálogo.
-catalog-image-always = Permitir siempre imágenes de este servidor
+catalog-image-body-after = . No es GameBanana. La solicitud aparece en Actividad como cualquier otra.
+catalog-image-note = El tamaño de las imágenes está limitado. Puedes quitar sitios permitidos en Configuración → Catálogo.
+catalog-image-always = Permitir siempre imágenes de este sitio
 catalog-image-cancel = Cancelar
 catalog-image-load = Cargar imagen

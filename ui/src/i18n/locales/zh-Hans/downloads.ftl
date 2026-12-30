@@ -58,7 +58,7 @@ downloads-left-seconds = 剩余 { $seconds } 秒
 downloads-left-minutes = 剩余 { $minutes } 分 { $seconds } 秒
 downloads-left-hours = 剩余 { $hours } 小时 { $minutes } 分
 downloads-rate = { $speed }/秒 · { $left }
-downloads-verifying-note = 正在用 GameBanana 的校验和核对文件
+downloads-verifying-note = 正在检查文件是否下载完好
 downloads-extracting-note = 只保留 .vpk 文件
 downloads-choice-note =
     { $count ->

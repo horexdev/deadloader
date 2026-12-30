@@ -15,7 +15,6 @@ errors-limit-size = 푼 크기
 errors-limit-ratio = 압축률
 errors-limit-files = 모드 파일
 errors-limit-entry-ratio = 파일 하나의 압축률
-errors-limit-memory = 압축 풀기에 필요한 메모리
 errors-limit-over = 한도 초과
 errors-limit-within = 한도 이내
 errors-limit-more-than = { $limit } 초과

@@ -142,29 +142,34 @@ describe('the catalog (S2)', () => {
   it('shows the API-changed state with the log entry (E4)', async () => {
     const { target } = await open('#/catalog', 'catalog-api-changed');
     const alert = target.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain('The catalog is unavailable.');
+    expect(alert?.textContent).toContain('The catalog can’t be shown.');
     expect(alert?.textContent).toContain('net-20261015-1742-0193');
+    expect(alert?.querySelector('.details a')?.getAttribute('href')).toBe('#/activity/net-20261015-1742-0193');
     expect(target.querySelector<HTMLInputElement>('input[type="search"]')?.disabled).toBe(true);
   });
 
   it('says what to do when the catalog or a mod page can’t be shown, and leaves the cause to the log', async () => {
     const { catalog } = await import('../../lib/api');
-    const busy = { kind: 'rate_limited', retry_in_s: 12, message: { id: 'E5', args: { reason: 'server', retry_in_s: 12 } } };
+    const busy = { kind: 'rate_limited', retry_in_s: 12, message: { id: 'E5', args: { retry_in_s: 12, log_id: 'net-1' } } };
     vi.spyOn(catalog, 'list').mockRejectedValue(busy);
     vi.spyOn(catalog, 'details').mockRejectedValue(busy);
     for (const hash of ['#/catalog', '#/catalog/mod/700000']) {
       const { target } = await open(hash);
       const alert = target.querySelector('[role="alert"]');
-      expect(alert?.querySelector('.dl-empty__title')?.textContent, hash).toBe('GameBanana is busy.');
+      expect(alert?.querySelector('.dl-empty__title')?.textContent, hash).toBe('GameBanana is having trouble right now.');
       expect(alert?.querySelector('.dl-empty__text')?.textContent, hash).toBe('deadloader tries again in 12 seconds.');
+      app.closeError();
+      r.click(button(target, 'Details'));
+      expect(app.error?.message.args['log_id'], hash).toBe('net-1');
+      app.closeError();
     }
   });
 
   it('counts down while GameBanana asks to wait, keeping the saved cards (E5)', async () => {
     const { target } = await open('#/catalog', 'catalog-rate-limited');
     const banner = target.querySelector('.dl-banner--warning');
-    expect(banner?.textContent).toContain('GameBanana is busy.');
-    expect(banner?.textContent).toMatch(/tries again in 1[12] s/);
+    expect(banner?.querySelector('.dl-banner__text strong')?.textContent).toBe('GameBanana is having trouble right now.');
+    expect(banner?.querySelector('.dl-banner__why')?.textContent).toMatch(/^deadloader tries again in 1[12] s/);
     expect(target.querySelectorAll('article.dl-card').length).toBeGreaterThan(0);
     r.click(button(target, 'Retry now'));
     await settle();
@@ -336,7 +341,7 @@ describe('the mod page (S3)', () => {
     target.querySelector<HTMLButtonElement>('.dl-image__load[aria-haspopup="dialog"]')?.click();
     await settle();
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toContain('Load an image from a new host?');
+    expect(dialog.textContent).toContain('Load an image from a new site?');
     expect(dialog.textContent).toContain('i.imgur.com');
     r.click(button(dialog, 'Load image'));
     await settle();

@@ -15,7 +15,6 @@ errors-limit-size = Tamanho extraído
 errors-limit-ratio = Taxa de compressão
 errors-limit-files = Arquivos de mods
 errors-limit-entry-ratio = Compressão de um arquivo
-errors-limit-memory = Memória para extrair
 errors-limit-over = Acima do limite
 errors-limit-within = Dentro do limite
 errors-limit-more-than = mais de { $limit }

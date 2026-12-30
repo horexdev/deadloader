@@ -85,8 +85,11 @@ pub enum Notice {
     Swept { files: usize },
     /// Profile files that could not be read; they are left as they are.
     BrokenProfiles { names: Vec<String> },
-    /// Library files that are missing or no longer readable (E14).
-    DamagedFiles { files: Vec<String> },
+    /// Library files that are missing or no longer readable (E14), and the log entry that lists them.
+    DamagedFiles {
+        files: Vec<session::DamagedFile>,
+        log_id: Option<String>,
+    },
     /// Items in the game's mod folder deadloader didn't put there and the user hasn't left as they are (N6, F9).
     Foreign { files: usize },
     /// A game update put Valve's `gameinfo.gi` back (F5). `fixed`: our lines are in again (N1); otherwise automatic
@@ -114,6 +117,7 @@ impl From<&session::Notice> for Notice {
             },
             session::Notice::DamagedFiles(files) => Self::DamagedFiles {
                 files: files.clone(),
+                log_id: None,
             },
         }
     }

@@ -58,7 +58,7 @@ downloads-left-seconds = { $seconds }초 남음
 downloads-left-minutes = { $minutes }분 { $seconds }초 남음
 downloads-left-hours = { $hours }시간 { $minutes }분 남음
 downloads-rate = { $speed }/초 · { $left }
-downloads-verifying-note = GameBanana의 체크섬과 파일 비교 중
+downloads-verifying-note = 파일이 제대로 다운로드되었는지 확인 중
 downloads-extracting-note = .vpk 파일만 남깁니다
 downloads-choice-note =
     { $count ->

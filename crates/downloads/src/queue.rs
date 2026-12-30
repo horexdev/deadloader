@@ -320,18 +320,22 @@ impl Shared {
                     }
                 }
                 let mut message = error.user_message();
-                let line = self.deps.log.app(
-                    Level::Error,
-                    "download failed",
-                    fields([
-                        ("task", id.0.into()),
-                        ("message", format!("{:?}", message.id).into()),
-                        ("error", error.to_string().into()),
-                        ("bytes", task.bytes.into()),
-                        ("total", task.total.into()),
-                        ("failures", failures.into()),
-                    ]),
-                );
+                let mut entry = fields([
+                    ("task", id.0.into()),
+                    ("message", format!("{:?}", message.id).into()),
+                    ("error", error.to_string().into()),
+                    ("bytes", task.bytes.into()),
+                    ("total", task.total.into()),
+                    ("failures", failures.into()),
+                ]);
+                if let DownloadError::Hook(cause) = &error {
+                    // What stopped the install is known only to the library's message; `error` just names it.
+                    entry.insert(
+                        "args".to_owned(),
+                        serde_json::to_value(&cause.args).unwrap_or_default(),
+                    );
+                }
+                let line = self.deps.log.app(Level::Error, "download failed", entry);
                 if let Some(line) = line {
                     message = message.arg("log_id", line);
                 }
