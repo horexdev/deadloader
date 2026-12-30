@@ -272,6 +272,7 @@
     return parts;
   });
 
+  /** The title and what to do. The cause is in the log, not here. */
   const errorText = $derived.by(() => {
     if (!error) {
       return null;
@@ -283,12 +284,12 @@
       return describe(error.message);
     }
     if (error.kind === 'offline') {
-      return { what: t('catalog-page-offline-empty-title'), why: t('catalog-page-offline-empty-text'), todo: null };
+      return { what: t('catalog-page-offline-empty-title'), todo: t('catalog-page-offline-empty-text') };
     }
     if (error.kind === 'local_mode') {
-      return { what: t('catalog-page-local-title'), why: t('catalog-page-local-text'), todo: null };
+      return { what: t('catalog-page-local-title'), todo: t('catalog-page-local-text') };
     }
-    return { what: t('catalog-error-title'), why: null, todo: null };
+    return { what: t('catalog-error-title'), todo: null };
   });
 </script>
 
@@ -358,7 +359,7 @@
     </div>
   {:else if error && errorText}
     <div class="state" role="alert">
-      <EmptyState icon={errorKind === 'offline' ? WifiOff : CircleX} title={errorText.what} text={errorText.why ?? undefined} error level={2}>
+      <EmptyState icon={errorKind === 'offline' ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
         {#snippet actions()}
           {#if errorKind !== 'local_mode'}
             <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
