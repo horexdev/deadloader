@@ -1,4 +1,5 @@
-<!-- Sidebar (design: Sidebar.md, Sidebar.dc.html): the main navigation and the global controls in three modes.
+<!-- Sidebar (design: Sidebar.md, Sidebar.dc.html): the main navigation and the global controls in three modes. The foot
+     is the selected profile, what waits to go into the game (only while something does), one status line and Play.
      expanded: 240px with labels; rail: 56px icons with tooltips (automatically below 1100px, see layout.ts);
      overlay: the expanded sidebar over the content, opened from the rail; Esc, the close button, the scrim or choosing
      an item closes it. The page composes them: the rail stays in place and the overlay is rendered beside it. -->
@@ -15,7 +16,6 @@
     downloads: string;
     activity: string;
     settings: string;
-    pending: string;
     collapse: string;
     /** The collapse button's tooltip when it says more than the name, e.g. the key that leaves the sidebar. */
     collapseHint?: string;
@@ -23,15 +23,25 @@
     close: string;
     /** Alternative text of the brand images. */
     appName: string;
+    /** Between the two parts of the status line, with its spaces. */
+    statusSeparator: string;
   }
 
-  export interface SidebarPending {
-    /** Locale-formatted number; hidden when absent. */
-    count?: string;
-    /** Accessible name, e.g. "Pending changes: 3". */
-    label: string;
-    /** The pending-changes panel is open. */
+  /** What waits to go into the game. */
+  export interface SidebarWaiting {
+    /** Locale-formatted number, for the rail. */
+    count: string;
+    /** "See 4 changes". */
+    see: string;
+    /** The panel with the changes is open. */
     open?: boolean;
+    apply: {
+      label: string;
+      /** Why it can't be pressed. */
+      reason?: string;
+      busy?: boolean;
+      unavailable?: boolean;
+    };
   }
 
   export interface SidebarDownloads {
@@ -42,32 +52,26 @@
 
   export interface SidebarProfile {
     name: string;
-    /** "Applied to the game" or "Selected · not applied". */
-    state: string;
-    /** The selected profile is not applied yet (warning colour). */
+    /** "In the game" or "Not in the game yet"; absent when nothing can be said. */
+    state?: string;
+    /** Not what the game has yet (warning colour). */
     pending: boolean;
     label: string;
   }
 
   export interface SidebarGame {
     state: 'found' | 'running' | 'missing';
-    /** Words in expanded mode, e.g. "Deadlock found · D:". */
+    /** Its part of the status line, e.g. "Deadlock on D:". */
     text: string;
-    /** Tooltip and the rail's accessible name, with the installation path. */
+    /** Tooltip, with the installation path. */
     title: string;
   }
 
   export interface SidebarNetwork {
     state: 'online' | 'offline' | 'local';
-    /** Requests are running (online only). */
-    active: boolean;
-    /** "Online", "Offline", "Local mode". */
-    label: string;
-    /** After the word when not online: "saved catalog from 14:20", "no requests". */
-    detail?: string;
-    /** Number of running requests. */
-    count?: string;
-    /** Full status, used as accessible name and tooltip. */
+    /** Its part of the status line, e.g. "online". */
+    text: string;
+    /** Tooltip: the full status, with the running requests. */
     title: string;
   }
 
@@ -82,8 +86,10 @@
 
 <script lang="ts">
   import Activity from '@lucide/svelte/icons/activity';
+  import Check from '@lucide/svelte/icons/check';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Download from '@lucide/svelte/icons/download';
+  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import Layers from '@lucide/svelte/icons/layers';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import LibraryBig from '@lucide/svelte/icons/library-big';
@@ -93,11 +99,10 @@
   import Play from '@lucide/svelte/icons/play';
   import Settings from '@lucide/svelte/icons/settings';
   import Unplug from '@lucide/svelte/icons/unplug';
-  import User from '@lucide/svelte/icons/user';
   import Wifi from '@lucide/svelte/icons/wifi';
   import WifiOff from '@lucide/svelte/icons/wifi-off';
   import X from '@lucide/svelte/icons/x';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import appIcon from '../../assets/brand/icon-32.svg';
   import lockup from '../../assets/brand/lockup-dark.svg';
   import Button from './Button.svelte';
@@ -115,8 +120,9 @@
     /** Quiet number after Library, e.g. the mod count. */
     libraryMeta?: string;
     downloads?: SidebarDownloads;
-    pending: SidebarPending;
     profile: SidebarProfile;
+    /** Absent while the game has everything: then nothing is shown. */
+    waiting?: SidebarWaiting;
     game: SidebarGame;
     network: SidebarNetwork;
     play: SidebarPlay;
@@ -128,6 +134,7 @@
     /** Close the overlay. */
     onclose?: () => void;
     onpending?: () => void;
+    onapply?: () => void;
     onprofile?: () => void;
     onplay?: () => void;
   }
@@ -139,8 +146,8 @@
     hrefFor = (route) => `#/${route}`,
     libraryMeta,
     downloads,
-    pending,
     profile,
+    waiting,
     game,
     network,
     play,
@@ -149,12 +156,14 @@
     ontoggle,
     onclose,
     onpending,
+    onapply,
     onprofile,
     onplay,
   }: Props = $props();
 
   const rail = $derived(mode === 'rail');
   const overlay = $derived(mode === 'overlay');
+  const gameHref = $derived(`${hrefFor('settings')}/game`);
   const areas: { route: SidebarRoute; icon: IconComponent }[] = [
     { route: 'catalog', icon: LayoutGrid },
     { route: 'library', icon: LibraryBig },
@@ -163,12 +172,22 @@
     { route: 'activity', icon: Activity },
     { route: 'settings', icon: Settings },
   ];
-  const NetIcon = $derived(network.state === 'offline' ? WifiOff : network.state === 'local' ? Unplug : Wifi);
+  /** The rail has room for one status: what is wrong first, then what the user should know, then that all is well. */
+  const status = $derived.by(() => {
+    const NetIcon = network.state === 'offline' ? WifiOff : network.state === 'local' ? Unplug : Wifi;
+    const ofGame = game.state === 'missing' || (game.state === 'running' && network.state !== 'offline');
+    return ofGame
+      ? { Icon: Gamepad2, state: game.state, title: game.title, href: gameHref }
+      : { Icon: NetIcon, state: network.state, title: network.title, href: hrefFor('activity') };
+  });
+  const statusText = $derived(`${game.text}${labels.statusSeparator}${network.text}`);
   /** Tooltips only where the labels are hidden. */
   const tip = (text: string) => tooltip({ text: rail ? text : '' });
 
   let nav: HTMLElement | undefined = $state();
   let closeButton: HTMLElement | undefined = $state();
+  let profileButton: HTMLElement | undefined = $state();
+  let waitingButtons: HTMLElement | undefined = $state();
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   onMount(() => {
@@ -182,6 +201,20 @@
       opener.focus();
     }
   });
+
+  // The buttons go when nothing waits any more; the focus that was on one of them moves to the profile above.
+  $effect.pre(() => {
+    if (!waiting && untrack(() => waitingButtons?.contains(document.activeElement))) {
+      void tick().then(() => profileButton?.focus());
+    }
+  });
+
+  /** A link that the address itself takes to its place (a section of the settings). */
+  function follow() {
+    if (overlay) {
+      onclose?.();
+    }
+  }
 
   function navigate(route: SidebarRoute, event: MouseEvent) {
     onnavigate?.(route, event);
@@ -275,67 +308,86 @@
         onclick={ontoggle}><PanelLeftOpen class="dl-icon" /></button
       >
     {/if}
-    <button
-      type="button"
-      class={['dl-nav-item', !rail && 'full']}
-      aria-label={pending.label}
-      aria-haspopup="dialog"
-      aria-expanded={pending.open ? 'true' : 'false'}
-      {@attach tip(labels.pending)}
-      onclick={onpending}
-    >
-      <ListTodo class="dl-icon" /><span class="dl-nav-item__label">{labels.pending}</span>
-      {#if pending.count}<Count value={pending.count} />{/if}
-    </button>
     {#if rail}
       <button
+        bind:this={profileButton}
         type="button"
-        class="dl-nav-item"
+        class="dl-nav-item dl-profile-icon"
+        data-state={profile.pending ? 'pending' : profile.state ? 'applied' : undefined}
         aria-haspopup="listbox"
         aria-label={profile.label}
         {@attach tip(profile.label)}
-        onclick={onprofile}><User class="dl-icon" /></button
-      >
-      <span
-        class={['dl-game-status', 'rail-status', game.state !== 'found' && `dl-game-status--${game.state}`]}
-        role="img"
-        aria-label={game.title}
-        {@attach tip(game.title)}><span class="dl-game-status__dot"></span></span
+        onclick={onprofile}><Layers class="dl-icon" /></button
       >
     {:else}
-      <button type="button" class="dl-profile" aria-haspopup="listbox" aria-label={profile.label} onclick={onprofile}>
-        <span class="dl-profile__name">{profile.name}</span><ChevronDown class="dl-icon" /><span
-          class={['dl-profile__state', profile.pending && 'dl-profile__state--pending']}>{profile.state}</span
-        >
-      </button>
-      <div
-        class={['dl-game-status', game.state !== 'found' && `dl-game-status--${game.state}`]}
-        {@attach tooltip({ text: game.title })}
+      <button
+        bind:this={profileButton}
+        type="button"
+        class="dl-profile"
+        aria-haspopup="listbox"
+        aria-label={profile.label}
+        onclick={onprofile}
       >
-        <span class="dl-game-status__dot"></span><span class="status-text">{game.text}</span>
+        <span class="dl-profile__name">{profile.name}</span><ChevronDown class="dl-icon" />
+        {#if profile.state}<span class={['dl-profile__state', profile.pending && 'dl-profile__state--pending']}
+            >{profile.state}</span
+          >{/if}
+      </button>
+    {/if}
+    {#if waiting}
+      <div bind:this={waitingButtons} class="dl-waiting">
+        {#if rail}
+          <button
+            type="button"
+            class="dl-nav-item"
+            aria-label={waiting.see}
+            aria-haspopup="dialog"
+            aria-expanded={waiting.open ? 'true' : 'false'}
+            {@attach tip(waiting.see)}
+            onclick={onpending}><ListTodo class="dl-icon" /><Count value={waiting.count} /></button
+          >
+        {:else}
+          <Button
+            label={waiting.see}
+            aria-haspopup="dialog"
+            aria-expanded={waiting.open ? 'true' : 'false'}
+            onclick={onpending}
+          />
+        {/if}
+        <Button
+          variant="primary"
+          size={rail ? 'lg' : 'md'}
+          iconOnly={rail}
+          icon={rail ? Check : undefined}
+          label={waiting.apply.label}
+          title={waiting.apply.reason ?? (rail ? waiting.apply.label : undefined)}
+          busy={waiting.apply.busy}
+          unavailable={waiting.apply.unavailable}
+          onclick={onapply}
+        />
       </div>
     {/if}
-    <a
-      class={['dl-net', network.state !== 'online' && `dl-net--${network.state}`, 'net-link']}
-      href={hrefFor('activity')}
-      data-active={network.active ? 'true' : 'false'}
-      aria-label={network.title}
-      {@attach tooltip({ text: network.title })}
-      onclick={(event) => navigate('activity', event)}
-    >
-      <span class="dl-net__icon">
-        <NetIcon class="dl-icon" />
-      </span>
-      <span class="dl-net__label"
-        >{#if network.state === 'online'}{network.label}{:else}<b>{network.label}</b
-          >{#if network.detail}{` · ${network.detail}`}{/if}{/if}</span
+    {#if rail}
+      <a
+        class="dl-nav-item dl-status-icon"
+        data-state={status.state}
+        href={status.href}
+        aria-label={statusText}
+        {@attach tooltip({ text: statusText, sub: status.title })}
+        onclick={(event) => (status.href === gameHref ? follow() : navigate('activity', event))}
+        ><status.Icon class="dl-icon" /></a
       >
-      {#if network.state === 'online'}
-        <span class="dl-net__activity"
-          ><Activity class="dl-icon" />{#if network.active && network.count}{network.count}{/if}</span
+    {:else}
+      <p class="dl-status">
+        <a data-state={game.state} href={gameHref} {@attach tooltip({ text: game.title })} onclick={follow}>{game.text}</a
+        >{labels.statusSeparator}<a
+          data-state={network.state}
+          href={hrefFor('activity')}
+          {@attach tooltip({ text: network.title })}
+          onclick={(event) => navigate('activity', event)}>{network.text}</a
         >
-      {/if}
-    </a>
+      </p>
+    {/if}
     <Button
       variant="play"
       label={play.label}
@@ -359,21 +411,5 @@
     width: 40px;
     height: 40px;
     padding: 0;
-  }
-
-  .full {
-    width: 100%;
-  }
-
-  .rail-status {
-    padding: 4px 0;
-  }
-
-  .status-text {
-    min-width: 0;
-  }
-
-  .net-link {
-    text-decoration: none;
   }
 </style>

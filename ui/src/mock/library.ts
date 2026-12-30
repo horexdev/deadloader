@@ -1,10 +1,11 @@
 // The Library's part of the mock core: a library with conflicts, variants, add-ons and a local copied mod, pending
 // changes while the game runs, foreign files, gameinfo.gi and mod updates. Invented data only: no GameBanana names,
 // authors or pictures. Scenarios (`?scenario=library-…`) set up each state of the Library boards: `empty`, `local`,
-// `game-missing`, `running` (four pending changes), `applied` (the game closes once the UI listens: N12 and S9's
-// result), `applying` (an apply reports its progress once the UI listens; Apply is slow and reports too) and `checking`
-// (slow answers), `foreign`, `gameinfo-foreign` (D10), `updates` (D5 with a file mapping), `switch` (Evening applied,
-// Weekend selected: S9's switch with its file list). The shared `switched` scenario shows the profile switch.
+// `game-missing`, `running` (four pending changes), `waiting` (the same without the game running), `applied` (the game
+// closes once the UI listens: N12 and S9's result), `applying` (an apply reports its progress once the UI listens;
+// Apply is slow and reports too) and `checking` (slow answers), `foreign`, `gameinfo-foreign` (D10), `updates` (D5 with
+// a file mapping), `switch` (Evening applied, Weekend selected: S9's switch with its file list). The shared `switched`
+// scenario shows the profile switch.
 
 import type {
   Applying,
@@ -435,8 +436,9 @@ export class LibraryMock {
         this.gameinfo = { state: 'missing', path: null, diff: null };
         break;
       case 'library-applied':
+      case 'library-waiting':
       case 'library-running': {
-        this.host.gameRunning = true;
+        this.host.gameRunning = name !== 'library-waiting';
         this.closeOnSubscribe = name === 'library-applied';
         const mods = lib.mods;
         const byId = (id: string) => mods.find((m) => m.id === id) as ModView;

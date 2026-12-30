@@ -6,26 +6,31 @@ nav-profiles = Profile
 nav-downloads = Downloads
 nav-activity = Aktivität
 nav-settings = Einstellungen
-nav-pending = Ausstehende Änderungen
-nav-pending-count = Ausstehende Änderungen: { $count }
 nav-downloads-count = Downloads · { $count }
 sidebar-collapse = Seitenleiste einklappen
 sidebar-collapse-hint = Seitenleiste einklappen. F6 wechselt zwischen Seitenleiste und Seite
 sidebar-expand = Seitenleiste ausklappen
 sidebar-close = Seitenleiste schließen
-profile-applied = Im Spiel angewendet
-profile-not-applied = Ausgewählt · nicht angewendet
+profile-applied = Im Spiel
+profile-not-applied = Noch nicht im Spiel
 profile-button = Profil { $name } · { $state }
+profile-see-changes =
+    { $count ->
+        [one] { $count } Änderung ansehen
+       *[other] { $count } Änderungen ansehen
+    }
 game-found = Deadlock gefunden
 game-running = Deadlock läuft
 game-missing = Deadlock nicht gefunden
-game-on-drive = { $status } · { $drive }
+game-on-drive = Deadlock auf { $drive }
 game-at-path = { $status } · { $path }
-network-online = Online
+game-title = { $what }. Klicke, um Einstellungen → Spiel zu öffnen
+# The line "Deadlock on D:, online": the game, the separator, the network.
+status-separator = {", "}
+status-online = online
+status-offline = offline
+status-local = lokaler Modus
 network-offline = Offline
-network-offline-detail = gespeicherter Katalog von { $time }
-network-local = Lokaler Modus
-network-local-detail = keine Anfragen
 network-title-online = Online. Klicke, um die Aktivität zu öffnen
 network-title-running =
     Online. { $count ->

@@ -1,7 +1,7 @@
 <!-- The window: title bar, sidebar (expanded, rail, or the rail with the overlay, decisions 139/141), the current
      screen, D13 and the toasts. Screens live in src/screens/<route>/Screen.svelte and are found by their folder. -->
 <script lang="ts">
-  import { flushSync, type Snippet } from 'svelte';
+  import { flushSync, untrack, type Snippet } from 'svelte';
   import Sidebar, { type SidebarMode, type SidebarRoute } from '../lib/components/Sidebar.svelte';
   import ToastStack from '../lib/components/ToastStack.svelte';
   import { api } from '../lib/api';
@@ -14,6 +14,7 @@
   import ProfileSwitcher from './ProfileSwitcher.svelte';
   import TitleBar from './TitleBar.svelte';
   import { sidebarNetwork } from './network';
+  import { gameStatus, profileBlock } from './profile-block';
   import { regionSwitch } from './regions';
 
   interface Props {
@@ -26,12 +27,16 @@
 
   /** Below this sidebar height the rail moves its expand button into the head (design: Sidebar). */
   const COMPACT_RAIL_PX = 640;
+  /** Windows' own double-click time. */
+  const DOUBLE_CLICK_MS = 500;
 
   let width = $state(window.innerWidth);
   let height = $state(window.innerHeight);
   let overlayOpen = $state(false);
   /** The profile button the switcher is open from. */
   let switcher: HTMLElement | null = $state(null);
+  /** When Apply in the sidebar was pressed last. */
+  let appliedAt = -Infinity;
   let content: HTMLElement | undefined = $state();
   let body: HTMLElement | undefined = $state();
   /** F6: between the sidebar (the overlay while it is open) and the screen (decision 224). */
@@ -61,32 +66,32 @@
     downloads: t('nav-downloads'),
     activity: t('nav-activity'),
     settings: t('nav-settings'),
-    pending: t('nav-pending'),
     collapse: t('sidebar-collapse'),
     collapseHint: t('sidebar-collapse-hint'),
     expand: t('sidebar-expand'),
     close: t('sidebar-close'),
     appName: 'deadloader',
+    statusSeparator: t('status-separator'),
   });
 
   const library = $derived(app.library);
-  const switched = $derived(library !== null && library.applied_profile !== library.selected_profile);
-  const profile = $derived.by(() => {
-    const name = library?.selected_profile ?? '';
-    const state = switched ? t('profile-not-applied') : t('profile-applied');
-    return { name, state, pending: switched, label: t('profile-button', { name, state }) };
-  });
+  const foot = $derived(
+    profileBlock({ library, game: app.game, applying: app.applying || app.playing || app.progress !== null }),
+  );
+  const waits = $derived(foot.waiting !== undefined);
+  /** S9 is on screen: it is part of the Library. */
+  const pendingShown = $derived(app.pendingOpen && router.current === 'library');
 
-  const game = $derived.by(() => {
-    const status = app.game;
-    const state = status?.running ? 'running' : status?.root ? 'found' : 'missing';
-    const word = t(state === 'running' ? 'game-running' : state === 'found' ? 'game-found' : 'game-missing');
-    const root = status?.root ?? null;
-    const drive = root?.match(/^[A-Za-z]:/)?.[0];
-    // The drive only when Steam knows more than one installation (153).
-    const text = root && drive && (status?.installations ?? 0) > 1 ? t('game-on-drive', { status: word, drive }) : word;
-    const title = root ? t('game-at-path', { status: word, path: root }) : word;
-    return { state, text, title } as const;
+  /** What a screen reader hears when the profile stops being what the game has: once, not for every further change. */
+  let said = $state('');
+  let waited = untrack(() => waits);
+  $effect(() => {
+    if (waits === waited) {
+      return;
+    }
+    waited = waits;
+    // The menu of profiles gives the focus back to the profile button, which says the same.
+    said = untrack(() => (waits && !switcher ? foot.profile.label : ''));
   });
 
   const network = $derived(sidebarNetwork(app.network, app.running));
@@ -175,24 +180,29 @@
     labels,
     libraryMeta: library ? formatNumber(library.mods.length) : undefined,
     downloads,
-    pending: {
-      label: library?.pending_count ? t('nav-pending-count', { count: library.pending_count }) : t('nav-pending'),
-      count: library?.pending_count ? formatNumber(library.pending_count) : undefined,
-      open: app.pendingOpen,
-    },
-    profile,
-    game,
+    profile: foot.profile,
+    waiting: foot.waiting && { ...foot.waiting, open: pendingShown },
+    game: gameStatus(app.game),
     network,
     play,
     compact: height - 36 < COMPACT_RAIL_PX,
     onnavigate: navigate,
     onpending: () => {
-      app.pendingOpen = !app.pendingOpen;
+      overlayOpen = false;
+      app.pendingOpen = !pendingShown;
       if (app.pendingOpen && router.current !== 'library') {
         router.go('library');
       }
     },
+    onapply: () => {
+      appliedAt = performance.now();
+      void app.apply();
+    },
     onprofile: (event?: MouseEvent) => {
+      // After a quick apply the profile stands where Apply was: the second half of a double click is not for it.
+      if (performance.now() - appliedAt < DOUBLE_CLICK_MS) {
+        return;
+      }
       const anchor = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
       switcher = switcher ? null : anchor;
     },
@@ -220,6 +230,7 @@
       {@render children()}
     </main>
   </div>
+  <div class="dl-visually-hidden" role="status" data-profile-state>{said}</div>
   {#if app.confirm}
     <PlayConfirm
       confirmation={app.confirm}
