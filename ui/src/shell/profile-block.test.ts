@@ -36,6 +36,15 @@ describe('the profile block', () => {
     expect(block(1).waiting?.see).toBe('See 1 change');
   });
 
+  it('gives no number when another profile is in the game: all the mods change, not one thing', () => {
+    for (const applied_profile of ['Default', null]) {
+      const view = library({ applied_profile, pending: true, pending_count: 1 });
+      const { profile, waiting } = profileBlock({ library: view, game: found, applying: false });
+      expect(profile.state).toBe('Not in the game yet');
+      expect(waiting).toMatchObject({ count: undefined, see: 'See changes', apply: { label: 'Apply' } });
+    }
+  });
+
   it('counts what waits, not which profile was applied: an empty profile never applied has nothing to put in', () => {
     const view = library({ applied_profile: null, pending_count: 0 });
     expect(profileBlock({ library: view, game: found, applying: false }).profile.pending).toBe(false);

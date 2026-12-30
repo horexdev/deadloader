@@ -114,6 +114,7 @@ function onLibrary(): boolean {
 function withLibrary(s: Omit<State, 'libraryMock'>): State {
   const full = s as State;
   full.libraryMock = new LibraryMock({
+    applied: () => profilesPreview.markApplied(full.profileData, full.library.selected_profile),
     get library() {
       return full.library;
     },
@@ -691,6 +692,7 @@ const handlers: Record<string, (args: Args) => unknown> = {
     // Like the core: the profile that is left keeps its mods, the selected one brings its own.
     const { info } = state.profileData;
     const left = info[state.library.selected_profile];
+    const elsewhere = profilesPreview.folderOf(state.profileData, state.library.selected_profile) !== profilesPreview.folderOf(state.profileData, String(args.name));
     if (left) {
       left.mods = state.library.mods.filter((m) => m.enabled).map((m) => m.id);
     }
@@ -699,8 +701,12 @@ const handlers: Record<string, (args: Args) => unknown> = {
       m.enabled = mods.includes(m.id);
     }
     state.library.selected_profile = String(args.name);
+    state.library.applied_profile = profilesPreview.appliedIn(state.profileData, String(args.name));
     state.library.pending = state.library.selected_profile !== state.library.applied_profile;
     state.library.pending_count = state.library.pending ? 1 : 0;
+    if (elsewhere && !state.library.pending) {
+      state.libraryMock.enterFolder();
+    }
     return structuredClone(state.library);
   },
   create_profile: (args) => {

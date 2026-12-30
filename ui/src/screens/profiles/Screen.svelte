@@ -1,15 +1,13 @@
-<!-- S5 Profiles (board Profiles): every profile with its mods and whether it is in the game; select, apply, new, rename,
-     duplicate, export, import (D9), change the game folder (153), delete. What the selected profile still needs stands
-     in a bar under the list, so that selecting one moves nothing. -->
+<!-- S5 Profiles (board Profiles): every profile with its mods and whether it is in the game; select, new, rename,
+     duplicate, export, import (D9), change the game folder (153), delete. Apply is in the sidebar. -->
 <script lang="ts">
   import Download from '@lucide/svelte/icons/download';
   import FileInput from '@lucide/svelte/icons/file-input';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Gamepad from '@lucide/svelte/icons/gamepad-2';
-  import ListTodo from '@lucide/svelte/icons/list-todo';
   import Plus from '@lucide/svelte/icons/plus';
   import Undo from '@lucide/svelte/icons/undo-2';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import Banner from '../../lib/components/Banner.svelte';
   import Button from '../../lib/components/Button.svelte';
   import {
@@ -32,7 +30,7 @@
   import MissingDialog from './MissingDialog.svelte';
   import NewProfileDialog from './NewProfileDialog.svelte';
   import ProfileRow from './ProfileRow.svelte';
-  import { copyName, downloadsFor, driveOf, folderHolder, nameProblem, nextSelected, picturesFor, rootOf } from './profiles';
+  import { copyName, downloadsFor, driveOf, nameProblem, nextSelected, picturesFor, rootOf } from './profiles';
   import './profiles.css';
 
   interface Props {
@@ -60,8 +58,8 @@
   const names = $derived(view?.profiles.map((p) => p.name) ?? []);
   const selected = $derived(view?.profiles.find((p) => p.name === view?.selected));
   const selectedRoot = $derived(selected && view ? rootOf(selected, view.installations) : null);
-  const holder = $derived(view ? folderHolder(view) : null);
-  const pending = $derived(selected !== undefined && !selected.applied);
+  /** As in the sidebar; unknown for the moment in which the list doesn't have its new selected profile yet. */
+  const waits = $derived(app.library && app.library.selected_profile === view?.selected ? app.library.pending_count > 0 : null);
   const first = $derived(view?.installations[0] ?? null);
   const elsewhere = $derived(view !== null && view.installations.length > 1 && selectedRoot !== null && selectedRoot !== first);
   const firstHolder = $derived(view?.profiles.find((p) => p.applied && view && rootOf(p, view.installations) === first));
@@ -70,6 +68,22 @@
 
   onMount(() => {
     void load();
+  });
+
+  /** What the sidebar's switch, Apply and Play change, and a download that ends: the rows follow. */
+  const outside = $derived(
+    [
+      app.library?.selected_profile,
+      app.library?.applied_profile,
+      app.library?.pending_count,
+      app.library?.mods.filter((m) => m.enabled).length,
+    ].join('\n'),
+  );
+  $effect(() => {
+    void outside;
+    if (untrack(() => view !== null)) {
+      void load();
+    }
   });
 
   /** Why the list could not be read; shown in its place with "Try again". */
@@ -97,7 +111,7 @@
   }
 
   /**
-   * The button that was pressed may be gone now (Select, a field of the row, the bar): the keyboard goes on from the
+   * The button that was pressed may be gone now (Select, a field of the row): the keyboard goes on from the
    * profile's menu instead of from the top of the window.
    */
   async function keepFocus(name: string | undefined): Promise<void> {
@@ -127,42 +141,6 @@
       app.library = await api.selectProfile(name);
       await refresh();
       await keepFocus(name);
-    });
-  }
-
-  /** Apply the selected profile (F6); N8 says what changed, Undo puts the previous one back. */
-  function applySelected(): Promise<void> {
-    return run(async () => {
-      if (!selected) {
-        return;
-      }
-      const name = selected.name;
-      const previous = holder?.name ?? null;
-      const preview = await shell.applyPreview().catch(() => null);
-      const result = await api.apply();
-      app.library = result.library;
-      await refresh();
-      await keepFocus(name);
-      const enabled = view?.profiles.find((p) => p.name === name)?.mods ?? 0;
-      const parts = [
-        preview && preview.turned_off.length > 0 ? t('profiles-turned-off', { count: preview.turned_off.length }) : '',
-        preview && preview.turned_on.length > 0 ? t('profiles-turned-on', { count: preview.turned_on.length }) : '',
-      ].filter(Boolean);
-      app.toast({
-        kind: 'success',
-        event: 'applied',
-        title: describe({ id: 'N8', args: { name, count: enabled } }).what,
-        text: parts.length > 0 ? `${parts.join(', ')}. ${t('profiles-differ')}` : t('profiles-same'),
-        ...(previous
-          ? {
-              action: {
-                label: t('profiles-undo'),
-                icon: Undo,
-                onclick: () => void select(previous).then(() => applySelected()),
-              },
-            }
-          : {}),
-      });
     });
   }
 
@@ -353,7 +331,6 @@
   /** What the buttons start: a double click starts it once. */
   const press = {
     select: once(select, (name) => name),
-    apply: once(applySelected),
     rename: once(saveRename, () => renaming?.value ?? ''),
     duplicate: once(duplicate),
     export: once(exportProfile),
@@ -407,6 +384,7 @@
           <ProfileRow
             {profile}
             selected={profile.name === current.selected}
+            waits={profile.name === current.selected ? waits : null}
             installations={current.installations}
             {pictures}
             {now}
@@ -427,38 +405,8 @@
     {/if}
   </div>
 
-  <!-- `detail` counts clicks: the second click of a double click on Select may land on a button that has just appeared
-       under the pointer, and must not press it. -->
-  {#if pending && selected}
-    <div class="bar pending">
-      <Banner
-        kind="info"
-        icon={ListTodo}
-        title={t('profiles-pending-what', { name: selected.name })}
-        text={holder
-          ? t('profiles-pending-why-other', { drive: driveOf(selectedRoot), other: holder.name })
-          : t('profiles-pending-why-empty', { drive: driveOf(selectedRoot) })}
-      >
-        {#snippet actions()}
-          {#if holder}
-            {@const keep = holder.name}
-            <Button
-              variant="ghost"
-              size="sm"
-              label={t('profiles-keep', { name: keep })}
-              onclick={(event) => event.detail < 2 && void press.select(keep)}
-            />
-          {/if}
-          <Button
-            variant="primary"
-            size="sm"
-            label={t('profiles-apply', { name: selected.name })}
-            onclick={(event) => event.detail < 2 && void press.apply()}
-          />
-        {/snippet}
-      </Banner>
-    </div>
-  {:else if elsewhere && selected && selectedRoot && first}
+  <!-- Apply is in the sidebar; which game folder it uses is said only here. -->
+  {#if elsewhere && selected && selectedRoot && first}
     <div class="bar folder">
       <Banner
         kind="neutral"

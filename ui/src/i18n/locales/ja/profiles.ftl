@@ -8,7 +8,6 @@ profiles-export-dialog = プロファイルをエクスポート
 profiles-file-filter = deadloader プロファイル
 profiles-new = 新しいプロファイル
 profiles-selected = 選択中
-profiles-applied = 適用済み
 profiles-selected-title = ライブラリで編集し、プレイに使うプロファイル
 profiles-select = 選択
 profiles-select-of = 「{ $name }」を選択
@@ -56,11 +55,6 @@ profiles-installation = ゲームフォルダー
 profiles-installation-hint = 「{ $name }」と同じです。あとでプロファイルのメニューから変更できます。
 profiles-new-note = プロファイルを作成しても選択・適用はされません。ゲームは変わりません。
 profiles-create = プロファイルを作成
-profiles-pending-what = プロファイル「{ $name }」はまだゲームに入っていません
-profiles-pending-why-other = { $drive } のゲームフォルダーにはまだ「{ $other }」が入っています。今すぐこのプロファイルを適用するか、プレイを押して適用と同時にゲームを起動してください。
-profiles-pending-why-empty = { $drive } のゲームフォルダーには現在 deadloader の MOD がありません。今すぐこのプロファイルを適用するか、プレイを押して適用と同時にゲームを起動してください。
-profiles-keep = 「{ $name }」のままにする
-profiles-apply = 「{ $name }」を適用
 profiles-other-what = 「{ $name }」は別のゲームフォルダーを使います
 profiles-other-why = 適用とプレイでは { $path } を使います。{ $drive } のゲームは「{ $other }」のままです。
 profiles-other-why-empty = 適用とプレイでは { $path } を使います。{ $drive } のゲームは変わりません。
@@ -106,16 +100,6 @@ profiles-d9-local-mode = カタログがオフ (ローカルモード) のため
 profiles-d9-after = どちらの場合も「{ $name }」は選択中のプロファイルになりますが、適用はされません。適用またはプレイを押すまでゲームフォルダーは変わりません。
 profiles-import-without = それらなしでインポート
 profiles-download-missing = 足りないものをダウンロード ({ $count })
-profiles-turned-off =
-    { $count ->
-       *[other] { $count } 個の MOD を無効化
-    }
-profiles-turned-on =
-    { $count ->
-       *[other] { $count } 個の MOD を有効化
-    }
-profiles-differ = 違うファイルだけを変更しました。
-profiles-same = 同じ MOD がすでにゲームに入っていました。順番とバリエーションだけを確認しました。
 profiles-deleted = プロファイル「{ $name }」を削除しました
 profiles-deleted-not-applied = 適用されていなかったため、ゲームフォルダーは変わっていません。
 profiles-deleted-applied =

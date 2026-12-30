@@ -31,6 +31,8 @@ export interface Host {
   gameRoot: string | null;
   catalogEnabled: () => boolean;
   push: (event: import('../lib/api').UiEvent) => void;
+  /** The selected profile is in its game folder now (the Profiles screen's data). */
+  applied?: () => void;
 }
 
 type Args = Record<string, unknown>;
@@ -571,6 +573,12 @@ export class LibraryMock {
     }
   }
 
+  /** The selected profile goes into another game folder, which has it already. */
+  enterFolder(): void {
+    this.game = snapshotOf(this.host.library.mods);
+    this.refresh();
+  }
+
   changes(): PendingChange[] {
     return changesOf(this.host.library.mods, this.game);
   }
@@ -687,6 +695,7 @@ export class LibraryMock {
           throw { id: 'E13', args: {} } satisfies UserMessage;
         }
         lib().applied_profile = lib().selected_profile;
+        this.host.applied?.();
         this.game = snapshotOf(lib().mods);
         this.undoing = null;
         this.refresh();

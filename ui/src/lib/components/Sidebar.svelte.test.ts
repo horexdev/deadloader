@@ -269,6 +269,10 @@ describe('Sidebar', () => {
     props.waiting = { ...waiting.waiting, apply: { label: 'Apply', reason, unavailable: true } };
     flushSync();
     expect(hoverTooltip(apply)).toBe(reason);
+    // A switch to another profile isn't counted.
+    props.waiting = { see: 'See changes', apply: { label: 'Apply' } };
+    flushSync();
+    expect(one(nav, 'button[aria-label="See changes"]').querySelector('.dl-count')).toBeNull();
   });
 
   it('moves the expand button into the head on short windows', () => {

@@ -336,14 +336,22 @@ impl<'a> Worker<'a> {
         }
         let info = self.record.info();
         let control = self.control;
-        let asked = || control.cancel_requested();
+        // Only a hook that heard of the cancel stopped because of it.
+        let told = AtomicBool::new(false);
+        let asked = || {
+            let cancelled = control.cancel_requested();
+            if cancelled {
+                told.store(true, Ordering::SeqCst);
+            }
+            cancelled
+        };
         let result =
             self.shared
                 .deps
                 .hook
                 .downloaded(&self.archive_path, &info, &Cancel::new(&asked));
         match result {
-            Err(message) if self.control.cancel_requested() => {
+            Err(message) if told.load(Ordering::SeqCst) => {
                 self.app_log(
                     Level::Info,
                     "install cancelled",

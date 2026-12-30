@@ -8,7 +8,6 @@ profiles-export-dialog = Експорт профілю
 profiles-file-filter = Профілі deadloader
 profiles-new = Новий профіль
 profiles-selected = Вибраний
-profiles-applied = Застосований
 profiles-selected-title = Профіль, який ви редагуєте в бібліотеці й з яким граєте
 profiles-select = Вибрати
 profiles-select-of = Вибрати «{ $name }»
@@ -62,11 +61,6 @@ profiles-installation = Тека гри
 profiles-installation-hint = Те саме, що в «{ $name }». Його можна змінити пізніше в меню профілю.
 profiles-new-note = Створення профілю не вибирає й не застосовує його. Гра не змінюється.
 profiles-create = Створити профіль
-profiles-pending-what = Профіль «{ $name }» ще не в грі
-profiles-pending-why-other = У теці гри на { $drive } досі «{ $other }». Застосуйте цей профіль зараз або натисніть «Грати», щоб застосувати його й запустити гру.
-profiles-pending-why-empty = У теці гри на { $drive } зараз немає модів deadloader. Застосуйте цей профіль зараз або натисніть «Грати», щоб застосувати його й запустити гру.
-profiles-keep = Залишити «{ $name }»
-profiles-apply = Застосувати «{ $name }»
 profiles-other-what = «{ $name }» використовує іншу теку гри
 profiles-other-why = «Застосувати» й «Грати» використовують { $path }. У грі на { $drive } лишається «{ $other }».
 profiles-other-why-empty = «Застосувати» й «Грати» використовують { $path }. Гра на { $drive } не змінюється.
@@ -121,22 +115,6 @@ profiles-d9-local-mode = Каталог вимкнено (локальний р�
 profiles-d9-after = У будь-якому разі «{ $name }» стане вибраним профілем, але не застосується. Тека гри зміниться, лише коли ви натиснете «Застосувати» або «Грати».
 profiles-import-without = Імпортувати без них
 profiles-download-missing = Завантажити відсутні ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } мод вимкнено
-        [few] { $count } моди вимкнено
-        [many] { $count } модів вимкнено
-       *[other] { $count } мода вимкнено
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } мод увімкнено
-        [few] { $count } моди ввімкнено
-        [many] { $count } модів увімкнено
-       *[other] { $count } мода ввімкнено
-    }
-profiles-differ = Змінено лише файли, що відрізняються.
-profiles-same = Ті самі моди вже були в грі. Перевірено лише порядок і варіанти.
 profiles-deleted = Профіль «{ $name }» видалено
 profiles-deleted-not-applied = Його не було застосовано, тож тека гри не змінилася.
 profiles-deleted-applied =

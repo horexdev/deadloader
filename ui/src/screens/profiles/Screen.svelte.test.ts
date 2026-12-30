@@ -142,22 +142,28 @@ describe('the Profiles screen (S5)', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(dots('Night')));
   });
 
-  it('puts the bar that asks to apply under the list, so that the rows stay where they are', async () => {
-    const { target } = await start();
-    click(one(row(target, 'Evening'), 'button.select'));
-    await vi.waitFor(() => expect(target.querySelector('.pending')).not.toBeNull());
-    const list = one(target, '.scroll');
-    expect(list.compareDocumentPosition(one(target, '.pending'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  it('says in the row of the selected profile what the sidebar says: changes wait, or nothing does', async () => {
+    const { app, target } = await start();
+    const state = (name: string) => plain(one(row(target, name), '.pf-game').textContent);
+    const library = app.library as NonNullable<typeof app.library>;
+    app.library = { ...library, pending: true, pending_count: 2 };
+    flushSync();
+    expect(state('Default')).toBe('Not in the game yet');
+    app.library = library;
+    flushSync();
+    expect(state('Default')).toBe('In the game');
   });
 
-  it('a double click on Select doesn’t press the button that appears under the pointer', async () => {
-    const { target } = await start();
-    click(one(row(target, 'Evening'), 'button.select'));
-    await vi.waitFor(() => expect(target.querySelector('.pending')).not.toBeNull());
-    const apply = all(target, '.pending button').find((b) => b.textContent?.includes('Apply')) as HTMLElement;
-    apply.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
-    await Promise.resolve();
-    expect(commands()).not.toContain('apply');
+  it('follows a switch and an Apply made in the sidebar', async () => {
+    const { app, target } = await start();
+    const { api } = await import('../../lib/api');
+    const state = (name: string) => plain(one(row(target, name), '.pf-game').textContent);
+    app.library = await api.selectProfile('Evening');
+    await vi.waitFor(() => expect(row(target, 'Evening').getAttribute('aria-current')).toBe('true'));
+    expect(state('Evening')).toBe('Not in the game yet');
+    await app.apply();
+    await vi.waitFor(() => expect(state('Evening')).toBe('In the game'));
+    await vi.waitFor(() => expect(state('Default')).toMatch(/^Was in the game/));
   });
 
   it('says which game folder a selected profile uses when it isn’t the main one', async () => {
@@ -167,23 +173,17 @@ describe('the Profiles screen (S5)', () => {
     const text = plain(one(target, '.folder').textContent);
     expect(text).toContain('“Sasha” uses another game folder');
     expect(text).toContain(String.raw`Apply and Play use E:\SteamLibrary`);
-    expect(target.querySelector('.pending')).toBeNull();
+    // Under the list, so that the rows stay where they are.
+    expect(one(target, '.scroll').compareDocumentPosition(one(target, '.folder'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('selects a profile without applying it, then applies it from the banner', async () => {
-    const { app, target } = await start();
+  it('selects a profile without applying it and leaves Apply to the sidebar', async () => {
+    const { target } = await start();
     click(one(row(target, 'Evening'), 'button.select'));
-    await vi.waitFor(() => expect(target.querySelector('.pending')).not.toBeNull());
+    await vi.waitFor(() => expect(row(target, 'Evening').getAttribute('aria-current')).toBe('true'));
     expect(commands()).toContain('select_profile');
     expect(commands()).not.toContain('apply');
-    const banner = one(target, '.pending');
-    expect(plain(banner.textContent)).toContain('Profile “Evening” isn’t in the game yet');
-    expect(plain(banner.textContent)).toContain('still has “Default”');
-    const apply = all(banner, 'button').find((b) => b.textContent?.includes('Apply “Evening”'));
-    click(apply as HTMLElement);
-    await vi.waitFor(() => expect(commands()).toContain('apply'));
-    await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toMatch(/^Profile “Evening” applied/));
-    expect(app.library?.applied_profile).toBe('Evening');
+    expect(target.querySelector('.bar')).toBeNull();
   });
 
   it('renames in place, refusing a name that is taken', async () => {
@@ -370,13 +370,11 @@ describe('the Profiles screen (S5)', () => {
   describe('a double click runs it once', () => {
     const count = (command: string) => calls.filter((c) => c.command === command).length;
 
-    it('Select and Apply', async () => {
+    it('Select', async () => {
       const { target } = await start();
       await doubleClick(() => row(target, 'Evening').querySelector('button.select'));
-      await vi.waitFor(() => expect(one(target, '.pending')).toBeTruthy());
+      await vi.waitFor(() => expect(row(target, 'Evening').getAttribute('aria-current')).toBe('true'));
       expect(count('select_profile')).toBe(1);
-      await doubleClick(() => all(target, '.pending button').find((b) => b.textContent?.includes('Apply')));
-      await vi.waitFor(() => expect(count('apply')).toBe(1));
     });
 
     it('Duplicate and Export', async () => {

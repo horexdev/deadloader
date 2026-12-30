@@ -8,7 +8,6 @@ profiles-export-dialog = Profil exportieren
 profiles-file-filter = deadloader-Profile
 profiles-new = Neues Profil
 profiles-selected = Ausgewählt
-profiles-applied = Angewendet
 profiles-selected-title = Das Profil, das du in der Bibliothek bearbeitest und spielst
 profiles-select = Auswählen
 profiles-select-of = „{ $name }“ auswählen
@@ -58,11 +57,6 @@ profiles-installation = Spielordner
 profiles-installation-hint = Wie bei „{ $name }“. Du kannst sie später im Menü des Profils ändern.
 profiles-new-note = Ein neues Profil wird weder ausgewählt noch angewendet. Am Spiel ändert sich nichts.
 profiles-create = Profil erstellen
-profiles-pending-what = Profil „{ $name }“ ist noch nicht im Spiel
-profiles-pending-why-other = Im Spielordner auf { $drive } ist noch „{ $other }“. Wende dieses Profil jetzt an oder drücke Spielen, um es anzuwenden und das Spiel zu starten.
-profiles-pending-why-empty = Im Spielordner auf { $drive } sind gerade keine Mods von deadloader. Wende dieses Profil jetzt an oder drücke Spielen, um es anzuwenden und das Spiel zu starten.
-profiles-keep = „{ $name }“ behalten
-profiles-apply = „{ $name }“ anwenden
 profiles-other-what = „{ $name }“ verwendet einen anderen Spielordner
 profiles-other-why = Anwenden und Spielen nutzen { $path }. Das Spiel auf { $drive } behält „{ $other }“.
 profiles-other-why-empty = Anwenden und Spielen nutzen { $path }. Das Spiel auf { $drive } bleibt unverändert.
@@ -111,18 +105,6 @@ profiles-d9-local-mode = Der Katalog ist aus (lokaler Modus), daher kann deadloa
 profiles-d9-after = So oder so wird „{ $name }“ dein ausgewähltes Profil, aber nicht angewendet. Der Spielordner ändert sich erst, wenn du Anwenden oder Spielen drückst.
 profiles-import-without = Ohne sie importieren
 profiles-download-missing = Fehlende herunterladen ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } Mod deaktiviert
-       *[other] { $count } Mods deaktiviert
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } Mod aktiviert
-       *[other] { $count } Mods aktiviert
-    }
-profiles-differ = Nur Dateien, die sich unterscheiden, wurden geändert.
-profiles-same = Dieselben Mods waren schon im Spiel. Nur Reihenfolge und Varianten wurden geprüft.
 profiles-deleted = Profil „{ $name }“ gelöscht
 profiles-deleted-not-applied = Es war nicht angewendet, der Spielordner bleibt unverändert.
 profiles-deleted-applied =

@@ -8,7 +8,6 @@ profiles-export-dialog = Экспорт профиля
 profiles-file-filter = Профили deadloader
 profiles-new = Новый профиль
 profiles-selected = Выбран
-profiles-applied = Применён
 profiles-selected-title = Профиль, который вы правите в библиотеке и с которым играете
 profiles-select = Выбрать
 profiles-select-of = Выбрать «{ $name }»
@@ -62,11 +61,6 @@ profiles-installation = Папка игры
 profiles-installation-hint = Та же, что у «{ $name }». Её можно сменить позже в меню профиля.
 profiles-new-note = Создание профиля не выбирает и не применяет его. Игра не меняется.
 profiles-create = Создать профиль
-profiles-pending-what = Профиль «{ $name }» ещё не в игре
-profiles-pending-why-other = В папке игры на { $drive } всё ещё «{ $other }». Примените этот профиль сейчас или нажмите «Играть», чтобы применить его и запустить игру.
-profiles-pending-why-empty = В папке игры на { $drive } сейчас нет модов deadloader. Примените этот профиль сейчас или нажмите «Играть», чтобы применить его и запустить игру.
-profiles-keep = Оставить «{ $name }»
-profiles-apply = Применить «{ $name }»
 profiles-other-what = «{ $name }» использует другую папку игры
 profiles-other-why = «Применить» и «Играть» используют { $path }. В игре на { $drive } остаётся «{ $other }».
 profiles-other-why-empty = «Применить» и «Играть» используют { $path }. Игра на { $drive } не меняется.
@@ -121,22 +115,6 @@ profiles-d9-local-mode = Каталог выключен (локальный р�
 profiles-d9-after = В любом случае «{ $name }» станет выбранным профилем, но не применится. Папка игры изменится, только когда вы нажмёте «Применить» или «Играть».
 profiles-import-without = Импортировать без них
 profiles-download-missing = Скачать недостающие ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } мод выключен
-        [few] { $count } мода выключено
-        [many] { $count } модов выключено
-       *[other] { $count } мода выключено
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } мод включён
-        [few] { $count } мода включено
-        [many] { $count } модов включено
-       *[other] { $count } мода включено
-    }
-profiles-differ = Изменены только отличающиеся файлы.
-profiles-same = Те же моды уже были в игре. Проверены только порядок и варианты.
 profiles-deleted = Профиль «{ $name }» удалён
 profiles-deleted-not-applied = Он не был применён, поэтому папка игры не изменилась.
 profiles-deleted-applied =

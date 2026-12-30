@@ -8,7 +8,6 @@ profiles-export-dialog = Exportar o perfil
 profiles-file-filter = Perfis do deadloader
 profiles-new = Novo perfil
 profiles-selected = Selecionado
-profiles-applied = Aplicado
 profiles-selected-title = O perfil que você edita na Biblioteca e com o qual joga
 profiles-select = Selecionar
 profiles-select-of = Selecionar “{ $name }”
@@ -58,11 +57,6 @@ profiles-installation = Pasta do jogo
 profiles-installation-hint = A mesma de “{ $name }”. Você pode mudar depois no menu do perfil.
 profiles-new-note = Criar um perfil não o seleciona nem o aplica. O jogo não muda.
 profiles-create = Criar perfil
-profiles-pending-what = O perfil “{ $name }” ainda não está no jogo
-profiles-pending-why-other = A pasta do jogo em { $drive } ainda tem “{ $other }”. Aplique este perfil agora ou aperte Jogar para aplicá-lo e iniciar o jogo.
-profiles-pending-why-empty = A pasta do jogo em { $drive } não tem mods do deadloader agora. Aplique este perfil agora ou aperte Jogar para aplicá-lo e iniciar o jogo.
-profiles-keep = Manter “{ $name }”
-profiles-apply = Aplicar “{ $name }”
 profiles-other-what = “{ $name }” usa outra pasta do jogo
 profiles-other-why = Aplicar e Jogar usam { $path }. O jogo em { $drive } mantém “{ $other }”.
 profiles-other-why-empty = Aplicar e Jogar usam { $path }. O jogo em { $drive } não muda.
@@ -111,18 +105,6 @@ profiles-d9-local-mode = O catálogo está desligado (modo local), então o dead
 profiles-d9-after = De qualquer forma, “{ $name }” passa a ser o seu perfil selecionado, mas não é aplicado. A pasta do jogo só muda quando você aperta Aplicar ou Jogar.
 profiles-import-without = Importar sem eles
 profiles-download-missing = Baixar os que faltam ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } mod desativado
-       *[other] { $count } mods desativados
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } mod ativado
-       *[other] { $count } mods ativados
-    }
-profiles-differ = Só os arquivos diferentes foram alterados.
-profiles-same = Os mesmos mods já estavam no jogo. Só a ordem e as variantes foram conferidas.
 profiles-deleted = Perfil “{ $name }” excluído
 profiles-deleted-not-applied = Ele não estava aplicado, então a pasta do jogo não mudou.
 profiles-deleted-applied =

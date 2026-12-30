@@ -32,20 +32,6 @@ export function rootOf(profile: ProfileOverview, installations: readonly string[
   return profile.game_root ?? installations[0] ?? null;
 }
 
-export function selectedOf(view: ProfilesView): ProfileOverview | undefined {
-  return view.profiles.find((p) => p.name === view.selected);
-}
-
-/** The profile whose files are in the selected profile's game folder, when that isn't the selected one. */
-export function folderHolder(view: ProfilesView): ProfileOverview | null {
-  const selected = selectedOf(view);
-  if (!selected || selected.applied) {
-    return null;
-  }
-  const root = rootOf(selected, view.installations);
-  return view.profiles.find((p) => p.applied && p !== selected && rootOf(p, view.installations) === root) ?? null;
-}
-
 /** Who is selected after `deleted` goes: Default, else the first other profile (as the core does). */
 export function nextSelected(names: readonly string[], deleted: string): string | null {
   const rest = names.filter((n) => !same(n, deleted));
@@ -108,15 +94,22 @@ export interface GameState {
   drive: string | null;
 }
 
-export function stateOf(profile: ProfileOverview, selected: boolean, installations: readonly string[]): GameState {
+/**
+ * `waits`: whether changes of the selected profile wait to go into the game, as the sidebar says it; null for the other
+ * profiles.
+ */
+export function stateOf(profile: ProfileOverview, waits: boolean | null, installations: readonly string[]): GameState {
   const root = rootOf(profile, installations);
   const main = installations[0] ?? root;
   const drive = root === main ? null : driveOf(root) || null;
-  if (profile.applied) {
+  if (waits) {
+    return { kind: 'waiting', drive };
+  }
+  // A selected profile without mods has nothing to put into an empty game folder: nothing waits.
+  if (profile.applied || (waits === false && installations.length > 0)) {
     return { kind: 'now', drive };
   }
-  // The selected one waits for Apply or Play, also when it was in the game before.
-  return { kind: selected || profile.last_applied_unix_ms === null ? 'waiting' : 'was', drive };
+  return { kind: profile.last_applied_unix_ms === null ? 'waiting' : 'was', drive };
 }
 
 /** How many of a profile's mods a row shows with their pictures. */

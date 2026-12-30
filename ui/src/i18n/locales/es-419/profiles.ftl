@@ -8,7 +8,6 @@ profiles-export-dialog = Exportar el perfil
 profiles-file-filter = Perfiles de deadloader
 profiles-new = Nuevo perfil
 profiles-selected = Seleccionado
-profiles-applied = Aplicado
 profiles-selected-title = El perfil que editas en la Biblioteca y con el que juegas
 profiles-select = Seleccionar
 profiles-select-of = Seleccionar «{ $name }»
@@ -58,11 +57,6 @@ profiles-installation = Carpeta del juego
 profiles-installation-hint = La misma que «{ $name }». Puedes cambiarla más tarde desde el menú del perfil.
 profiles-new-note = Crear un perfil no lo selecciona ni lo aplica. El juego no cambia.
 profiles-create = Crear perfil
-profiles-pending-what = El perfil «{ $name }» aún no está en el juego
-profiles-pending-why-other = La carpeta del juego en { $drive } todavía tiene «{ $other }». Aplica este perfil ahora o presiona Jugar para aplicarlo e iniciar el juego.
-profiles-pending-why-empty = La carpeta del juego en { $drive } no tiene ahora mods de deadloader. Aplica este perfil ahora o presiona Jugar para aplicarlo e iniciar el juego.
-profiles-keep = Conservar «{ $name }»
-profiles-apply = Aplicar «{ $name }»
 profiles-other-what = «{ $name }» usa otra carpeta del juego
 profiles-other-why = Aplicar y Jugar usan { $path }. El juego en { $drive } conserva «{ $other }».
 profiles-other-why-empty = Aplicar y Jugar usan { $path }. El juego en { $drive } no cambia.
@@ -111,18 +105,6 @@ profiles-d9-local-mode = El catálogo está desactivado (modo local), así que d
 profiles-d9-after = En cualquier caso, «{ $name }» pasa a ser tu perfil seleccionado pero no se aplica. La carpeta del juego no cambia hasta que presiones Aplicar o Jugar.
 profiles-import-without = Importar sin ellos
 profiles-download-missing = Descargar los que faltan ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } mod desactivado
-       *[other] { $count } mods desactivados
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } mod activado
-       *[other] { $count } mods activados
-    }
-profiles-differ = Solo se cambiaron los archivos que difieren.
-profiles-same = Los mismos mods ya estaban en el juego. Solo se revisaron el orden y las variantes.
 profiles-deleted = Perfil «{ $name }» eliminado
 profiles-deleted-not-applied = No estaba aplicado, así que la carpeta del juego no cambió.
 profiles-deleted-applied =

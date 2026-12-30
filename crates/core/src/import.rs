@@ -31,8 +31,12 @@ pub struct ImportRequest {
 
 #[derive(Debug, Clone)]
 pub struct Imported {
-    /// Ids of the files added to the mod.
+    /// Ids of the archive's files in the mod: those added now and those that were there already.
     pub new_files: Vec<String>,
+    /// The ids of those added now.
+    pub added: Vec<String>,
+    /// Copies unpacked and deleted again: the library has these files already.
+    pub repeated: Vec<PathBuf>,
     /// Variant groups and standalone files over all files of the mod, old and new.
     pub grouping: Grouping,
     /// Names inside the archive that were not mod files (decision 47: shown to the user).
@@ -238,14 +242,23 @@ fn fill(
     go_on()?;
 
     let mut files = Vec::new();
+    let mut new_files = Vec::new();
+    let mut repeated = Vec::new();
     for (n, (inner, output, len, sha256)) in vpks.iter().enumerate() {
         let mut f = std::fs::File::open(output).map_err(ImportError::Io)?;
         read_index(&mut io::BufReader::new(&mut f)).map_err(|error| ImportError::NotAVpk {
             name: inner.clone(),
             error,
         })?;
+        if let Some(there) = in_library(data_dir, manifest, req, inner, sha256) {
+            new_files.push(there);
+            repeated.push(output.clone());
+            continue;
+        }
+        let id = format!("{}-{batch}-{n}", req.mod_id);
+        new_files.push(id.clone());
         files.push(ModFile {
-            id: format!("{}-{batch}-{n}", req.mod_id),
+            id,
             remote_file_id: req.remote_file_id,
             archive_name: archive_name.clone(),
             inner_path: inner.clone(),
@@ -261,7 +274,7 @@ fn fill(
     }
 
     let mut updated = manifest.clone();
-    let new_files: Vec<String> = files.iter().map(|f| f.id.clone()).collect();
+    let added: Vec<String> = files.iter().map(|f| f.id.clone()).collect();
     match updated.mods.iter_mut().find(|m| m.id == req.mod_id) {
         Some(m) => m.files.extend(files),
         None => updated.mods.push(Mod {
@@ -275,7 +288,13 @@ fn fill(
     updated.validate().map_err(ImportError::Manifest)?;
     go_on()?;
 
-    for (_, output, _, _) in &vpks {
+    for output in &repeated {
+        std::fs::remove_file(output).map_err(ImportError::Io)?;
+    }
+    if added.is_empty() {
+        let _ = std::fs::remove_dir(out_dir);
+    }
+    for (_, output, _, _) in vpks.iter().filter(|(_, o, _, _)| !repeated.contains(o)) {
         let mut perm = std::fs::metadata(output)
             .map_err(ImportError::Io)?
             .permissions();
@@ -286,9 +305,47 @@ fn fill(
     *manifest = updated;
     Ok(Imported {
         new_files,
+        added,
+        repeated,
         grouping,
         skipped,
     })
+}
+
+/// The library file that this file of a download already is: from the same GameBanana file, at the same place in the
+/// archive, with the same content, and undamaged on the disk. A download whose install failed after the library had
+/// its files (Retry), or one that is downloaded again, then uses them instead of adding a second copy. Where the
+/// camera of that file was repaired since, the repaired one.
+fn in_library(
+    data_dir: &Path,
+    manifest: &Manifest,
+    req: &ImportRequest,
+    inner: &str,
+    sha256: &[u8; 32],
+) -> Option<String> {
+    let remote = req.remote_file_id?;
+    let files = &manifest.mods.iter().find(|m| m.id == req.mod_id)?.files;
+    let intact = |f: &ModFile| {
+        let path = library_file(data_dir, &f.library_path);
+        std::fs::metadata(&path).is_ok_and(|m| m.len() == f.len)
+            && crate::fs::sha256_file(&path).is_ok_and(|on_disk| on_disk == f.sha256)
+    };
+    let same = files.iter().find(|f| {
+        f.remote_file_id == Some(remote)
+            && f.inner_path == inner
+            && f.sha256 == *sha256
+            && intact(f)
+    })?;
+    let repaired = files
+        .iter()
+        .find(|f| f.repaired_from.as_ref() == Some(&same.id) && intact(f));
+    Some(repaired.unwrap_or(same).id.clone())
+}
+
+fn library_file(data_dir: &Path, relative: &str) -> PathBuf {
+    relative
+        .split('/')
+        .fold(data_dir.to_path_buf(), |p, c| p.join(c))
 }
 
 /// The next batch number not used by the manifest nor present on disk.
@@ -330,10 +387,7 @@ fn group_mod(data_dir: &Path, manifest: &Manifest, mod_id: &str) -> Result<Group
         .filter(|m| m.id == mod_id)
         .flat_map(|m| &m.files)
     {
-        let path = f
-            .library_path
-            .split('/')
-            .fold(data_dir.to_path_buf(), |p, c| p.join(c));
+        let path = library_file(data_dir, &f.library_path);
         let mut file = std::fs::File::open(&path).map_err(ImportError::Io)?;
         let index = read_index(&mut io::BufReader::new(&mut file)).map_err(|error| {
             ImportError::NotAVpk {
@@ -746,6 +800,65 @@ mod tests {
         assert_eq!(report.ratio_limit, 60);
         assert!(m.mods.is_empty(), "nothing joins the library");
         assert!(!data.join("library").join("local-1").exists());
+        cleanup(&dir);
+    }
+
+    #[test]
+    fn a_download_that_is_in_the_library_already_adds_only_what_is_missing() {
+        let dir = temp_dir("again");
+        let data = dir.join("data");
+        let archive = dir.join("haze.zip");
+        zip(
+            &archive,
+            &[
+                ("pink/pak01_dir.vpk", &colour(1)),
+                ("blue/pak01_dir.vpk", &colour(2)),
+            ],
+        );
+        let req = ImportRequest {
+            remote_file_id: Some(1_480_331),
+            ..request(archive)
+        };
+        let mut m = Manifest::default();
+        let run = |m: &mut Manifest| {
+            import(&data, m, &req, &Limits::default(), &NoHooks).expect("import")
+        };
+        let first = run(&mut m);
+        let same = run(&mut m);
+        assert_eq!(same.new_files, first.new_files);
+        assert_eq!(m.mods[0].files.len(), 2);
+        assert!(
+            !data.join("library").join("local-1").join("2").exists(),
+            "no second copy on the disk"
+        );
+
+        // The user deleted one of them.
+        m.mods[0].files.remove(1);
+        let back = run(&mut m);
+        assert_eq!(back.new_files[0], first.new_files[0]);
+        assert_eq!(m.mods[0].files.len(), 2);
+        assert_eq!(m.mods[0].files[1].id, back.new_files[1]);
+
+        // Its camera was repaired since: the repaired file is the one to use.
+        let on_disk = |f: &ModFile| library_file(&data, &f.library_path);
+        let mut repaired = m.mods[0].files[0].clone();
+        repaired.id = "repaired".into();
+        repaired.repaired_from = Some(first.new_files[0].clone());
+        repaired.library_path = "library/local-1/9/0.vpk".into();
+        repaired.sha256 = crate::fs::sha256(&colour(3));
+        std::fs::create_dir_all(data.join("library").join("local-1").join("9")).expect("dir");
+        std::fs::write(on_disk(&repaired), colour(3)).expect("repaired");
+        m.mods[0].files.push(repaired);
+        assert_eq!(run(&mut m).new_files[0], "repaired");
+        m.mods[0].files.pop();
+
+        // Something changed the file on the disk: the good one comes in beside it.
+        let path = on_disk(&m.mods[0].files[0]);
+        crate::remove::Delete::delete(&crate::remove::Permanently, &path).expect("deleted");
+        std::fs::write(&path, colour(4)).expect("changed");
+        let healed = run(&mut m);
+        assert_ne!(healed.new_files[0], first.new_files[0]);
+        assert_eq!(healed.new_files[1], back.new_files[1]);
         cleanup(&dir);
     }
 
