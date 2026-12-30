@@ -21,6 +21,12 @@ export function pathOf(hash: string): string[] {
   });
 }
 
+/** What fills the window: an area, or a mod's page in the catalog. A section or a panel inside a screen is not a
+ *  place of its own. */
+export function placeOf(route: Route, path: string[]): string {
+  return route === 'catalog' ? [route, ...path].join('/') : route;
+}
+
 export class Router {
   current: Route = $state(routeOf(typeof location === 'undefined' ? '' : location.hash));
   /** What follows the area in the address, e.g. the mod page's section and id in the catalog. */

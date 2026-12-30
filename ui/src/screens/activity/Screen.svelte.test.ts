@@ -7,7 +7,7 @@ vi.mock('@tauri-apps/api/core', () => import('../../mock/core'));
 const { default: Screen } = await import('./Screen.svelte');
 const { app } = await import('../../lib/app.svelte');
 const { devtools, resetMock } = await import('../../mock/core');
-const { all, click, keydown, one, render } = await import('../../lib/test/render');
+const { all, click, keydown, one, openDialog, render } = await import('../../lib/test/render');
 
 // happy-dom has no layout: give the list a size so the virtual list renders rows.
 beforeEach(() => {
@@ -156,5 +156,17 @@ describe('the Activity screen', () => {
     click(all(root, 'button').find((b) => b.textContent?.includes('Open logs folder')) as HTMLElement);
     await settle();
     expect(app.toasts.at(-1)).toMatchObject({ title: 'Logs folder opened in Explorer', text: expect.stringContaining('logs') });
+  });
+
+  it('takes / and Ctrl+F to the search field, but not from under an open dialog', async () => {
+    const root = await open();
+    const search = one(root, 'input[type="search"]');
+    keydown(document.body, '/');
+    expect(document.activeElement).toBe(search);
+    const inDialog = openDialog();
+    keydown(inDialog, '/');
+    expect(document.activeElement).toBe(inDialog);
+    keydown(inDialog, 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(inDialog);
   });
 });

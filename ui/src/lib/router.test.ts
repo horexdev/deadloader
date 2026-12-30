@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROUTES, pathOf, routeOf } from './router.svelte';
+import { ROUTES, pathOf, placeOf, routeOf } from './router.svelte';
 
 describe('routes', () => {
   it('read the area from the address', () => {
@@ -23,6 +23,13 @@ describe('sub-routes', () => {
     expect(pathOf('#/catalog')).toEqual([]);
     expect(pathOf('#/library/gb-655209')).toEqual(['gb-655209']);
     expect(pathOf('')).toEqual([]);
+  });
+
+  it('are another place only for a mod page', () => {
+    expect(placeOf('catalog', [])).not.toBe(placeOf('catalog', ['mod', '1']));
+    expect(placeOf('catalog', ['mod', '1'])).not.toBe(placeOf('catalog', ['mod', '2']));
+    expect(placeOf('library', ['gb-1'])).toBe(placeOf('library', []));
+    expect(placeOf('settings', ['about'])).toBe(placeOf('settings', ['game']));
   });
 
   it('decode the parts', () => {
