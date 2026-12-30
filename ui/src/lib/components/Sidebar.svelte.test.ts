@@ -91,7 +91,7 @@ describe('Sidebar', () => {
     expect(one(downloads, '.dl-count.dl-count--muted').textContent).toBe('2');
   });
 
-  it('has the foot: pending changes with the accent count, profile, game status, network and Play', () => {
+  it('has the foot: pending changes with their count, profile, game status, network and Play', () => {
     const onpending = vi.fn();
     const onprofile = vi.fn();
     const onplay = vi.fn();

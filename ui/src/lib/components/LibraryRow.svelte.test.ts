@@ -183,7 +183,7 @@ describe('row parts', () => {
     click(radio);
     expect(onselect).toHaveBeenCalledOnce();
     const active = render(RowVariant, { name: 'Bubblegum', size: '8 MB', group: 'faun', checked: true, activeLabel: 'Active' });
-    expect(one(active.target, '.dl-badge--accent').textContent).toBe('Active');
+    expect(one(active.target, '.dl-badge--active').textContent).toBe('Active');
     const remote = render(RowVariant, {
       name: 'Base · Leather',
       size: 'On GameBanana',

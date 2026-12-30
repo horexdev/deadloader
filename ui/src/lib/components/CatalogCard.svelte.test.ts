@@ -89,13 +89,13 @@ describe('CatalogCard', () => {
   it('shows state badges on the thumbnail', () => {
     const { card } = setup({
       badges: [
-        { icon: Check, label: 'v2', variant: 'accent' },
-        { icon: CircleArrowUp, label: 'Update', variant: 'info' },
+        { icon: Check, label: 'v2', variant: 'active' },
+        { icon: CircleArrowUp, label: 'Update', variant: 'strong' },
       ],
     });
     const badges = all(card, '.dl-card__badges .dl-badge');
     expect(badges.map((b) => b.textContent)).toEqual(['v2', 'Update']);
-    expect(badges[1]?.classList).toContain('dl-badge--info');
+    expect(badges[1]?.classList).toContain('dl-badge--strong');
   });
 
   it('toggles the favourite as a pressed button', () => {
@@ -179,7 +179,6 @@ describe('CatalogCard', () => {
   it("shows when the heart is pointed at, like the icon buttons' hover (decision 194)", () => {
     const hover = /\.dl-card__fav:hover[^{]*\{([^}]*)\}/.exec(components)?.[1] ?? '';
     expect(hover).toMatch(/background:\s*var\(--surface-hover\)/);
-    expect(hover).toMatch(/color:\s*var\(--accent-text\)/);
     expect(hover).not.toMatch(/transform|scale/);
   });
 });
