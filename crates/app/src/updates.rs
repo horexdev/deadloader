@@ -672,6 +672,27 @@ mod tests {
         assert_eq!(last.checks[0].status, Status::UpToDate);
         assert_eq!(table.asked.borrow().len(), 2, "nothing was asked again");
 
+        // The new version is in the game: it can't be deleted from there while the game runs.
+        let new_version = || Some(vec!["gb-2-2-0".to_owned()]);
+        let running = |on| game.running.store(on, std::sync::atomic::Ordering::Relaxed);
+        running(true);
+        let refused = backend
+            .remove("gb-2", new_version(), None)
+            .expect_err("in the game");
+        assert_eq!(refused.id, deadloader_core::message::MessageId::E13);
+        running(false);
+        assert!(take().is_empty());
+
+        // With the new version deleted, the update is there to install again.
+        backend.set_enabled("gb-2", false).expect("off");
+        backend
+            .remove("gb-2", new_version(), None)
+            .expect("the new version is deleted");
+        let last = take().pop().expect("the list changed");
+        assert_eq!(last.available, 1);
+        haze_v2(&f, &backend);
+        assert_eq!(take().pop().expect("the list changed").available, 0);
+
         // A deleted mod leaves the list.
         backend.remove("gb-2", None, None).expect("removed");
         assert!(take().pop().expect("changed").checks.is_empty());
