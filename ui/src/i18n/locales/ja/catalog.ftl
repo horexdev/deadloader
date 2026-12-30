@@ -77,7 +77,6 @@ catalog-rate-retry = deadloader は { $seconds } 秒後に再試行します。�
 catalog-retry-now = 今すぐ再試行
 catalog-try-again = 再試行
 catalog-check-update = deadloader の更新を確認
-catalog-details = 詳細 · ログエントリ
 catalog-copy-id = ログエントリの ID をコピー
 catalog-open-activity = アクティビティで開く
 catalog-offline-empty-title = オフライン。保存済みのデータがありません
@@ -175,10 +174,10 @@ catalog-sources = 代替ソース
 catalog-videos = 動画
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = 新しいホストから画像を読み込みますか？
-catalog-image-body-before = deadloader はこの画像を次のホストからダウンロードします：
-catalog-image-body-after = 。このホストは GameBanana ではありません。この要求もほかと同じくアクティビティに表示されます。
-catalog-image-note = 画像のサイズは制限されています。許可したホストは「設定 → カタログ」で削除できます。
-catalog-image-always = このホストの画像を常に許可する
+catalog-image-title = 新しいサイトから画像を読み込みますか？
+catalog-image-body-before = deadloader はこの画像を次のサイトからダウンロードします：
+catalog-image-body-after = 。GameBanana ではありません。この要求もほかと同じくアクティビティに表示されます。
+catalog-image-note = 画像のサイズは制限されています。許可したサイトは「設定 → カタログ」で削除できます。
+catalog-image-always = このサイトの画像を常に許可する
 catalog-image-cancel = キャンセル
 catalog-image-load = 画像を読み込む

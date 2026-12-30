@@ -553,6 +553,7 @@ describe('the Library screen', () => {
     expect(panel.textContent).toContain('kestrel_mods, GameBanana');
     expect(panel.textContent).toContain('v1, nothing newer yet');
     expect(panel.textContent).toContain('Overlaps with none of them');
+    expect(panel.textContent).toContain('In the game folder · no extra disk space');
     router.open('library', 'gb-710008');
     await settle();
     // What a mod that is off would overlap with isn't known.
@@ -594,15 +595,15 @@ describe('the Library screen', () => {
     expect(app.toasts).toEqual([]);
   });
 
-  it('says why a camera could not be repaired, with the model, in the error dialog (E26)', async () => {
+  it('says that a camera could not be repaired and what to do (E26)', async () => {
     const { describe: describeMessage } = await import('../../i18n');
     const text = describeMessage({
       id: 'E26',
       args: { reason: 'unsupported', model: 'models/heroes_wip/unicorn/unicorn.vmdl_c' },
     });
-    expect(text.what).toBe('The camera of this skin could not be repaired.');
-    expect(text.why).toContain('does not rewrite');
-    expect(text.todo).toContain('The original file was not changed.');
+    expect(text.what).toBe('The camera of this skin couldn’t be repaired.');
+    expect(text.why).toBe('');
+    expect(text.todo).toContain('The original file hasn’t changed.');
   });
 
   it('reorders with the keyboard: Space picks up, arrows move, Space drops, Esc puts back', async () => {

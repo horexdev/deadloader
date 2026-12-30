@@ -106,7 +106,7 @@ library-switch-to = 切り替える
 library-delete-old = 古いバージョンを削除
 library-older = 古いバージョン{ $count }個を保存中 · { $size }
 library-files = このMODのファイル
-library-linked = リンク · 追加のディスク容量は不要
+library-linked = ゲームフォルダー内 · 追加のディスク容量は不要
 library-copied = コピー · ディスク容量を{ $size }余分に使用
 library-not-in-game = ゲームフォルダーにはありません
 library-local-mod = ローカルMOD
@@ -139,7 +139,7 @@ library-pick-variant = 別のバリアントを選ぶ
 library-no-variants = どちらのMODにもバリアントはありません
 library-done-wins = 完了。{ $name }が優先されるようになりました
 library-done-off = 完了。{ $off }は無効になり、{ $other }のファイルが使われます
-library-identical = 同一のファイル（チェックサムが同じ）は競合ではないため、表示されません。
+library-identical = 同じ内容のファイルは重なりとして数えず、表示しません。
 
 ## D6 Delete mod
 library-d6-title = 「{ $name }」を削除しますか？

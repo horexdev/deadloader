@@ -66,6 +66,8 @@ export interface Selector {
 export interface TextSpec {
   readonly args?: Readonly<Record<string, ArgKind | ((args: RawArgs) => ArgKind)>>;
   readonly selectors?: Readonly<Record<string, Selector>>;
+  /** Reasons the core sends that the text does not tell apart: the cause is in the log entry, not on the screen. */
+  readonly logged?: readonly string[];
 }
 
 function present(args: RawArgs, ...names: string[]): boolean {
@@ -91,6 +93,21 @@ export function sameDay(a: Date, b: Date): boolean {
 export function toDate(value: RawValue): Date {
   return value instanceof Date ? value : new Date(value);
 }
+
+/** What the core sends as the reason when a download broke on its way (E6). */
+const DOWNLOAD_BROKE: readonly string[] = [
+  'dns',
+  'connect',
+  'tls',
+  'timeout',
+  'connection_lost',
+  'http_status',
+  'gave_up',
+  'download',
+];
+
+/** What the core sends as the reason when GameBanana led to an address that can't be used (E16). */
+const BAD_ADDRESS: readonly string[] = ['not_https', 'bad_redirect', 'too_many_redirects'];
 
 const count = 'count';
 const size = 'size';
@@ -127,42 +144,34 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e3: {},
   e4: {},
   e5: {
-    args: { retry_in_s: count, status: text, host: text },
+    args: { retry_in_s: count },
     selectors: {
-      // The core sends the HTTP status rather than a reason: 429 is "too many requests", 5xx a server error, a success
-      // means there was nothing in the answer.
-      reason: {
-        values: ['rate_limited', 'server', 'not_working', 'other'],
-        pick: (args) => {
-          const status = Number(args.status);
-          if (status === 429) {
-            return 'rate_limited';
-          }
-          if (status >= 200 && status < 300) {
-            return 'not_working';
-          }
-          return status >= 500 && status < 600 ? 'server' : 'other';
-        },
-      },
       wait: { values: ['seconds', 'later'], pick: (args) => (present(args, 'retry_in_s') ? 'seconds' : 'later') },
     },
   },
+  // Everything that can break on the way of a download is the same to the user: the mod isn't here yet.
   e6: {
-    args: { status: text, host: text },
     selectors: {
-      reason: reason('local_mode', 'dns', 'connect', 'tls', 'timeout', 'connection_lost', 'http_status', 'gave_up', 'other'),
+      reason: {
+        values: ['local_mode', 'download', 'other'],
+        pick: (args) => {
+          const reason = String(args.reason ?? '');
+          return reason === 'local_mode' ? reason : DOWNLOAD_BROKE.includes(reason) ? 'download' : 'other';
+        },
+      },
     },
+    logged: DOWNLOAD_BROKE,
   },
-  e7: { args: { expected: text, actual: text }, selectors: { reason: reason('size', 'checksum') } },
+  e7: { logged: ['size', 'checksum'] },
   e8: {
     args: { entry: text },
-    selectors: { reason: reason('not_an_archive', 'damaged', 'encrypted', 'unsupported', 'not_a_vpk', 'other') },
+    selectors: { reason: reason('not_an_archive', 'encrypted', 'unsupported', 'not_a_vpk', 'damaged') },
+    logged: ['other'],
   },
   e9: {
     args: {
-      limit: (args) => (args.reason === 'too_large' || args.reason === 'memory' ? size : count),
+      limit: (args) => (args.reason === 'too_large' ? size : count),
       found: count,
-      needed: size,
       entry: text,
       // What the archive's own list says it unpacks to (display only; the limit is enforced on real bytes).
       unpacked: size,
@@ -193,28 +202,28 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e14: {},
   e15: {},
   e16: {
-    args: { host: text, from: text, location: text },
-    // Without a reason (the catalog sends only the host) the host is simply not allowed.
-    selectors: { reason: reason('not_https', 'bad_redirect', 'too_many_redirects', 'not_listed') },
+    args: { host: text },
+    selectors: {
+      // Without a reason (the catalog sends only the host) the site is simply not allowed. Everything else means that
+      // GameBanana sent an address deadloader can't follow.
+      reason: {
+        values: ['bad_address', 'not_listed'],
+        pick: (args) => (BAD_ADDRESS.includes(String(args.reason ?? '')) ? 'bad_address' : 'not_listed'),
+      },
+      site: { values: ['named', 'unnamed'], pick: (args) => (present(args, 'host') ? 'named' : 'unnamed') },
+    },
+    logged: BAD_ADDRESS,
   },
   e17: { args: { file: text }, selectors: { reason: reason('newer', 'unreadable', 'not_a_profile') } },
   e18: { selectors: { reason: reason('access_denied', 'in_use', 'other') } },
-  e19: { selectors: { reason: reason('no_response', 'not_an_image', 'too_large', 'other') } },
+  e19: { logged: ['no_response', 'not_an_image', 'too_large', 'other'] },
   e20: { args: { wanted: count, free: count } },
   e21: { args: { name: text } },
   e22: { args: { name: text } },
   e23: {
-    args: { file: text, line: count, column: count },
+    args: { file: text },
     selectors: {
-      reason: {
-        values: ['damaged_at', 'damaged', 'newer', 'invalid'],
-        pick: (args) => {
-          if (args.reason === 'damaged') {
-            return present(args, 'line', 'column') ? 'damaged_at' : 'damaged';
-          }
-          return args.reason === 'newer' ? 'newer' : 'invalid';
-        },
-      },
+      reason: reason('newer', 'damaged'),
       kind: {
         values: ['settings', 'manifest', 'other'],
         pick: (args) => {
@@ -226,10 +235,11 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
         },
       },
     },
+    logged: ['invalid'],
   },
   e24: {},
-  e25: { args: { status: text } },
-  e26: { args: { model: text }, selectors: { reason: reason('unsupported', 'nothing', 'unreadable', 'not_repaired') } },
+  e25: {},
+  e26: { logged: ['unsupported', 'nothing', 'unreadable', 'not_repaired'] },
   e27: {},
   internal: {},
 

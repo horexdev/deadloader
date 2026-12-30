@@ -1,7 +1,7 @@
 ## Notifications
 
 n1 = Deadlock güncellendi. Modlar yeniden etkin
-    .why = Güncelleme, mod satırlarını gameinfo.gi dosyasından kaldırdı. deadloader bunları yeniden ekledi.
+    .why = Her oyun güncellemesi modları kapatır. deadloader onları yeniden açtı.
 n2 = { $name } yüklendi ve etkinleştirildi
 n3 =
     { $count ->
@@ -54,7 +54,7 @@ e1 = deadloader verilerini kaydedemiyor.
         { $reason ->
             [access_denied] Windows, deadloader.exe’nin bulunduğu klasöre dosya kaydedilmesine izin vermiyor, örneğin Program Files içinde.
             [in_use] Başka bir program, çoğunlukla bir virüsten koruma yazılımı, deadloader’ın dosyalarından birini açık tutuyor.
-           *[other] Windows, deadloader.exe’nin bulunduğu klasöre dosya kaydedemedi.
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -68,7 +68,7 @@ e2 =
     }
     .why =
         { $reason ->
-            [steam] Steam yüklü değil ya da Windows, Steam bağlantılarını nasıl açacağını bilmiyor.
+            [steam] Steam bu bilgisayarda yüklü olmayabilir.
            *[other] Steam veya Deadlock yüklü değil ya da oyun klasörü taşınmış.
         }
     .todo =
@@ -76,20 +76,13 @@ e2 =
             [steam] Steam’i kendiniz açın ve oradan devam edin.
            *[other] Oyun klasörünü kendiniz seçin.
         }
-e3 = Başka bir program gameinfo.gi dosyasını değiştirdi.
-    .why = Dosya orijinaliyle eşleşmiyor. Bunu çoğu zaman Deadlock Mod Manager yapar. deadloader başka bir programın değişikliklerinin üzerine yazmaz.
-    .todo = Steam’de oyun dosyalarını doğrulayın. Ardından deadloader kendi satırlarını ekler.
-e4 = Katalog kullanılamıyor.
-    .why = GameBanana kataloğunun çalışma biçimini değiştirdi ve deadloader’ın bu sürümü onu okuyamıyor. Kütüphaneniz ve profilleriniz çalışmaya devam ediyor.
-    .todo = deadloader için güncelleme olup olmadığını kontrol edin veya daha sonra yeniden deneyin.
-e5 = GameBanana yoğun.
-    .why =
-        { $reason ->
-            [rate_limited] Kısa sürede çok fazla istek gönderildi.
-            [server] GameBanana sunucusu bir hata bildirdi.
-            [not_working] GameBanana şu anda düzgün çalışmıyor.
-           *[other] Çok fazla istek var veya sunucuda bir hata oluştu.
-        }
+e3 = Başka bir program, oyunun gameinfo.gi dosyasını değiştirdi.
+    .why = Dosya eski hâline dönene kadar modlarınız yüklenmez. Bu dosyayı çoğu zaman Deadlock Mod Manager değiştirir.
+    .todo = Steam’de oyun dosyalarını doğrulayın. Gerisini deadloader halleder.
+e4 = Katalog gösterilemiyor.
+    .why = Kütüphaneniz ve profilleriniz çalışmaya devam ediyor.
+    .todo = deadloader için güncelleme olup olmadığına bakın veya daha sonra yeniden deneyin.
+e5 = GameBanana şu anda sorun yaşıyor.
     .todo =
         { $wait ->
             [seconds]
@@ -101,46 +94,41 @@ e5 = GameBanana yoğun.
         }
 e6 =
     { $reason ->
-        [gave_up] Mod indirilemedi.
-       *[other] İndirme başarısız oldu.
+        [local_mode] Yerel mod açık, bu yüzden deadloader internete bağlanmıyor.
+        [download] Mod indirilemedi.
+       *[other] deadloader bağlanamadı.
     }
-    .why =
-        { $reason ->
-            [local_mode] Yerel mod açık ve deadloader internete bağlanmıyor.
-            [dns] İndirme sunucusunun adresi bulunamadı.
-            [connect] deadloader indirme sunucusuna bağlanamadı.
-            [tls] İndirme sunucusuyla güvenli bir bağlantı kurulamadı.
-            [timeout] Sunucu çok geç yanıt verdi.
-            [connection_lost] Bağlantı kesildi.
-            [http_status] Sunucu bir hatayla yanıt verdi (HTTP { $status }).
-            [gave_up] { "" }
-           *[other] İndirme yarıda kesildi.
-        }
     .todo =
         { $reason ->
             [local_mode] Mod indirmek için Ayarlar’da kataloğu açın.
-            [gave_up] İnternet bağlantınızı kontrol edip yeniden deneyin.
-           *[other] İndirme kaldığı yerden devam eder.
+           *[other] İnternet bağlantınızı kontrol edip yeniden deneyin.
         }
 e7 = İndirilen dosya bozuk.
-    .why =
-        { $reason ->
-            [size] Boyutu, GameBanana’da belirtilenle eşleşmiyor.
-           *[checksum] Sağlama toplamı, GameBanana’da belirtilenle eşleşmiyor.
-        }
     .todo = Dosyayı yeniden indirin.
-e8 = Arşiv ayıklanamıyor.
+e8 =
+    { $reason ->
+        [not_a_vpk] Mod dosyası bozuk.
+       *[damaged] Arşiv ayıklanamıyor.
+    }
     .why =
         { $reason ->
-            [not_an_archive] Dosya bir ZIP, 7z veya RAR arşivi değil. İndirme yarım kalmış olabilir.
-            [damaged] Arşiv bozuk.
+            [not_an_archive] Dosya bir ZIP, 7z veya RAR arşivi değil.
             [encrypted] Arşiv parolayla korunuyor.
-            [unsupported] deadloader’ın okuyamadığı bir sıkıştırma yöntemi kullanıyor.
-            [not_a_vpk] { $entry } geçerli bir .vpk dosyası değil.
-           *[other] Arşiv bozuk veya desteklenmeyen bir biçimde.
+            [unsupported] deadloader bu tür arşivleri açamıyor.
+            [not_a_vpk] deadloader { $entry } dosyasını okuyamıyor.
+           *[damaged] Arşiv bozuk görünüyor.
         }
-    .todo = Bu modun başka bir dosyasını deneyin ya da sorunu modun yapımcısına bildirin.
-e9 = Arşiv güvenle ayıklanamayacak kadar büyük.
+    .todo =
+        { $reason ->
+            [encrypted] Arşivi kendiniz ayıklayın ve .vpk dosyasını “Bilgisayarınızdan ekle” ile ekleyin.
+            [unsupported] Arşivi kendiniz ayıklayın ve .vpk dosyasını “Bilgisayarınızdan ekle” ile ekleyin.
+           *[damaged] Bu modun başka bir dosyasını deneyin ya da yapımcısına haber verin.
+        }
+e9 =
+    { $reason ->
+        [ratio] Bu arşiv tehlikeli olabilir.
+       *[other] Arşiv çok büyük.
+    }
     .why =
         { $reason ->
             [too_large]
@@ -153,9 +141,9 @@ e9 = Arşiv güvenle ayıklanamayacak kadar büyük.
                     [one] { $found } mod dosyası içeriyor. Sınır { $limit }.
                    *[other] { $found } mod dosyası içeriyor. Sınır { $limit }.
                 }
-            [ratio] { $entry }, kötü amaçlı arşivlerde sık görüldüğü gibi { $limit } kattan fazla sıkıştırılmış.
-            [memory] Ayıklamak için { $needed } bellek gerekiyor. Sınır { $limit }.
-           *[other] Arşivler için belirlenen güvenlik sınırlarından birini aşıyor.
+            [ratio] { $entry }, zararlı arşivlerde sık görülen biçimde paketlenmiş.
+            [memory] { "" }
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -170,8 +158,7 @@ e10 = Bu arşivde mod dosyası yok.
            *[empty] Arşiv boş.
         }
     .todo = Bu modun başka bir dosyasını deneyin. deadloader yalnızca .vpk mod dosyalarını yükler.
-e11 = Bu bilgisayarda RAR arşivleri ayıklanamıyor.
-    .why = Windows’un yerleşik aracı bu RAR dosyasını okuyamıyor; 7-Zip ve WinRAR da bulunamadı.
+e11 = deadloader bu RAR arşivini ayıklayamıyor.
     .todo = 7-Zip’i (ücretsiz) yükleyip yeniden deneyin. İndirilen dosya saklanıyor.
 e12 = Yeterli disk alanı yok.
     .why =
@@ -181,26 +168,25 @@ e12 = Yeterli disk alanı yok.
         }
     .todo = Biraz yer açın veya Kütüphane’de eski mod sürümlerini silin, sonra yeniden deneyin.
 e13 = Deadlock çalışırken değişiklikler uygulanamaz.
-    .why = Oyun çalıştığı sürece Windows oyunun dosyalarını kilitler.
     .todo = Deadlock’u kapatın. deadloader değişiklikleri hemen ardından uygular.
 e14 = Kütüphanedeki bir mod dosyası eksik veya bozuk.
-    .why = Dosya deadloader dışında değiştirilmiş ya da silinmiş.
     .todo = Modu silip yeniden yükleyin.
 e15 = Bağlantı açılamadı.
     .why = Windows’ta varsayılan tarayıcı ayarlanmamış.
     .todo = Bağlantıyı kopyalayıp kendiniz açın.
-e16 = İstek engellendi.
-    .why =
-        { $reason ->
-            [not_https] Sunucu HTTPS kullanmayan bir adrese yönlendirdi. deadloader bu tür yönlendirmeleri izlemez.
-            [bad_redirect] Sunucu, deadloader’ın izleyemeyeceği bir yönlendirme gönderdi.
-            [too_many_redirects] Sunucu çok fazla kez yönlendirdi.
-           *[not_listed] { $host } izin verilen sunucular listesinde yok, bu yüzden deadloader ona bağlanmadı.
-        }
+e16 =
+    { $reason ->
+        [bad_address] GameBanana çalışmayan bir adres verdi.
+       *[not_listed]
+            { $site ->
+                [named] deadloader tanımadığı bir siteye bağlanmadı: { $host }.
+               *[unnamed] deadloader tanımadığı bir siteye bağlanmadı.
+            }
+    }
     .todo =
         { $reason ->
-            [not_listed] Bu sunucuya güveniyorsanız Ayarlar → Gelişmiş bölümünden izin verin. Güvenmiyorsanız bu uyarıyı yok sayabilirsiniz.
-           *[not_https] Daha sonra yeniden deneyin.
+            [bad_address] Daha sonra yeniden deneyin.
+           *[not_listed] Bu siteye güveniyorsanız Ayarlar → Gelişmiş bölümünden izin verin.
         }
 e17 = Profil içe aktarılamadı.
     .why =
@@ -220,18 +206,11 @@ e18 = Oyun klasöründeki dosyalar değiştirilemedi.
         { $reason ->
             [access_denied] Windows oyun klasörüne erişimi reddetti.
             [in_use] Bir dosya başka bir program tarafından kullanılıyor; örneğin bir virüsten koruma yazılımı veya başka bir mod yöneticisi.
-           *[other] Windows dosyaları değiştiremedi.
+           *[other] { "" }
         }
     .todo = Diğer programları kapatıp yeniden deneyin.
 e19 = Görsel yüklenemedi.
-    .why =
-        { $reason ->
-            [no_response] Sunucu yanıt vermedi.
-            [not_an_image] Dosya bir görsel değil.
-            [too_large] Görsel çok büyük.
-           *[other] Sunucu kullanılabilir bir görsel göndermedi.
-        }
-    .todo = Yer tutucu yerinde kalır. Yeniden deneyebilirsiniz.
+    .todo = Daha sonra yeniden deneyin.
 e20 = Çok fazla mod etkin.
     .why =
         { $free ->
@@ -243,42 +222,39 @@ e21 = “{ $name }” adında bir profil zaten var.
     .why = Büyük ve küçük harf fark etmez, yani “Main” ve “main” aynı addır.
     .todo = Başka bir ad seçin.
 e22 = “{ $name }” profil adı olarak kullanılamaz.
-    .why = Windows bunu dosya adı olarak kabul etmez. Örnekler: CON, sonda nokta veya \ / : * ? " < > | karakterlerinden herhangi biri.
-    .todo = Başka bir ad seçin.
-e23 = deadloader kendi dosyasını okuyamıyor: { $file }.
+    .todo = Sonunda nokta olmayan ve \ / : * ? " < > | içermeyen başka bir ad seçin.
+e23 =
+    { $kind ->
+        [settings] deadloader ayarlarınızı okuyamıyor.
+        [manifest] deadloader kütüphanenizi okuyamıyor.
+       *[other] deadloader kendi dosyasını okuyamıyor: { $file }.
+    }
     .why =
         { $reason ->
-            [damaged_at] Dosya bozuk (satır { $line }, sütun { $column }).
-            [damaged] Dosya bozuk.
-            [newer] Daha yeni bir deadloader sürümüyle oluşturulmuş.
-           *[invalid] İçeriği deadloader’ın beklediği gibi değil.
+            [newer] Dosya, deadloader’ın daha yeni bir sürümüyle kaydedilmiş.
+           *[damaged] { $file } dosyası bozuk.
         }
     .todo =
-        { $kind ->
-            [settings] Şimdilik varsayılan ayarlar kullanılıyor. Dosya olduğu gibi bırakılıyor.
-            [manifest] manifest.json.bak dosyasını geri yükleyin veya deadloader’ı güncelleyin.
-           *[other] Dosyayı bir yedekten geri yükleyin veya deadloader’ı güncelleyin.
+        { $reason ->
+            [newer] deadloader’ı güncelleyin.
+           *[damaged]
+                { $kind ->
+                    [settings] Şimdilik varsayılan ayarlar kullanılıyor. Dosya olduğu gibi bırakılıyor.
+                    [manifest] deadloader-data klasöründe manifest.json.bak dosyası varsa deadloader’ı kapatın, manifest.json dosyasını silin ve .bak dosyasının adını manifest.json yapın.
+                   *[other] Yedeğiniz varsa dosyayı ondan geri yükleyin.
+                }
         }
 e24 = Dosya artık GameBanana’da yok.
     .why = Yazarı dosyayı kaldırdı veya değiştirdi.
     .todo = Başka bir dosya seçmek için mod sayfasını açın veya modun güncellemesi olup olmadığını kontrol edin.
-e25 = GameBanana isteği reddetti.
-    .why = Sunucu { $status } koduyla yanıt verdi. Bu genellikle geçicidir.
+e25 = GameBanana tarafında bir sorun oluştu.
     .todo = Daha sonra yeniden deneyin. Sorun devam ederse deadloader’ın GitHub sayfasında bildirin.
 e26 = Bu kostümün kamerası onarılamadı.
-    .why =
-        { $reason ->
-            [unsupported] Kahraman modeli, deadloader’ın yeniden yazamadığı bir biçimde kaydedilmiş; hiçbir şey değiştirilmedi.
-            [nothing] deadloader dosyada eski kameralı bir kahraman modeli bulamadı.
-            [unreadable] Kitaplıktaki dosya okunamadı.
-           *[not_repaired] Düzeltilmiş kopyada kamera hâlâ eskiydi, bu yüzden deadloader onu sildi.
-        }
-    .todo = Yazarının daha yeni bir sürümü varsa modu güncelleyin ya da kapalı bırakın. Özgün dosya değiştirilmedi.
+    .todo = Daha yeni bir sürümü varsa modu güncelleyin ya da kapalı bırakın. Özgün dosya değişmedi.
 e27 = Mod indirilemedi.
     .why = Bu dosya şu anda GameBanana’da kullanılamıyor.
     .todo = Daha sonra yeniden deneyin veya mod sayfasından başka bir dosya seçin.
-internal = deadloader’ın içinde bir şeyler ters gitti.
-    .why = Bu, deadloader’daki bir hata. Siz yanlış bir şey yapmadınız.
+internal = deadloader’da bir şeyler ters gitti.
     .todo = Yeniden deneyin. Sorun sürerse bildirin ve Ayrıntılar’daki günlük kaydını ekleyin.
 
 ## Buttons named in the texts above

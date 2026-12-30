@@ -106,7 +106,7 @@ library-switch-to = 切换到此版本
 library-delete-old = 删除旧版本
 library-older = 保留了 { $count } 个旧版本 · { $size }
 library-files = 此模组的文件
-library-linked = 已链接 · 不占用额外磁盘空间
+library-linked = 在游戏文件夹中 · 不占用额外磁盘空间
 library-copied = 已复制 · 多占用 { $size } 磁盘空间
 library-not-in-game = 不在游戏文件夹中
 library-local-mod = 本地模组
@@ -139,7 +139,7 @@ library-pick-variant = 选择其他变体
 library-no-variants = 两个模组都没有变体
 library-done-wins = 完成。现在 { $name } 优先
 library-done-off = 完成。{ $off } 已停用，使用 { $other } 的文件
-library-identical = 相同的文件（校验和一致）不算冲突，不会列出。
+library-identical = 相同的文件不算重叠，也不会列出。
 
 ## D6 Delete mod
 library-d6-title = 删除“{ $name }”？

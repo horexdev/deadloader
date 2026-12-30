@@ -106,7 +106,7 @@ library-switch-to = Beralih ke
 library-delete-old = Hapus versi lama
 library-older = { $count } versi lama disimpan · { $size }
 library-files = File mod ini
-library-linked = Ditautkan · tanpa ruang disk tambahan
+library-linked = Di folder game · tanpa ruang disk tambahan
 library-copied = Disalin · { $size } ruang disk tambahan
 library-not-in-game = Tidak di folder game
 library-local-mod = Mod lokal
@@ -139,7 +139,7 @@ library-pick-variant = Pilih varian lain
 library-no-variants = Kedua mod tidak punya varian
 library-done-wins = Selesai. Sekarang { $name } menang
 library-done-off = Selesai. { $off } nonaktif dan file dari { $other } yang dipakai
-library-identical = File yang identik (checksum sama) bukan konflik dan tidak ditampilkan.
+library-identical = File yang identik tidak dihitung sebagai tumpukan dan tidak ditampilkan.
 
 ## D6 Delete mod
 library-d6-title = Hapus “{ $name }”?

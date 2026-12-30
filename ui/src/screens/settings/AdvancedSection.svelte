@@ -213,9 +213,12 @@
               >
             {:else if error.kind === 'invalid'}
               <span class="dl-field__error"><CircleX class="dl-icon" /><span>{t('settings-json-invalid')}</span></span>
-              <div class="dl-dialog__details">
-                <span>{t('settings-json-details')}</span><span class="dl-mono">{error.detail}</span>
-              </div>
+              {#if error.log_id}
+                <div class="dl-dialog__details">
+                  <span>{t('settings-json-details')}</span>
+                  <a class="dl-link" href={`#/activity/${encodeURIComponent(error.log_id)}`}>{t('errors-open-activity')}</a>
+                </div>
+              {/if}
             {:else}
               <span class="dl-field__error"><CircleX class="dl-icon" /><span>{t('settings-json-invalid')}</span></span>
             {/if}

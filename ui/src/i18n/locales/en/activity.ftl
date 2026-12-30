@@ -10,11 +10,11 @@ activity-open-logs = Open logs folder
 ## Summary
 activity-summary = Today at a glance
 activity-net-today = Network today
-activity-hosts-label = Hosts contacted today. Select one to filter
+activity-hosts-label = Sites contacted today. Select one to filter
 activity-hosts-contacted =
     { $count ->
-        [one] 1 host contacted
-       *[other] { $count } hosts contacted
+        [one] 1 site contacted
+       *[other] { $count } sites contacted
     }
 activity-host-title =
     { $count ->
@@ -36,8 +36,8 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] 1 request blocked, host not contacted.
-       *[other] { $count } requests blocked, hosts not contacted.
+        [one] 1 request blocked.
+       *[other] { $count } requests blocked.
     }
 activity-show-entry = Show entry
 activity-game-today = Game folder today
@@ -74,7 +74,7 @@ activity-game-gameinfo =
 activity-no-requests-today = No requests today.
 activity-no-requests-yet = No requests yet.
 activity-local-short = The catalog is off and deadloader doesn’t go online.
-activity-never-contacted = deadloader hasn’t contacted any host since it was installed.
+activity-never-contacted = deadloader hasn’t gone online since it was installed.
 
 ## Tabs, filters and search
 activity-tab-network = Network

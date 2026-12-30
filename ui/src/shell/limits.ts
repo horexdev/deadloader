@@ -42,6 +42,10 @@ export function limitRows(args: RawArgs): LimitRow[] {
     return [];
   }
   const reason = String(args.reason ?? '');
+  if (reason === 'memory') {
+    // Not one of the limits in Settings, so there is nothing here to compare or to change.
+    return [];
+  }
   const limit = number(args, 'limit');
   const unpacked = number(args, 'unpacked');
   const archive = number(args, 'archive_size');
@@ -84,10 +88,6 @@ export function limitRows(args: RawArgs): LimitRow[] {
       limit: times(ratioLimit),
       result: 'over',
     });
-  }
-  const needed = number(args, 'needed');
-  if (reason === 'memory' && needed !== null && limit !== null) {
-    rows.push({ check: t('errors-limit-memory'), value: formatSize(needed), limit: formatSize(limit), result: 'over' });
   }
   return rows;
 }

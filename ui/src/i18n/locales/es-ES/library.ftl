@@ -133,7 +133,7 @@ library-older =
        *[other] { $count } versiones antiguas guardadas · { $size }
     }
 library-files = Archivos de este mod
-library-linked = Enlazado · sin espacio extra en disco
+library-linked = En la carpeta del juego · sin espacio extra en disco
 library-copied = Copiado · { $size } más de espacio en disco
 library-not-in-game = No está en la carpeta del juego
 library-local-mod = Mod local
@@ -178,7 +178,7 @@ library-pick-variant = Elegir otra variante
 library-no-variants = Ninguno de los dos mods tiene variantes
 library-done-wins = Hecho. Ahora gana { $name }
 library-done-off = Hecho. { $off } está desactivado y se usan los archivos de { $other }
-library-identical = Los archivos idénticos (misma suma de comprobación) no son conflictos y no se muestran.
+library-identical = Los archivos idénticos no cuentan como superposición y no se muestran.
 
 ## D6 Delete mod
 library-d6-title = ¿Eliminar «{ $name }»?

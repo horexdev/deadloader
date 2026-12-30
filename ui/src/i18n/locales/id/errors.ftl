@@ -2,7 +2,8 @@
 errors-close = Tutup
 errors-close-esc = Tutup (Esc)
 errors-details = Detail
-errors-details-log = Detail · entri log
+errors-files = File
+errors-log-entry = Entri log
 errors-copy = Salin
 errors-copied = Disalin
 errors-open-activity = Buka di Aktivitas
@@ -15,7 +16,6 @@ errors-limit-size = Ukuran hasil ekstraksi
 errors-limit-ratio = Rasio kompresi
 errors-limit-files = File mod
 errors-limit-entry-ratio = Kompresi satu file
-errors-limit-memory = Memori untuk ekstraksi
 errors-limit-over = Melebihi batas
 errors-limit-within = Dalam batas
 errors-limit-more-than = lebih dari { $limit }

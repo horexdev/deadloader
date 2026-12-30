@@ -124,7 +124,7 @@ library-older =
        *[other] Сохранено { $count } старой версии · { $size }
     }
 library-files = Файлы мода
-library-linked = Связан · без лишнего места на диске
+library-linked = В папке игры · без лишнего места на диске
 library-copied = Скопирован · ещё { $size } на диске
 library-not-in-game = Не в папке игры
 library-local-mod = Локальный мод
@@ -163,7 +163,7 @@ library-pick-variant = Выбрать другой вариант
 library-no-variants = Ни у одного мода нет вариантов
 library-done-wins = Готово. Теперь побеждает { $name }
 library-done-off = Готово. { $off } выключен, и используются файлы { $other }
-library-identical = Одинаковые файлы (с той же контрольной суммой) не считаются конфликтами и не показываются.
+library-identical = Одинаковые файлы не считаются перекрытием и не показываются.
 
 ## D6 Delete mod
 library-d6-title = Удалить «{ $name }»?

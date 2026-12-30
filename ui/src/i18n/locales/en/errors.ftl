@@ -2,7 +2,8 @@
 errors-close = Close
 errors-close-esc = Close (Esc)
 errors-details = Details
-errors-details-log = Details · log entry
+errors-files = Files
+errors-log-entry = Log entry
 errors-copy = Copy
 errors-copied = Copied
 errors-open-activity = Open in Activity
@@ -15,7 +16,6 @@ errors-limit-size = Unpacked size
 errors-limit-ratio = Compression ratio
 errors-limit-files = Mod files
 errors-limit-entry-ratio = Compression of one file
-errors-limit-memory = Memory to unpack
 errors-limit-over = Over the limit
 errors-limit-within = Within the limit
 errors-limit-more-than = more than { $limit }

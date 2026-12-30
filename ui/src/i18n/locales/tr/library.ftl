@@ -106,7 +106,7 @@ library-switch-to = Buna geç
 library-delete-old = Eski sürümleri sil
 library-older = { $count } eski sürüm saklanıyor · { $size }
 library-files = Bu modun dosyaları
-library-linked = Bağlı · diskte ek yer kaplamaz
+library-linked = Oyun klasöründe · diskte ek yer kaplamaz
 library-copied = Kopyalandı · diskte { $size } daha fazla yer
 library-not-in-game = Oyun klasöründe değil
 library-local-mod = Yerel mod
@@ -139,7 +139,7 @@ library-pick-variant = Başka varyant seç
 library-no-variants = İki modun da varyantı yok
 library-done-wins = Tamam. Artık { $name } kazanıyor
 library-done-off = Tamam. { $off } devre dışı ve { $other } dosyaları kullanılıyor
-library-identical = Aynı dosyalar (aynı sağlama toplamı) çakışma sayılmaz ve listelenmez.
+library-identical = Aynı olan dosyalar örtüşme sayılmaz ve listelenmez.
 
 ## D6 Delete mod
 library-d6-title = “{ $name }” silinsin mi?

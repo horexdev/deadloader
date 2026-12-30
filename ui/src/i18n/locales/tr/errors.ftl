@@ -2,7 +2,8 @@
 errors-close = Kapat
 errors-close-esc = Kapat (Esc)
 errors-details = Ayrıntılar
-errors-details-log = Ayrıntılar · günlük kaydı
+errors-files = Dosyalar
+errors-log-entry = Günlük kaydı
 errors-copy = Kopyala
 errors-copied = Kopyalandı
 errors-open-activity = Etkinlik’te aç
@@ -15,7 +16,6 @@ errors-limit-size = Açılmış boyut
 errors-limit-ratio = Sıkıştırma oranı
 errors-limit-files = Mod dosyaları
 errors-limit-entry-ratio = Tek dosyanın sıkıştırması
-errors-limit-memory = Açmak için bellek
 errors-limit-over = Sınırın üstünde
 errors-limit-within = Sınır içinde
 errors-limit-more-than = { $limit } üzeri

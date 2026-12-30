@@ -24,6 +24,14 @@ import { libraryModOf, searchable } from './model';
 /** Why the grid can't be shown: a catalog answer, or a message when the catalog itself is unavailable. */
 export type BrowseError = CatalogError | UserMessage;
 
+/** The core's message in such an error; `null` for the states that carry none (offline, local mode). */
+export function messageIn(error: BrowseError | null): UserMessage | null {
+  if (error === null || isUserMessage(error)) {
+    return error;
+  }
+  return 'message' in error ? error.message : null;
+}
+
 /** How far down the loaded cards the next page is fetched into the cache ahead of time (decision 28). */
 const PREFETCH_AT = 0.7;
 /** Pages listed in a row while the filters on top hide nearly everything, before waiting for the user to scroll. */

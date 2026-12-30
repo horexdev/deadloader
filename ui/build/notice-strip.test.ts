@@ -37,7 +37,9 @@ interface Measured {
 }
 
 const NOTICES = `(() => {
-  __mock.notice({ kind: 'damaged_files', files: ['haze_midnight_bloom_pak01_dir.vpk'] });
+  __mock.notice({ kind: 'damaged_files', log_id: 'app-1', files: [
+    { id: 'a1b2', mod_name: 'Midnight Bloom', archive_name: 'haze_midnight_bloom_pak01_dir.vpk' },
+  ] });
   __mock.notice({ kind: 'swept', files: 3 });
 })()`;
 

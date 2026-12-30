@@ -2,7 +2,8 @@
 errors-close = Закрити
 errors-close-esc = Закрити (Esc)
 errors-details = Подробиці
-errors-details-log = Подробиці · запис журналу
+errors-files = Файли
+errors-log-entry = Запис журналу
 errors-copy = Копіювати
 errors-copied = Скопійовано
 errors-open-activity = Відкрити в «Активності»
@@ -15,7 +16,6 @@ errors-limit-size = Розмір після розпакування
 errors-limit-ratio = Ступінь стиснення
 errors-limit-files = Файли модів
 errors-limit-entry-ratio = Стиснення одного файлу
-errors-limit-memory = Пам’ять для розпакування
 errors-limit-over = Понад межу
 errors-limit-within = У межах
 errors-limit-more-than = понад { $limit }

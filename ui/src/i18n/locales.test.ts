@@ -184,6 +184,12 @@ describe.runIf(areas.length > 0)('the texts of the screens', () => {
   });
 });
 
+/** The reasons a message tells apart, and those the core sends for the log only. */
+function reasonsKnown(id: ErrorId): string[] {
+  const spec = TEXTS[textId(id)];
+  return [...(spec?.selectors?.reason?.values ?? []), ...(spec?.logged ?? [])];
+}
+
 describe('the English texts', () => {
   it('cover every text the catalog describes, and nothing else', () => {
     expect([...english.keys()].sort()).toEqual(Object.keys(TEXTS).sort());
@@ -201,7 +207,10 @@ describe('the English texts', () => {
     for (const id of ERROR_IDS) {
       const message = english.get(textId(id));
       expect(message?.value, id).toBeTruthy();
-      expect(Object.keys(message?.attributes ?? {}).sort(), id).toEqual(['todo', 'why']);
+      // Every error says what to do; why it happened only when the user can act on it.
+      const attributes = Object.keys(message?.attributes ?? {});
+      expect(attributes, id).toContain('todo');
+      expect(attributes.filter((name) => name !== 'todo' && name !== 'why'), id).toEqual([]);
     }
   });
 
@@ -216,21 +225,20 @@ describe('the English texts', () => {
       [...messageRs.matchAll(/"reason",\s*"(\w+)"|unpack\(\s*"(\w+)"/g)].map((m) => m[1] ?? m[2] ?? ''),
     );
     expect(sent.size).toBeGreaterThan(10);
-    const known = new Set(ERROR_IDS.flatMap((id) => TEXTS[textId(id)]?.selectors?.reason?.values ?? []));
+    const known = new Set(ERROR_IDS.flatMap(reasonsKnown));
     for (const value of sent) {
       expect(known, value).toContain(value);
     }
   });
 
-  it('have a variant for every reason any crate sends with its message', () => {
+  it('have a variant for every reason any crate sends, unless it is only for the log', () => {
     const sent = [...Object.entries(crates)].flatMap(([file, text]) =>
       reasonsSent(text).map(([id, reason]) => ({ file, id, reason })),
     );
     // The downloads crate sends E6, E7 and E16 with reasons; if this drops, the scan no longer sees them.
     expect(sent.filter((s) => s.file.includes('/downloads/')).length).toBeGreaterThan(10);
     for (const { file, id, reason } of sent) {
-      const values = TEXTS[textId(id as ErrorId)]?.selectors?.reason?.values ?? [];
-      expect(values, `${id} [${reason}] from ${file}`).toContain(reason);
+      expect(reasonsKnown(id as ErrorId), `${id} [${reason}] from ${file}`).toContain(reason);
     }
   });
 

@@ -112,7 +112,7 @@ library-switch-to = Перемкнутися
 library-delete-old = Видалити старі версії
 library-older = Збережено старих версій: { $count } · { $size }
 library-files = Файли цього мода
-library-linked = Пов’язано · без зайвого місця на диску
+library-linked = У теці гри · без зайвого місця на диску
 library-copied = Скопійовано · ще { $size } на диску
 library-not-in-game = Не в теці гри
 library-local-mod = Локальний мод
@@ -145,7 +145,7 @@ library-pick-variant = Вибрати інший варіант
 library-no-variants = Жоден мод не має варіантів
 library-done-wins = Готово. Тепер перемагає { $name }
 library-done-off = Готово. { $off } вимкнено, і використовуються файли { $other }
-library-identical = Однакові файли (з тією самою контрольною сумою) не є конфліктами й не показуються.
+library-identical = Однакові файли не вважаються перекриттям і не показуються.
 
 ## D6 Delete mod
 library-d6-title = Видалити «{ $name }»?

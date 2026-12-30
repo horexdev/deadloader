@@ -10,13 +10,13 @@ activity-sub =
 activity-open-logs = Otwórz folder dzienników
 activity-summary = Dziś w skrócie
 activity-net-today = Sieć dziś
-activity-hosts-label = Hosty, z którymi łączono się dziś. Wybierz, aby filtrować
+activity-hosts-label = Strony, z którymi łączono się dziś. Wybierz, aby filtrować
 activity-hosts-contacted =
     { $count ->
-        [one] { $count } host
-        [few] { $count } hosty
-        [many] { $count } hostów
-       *[other] { $count } hosta
+        [one] { $count } strona
+        [few] { $count } strony
+        [many] { $count } stron
+       *[other] { $count } strony
     }
 activity-host-title =
     { $count ->
@@ -44,10 +44,10 @@ activity-blocked-tail =
     }
 activity-blocked-short =
     { $count ->
-        [one] { $count } żądanie zablokowane, bez połączenia z hostem.
-        [few] { $count } żądania zablokowane, bez połączenia z hostami.
-        [many] { $count } żądań zablokowanych, bez połączenia z hostami.
-       *[other] { $count } żądania zablokowane, bez połączenia z hostami.
+        [one] { $count } żądanie zablokowane.
+        [few] { $count } żądania zablokowane.
+        [many] { $count } żądań zablokowanych.
+       *[other] { $count } żądania zablokowanego.
     }
 activity-show-entry = Pokaż wpis
 activity-game-today = Folder gry dziś
@@ -92,7 +92,7 @@ activity-game-gameinfo =
 activity-no-requests-today = Dziś nie było żądań.
 activity-no-requests-yet = Jeszcze nie było żądań.
 activity-local-short = Katalog jest wyłączony i deadloader nie łączy się z internetem.
-activity-never-contacted = Od instalacji deadloader nie łączył się z żadnym hostem.
+activity-never-contacted = Od instalacji deadloader ani razu nie łączył się z internetem.
 activity-tab-network = Sieć
 activity-tab-files = Pliki
 activity-tab-app = Aplikacja

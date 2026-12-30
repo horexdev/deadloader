@@ -151,7 +151,7 @@ fn open_with(
         }
         Err(e) => {
             fields.insert("error".to_owned(), e.to_string().into());
-            log.write(Level::Warn, "link not opened", fields);
+            let entry = log.write(Level::Warn, "link not opened", fields);
             // An address deadloader refuses to open is a mistake of the caller. Anything else is Windows having
             // nothing to open a web page with (E15: copy the link instead).
             let id = if e.kind() == std::io::ErrorKind::InvalidInput {
@@ -159,9 +159,13 @@ fn open_with(
             } else {
                 MessageId::E15
             };
-            Err(UserMessage::new(id)
+            let message = UserMessage::new(id)
                 .arg("url", url)
-                .arg("detail", format!("the link could not be opened: {e}")))
+                .arg("detail", format!("the link could not be opened: {e}"));
+            Err(match entry {
+                Some(entry) => message.arg("log_id", entry),
+                None => message,
+            })
         }
     }
 }
@@ -187,7 +191,7 @@ mod tests {
                 .lock()
                 .expect("lock")
                 .push((level, msg.to_owned(), fields));
-            None
+            Some("app-1".to_owned())
         }
     }
 
@@ -212,7 +216,7 @@ mod tests {
     }
 
     #[test]
-    fn a_link_windows_could_not_open_is_e15_with_the_reason_in_details() {
+    fn a_link_windows_could_not_open_is_e15_and_names_its_log_entry() {
         let lines = Lines::default();
         let err = open_with(
             "https://gamebanana.com/mods/655209",
@@ -221,7 +225,8 @@ mod tests {
         )
         .expect_err("no program for links");
         assert_eq!(err.id, MessageId::E15);
-        assert!(err.args.contains_key("detail"));
+        // The entry it was logged under, so Details leads there.
+        assert_eq!(err.args.get("log_id").map(String::as_str), Some("app-1"));
         assert_eq!(
             err.args.get("url").map(String::as_str),
             Some("https://gamebanana.com/mods/655209")

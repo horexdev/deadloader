@@ -1129,15 +1129,21 @@ where
                     message,
                 }
             }
-            NetError::HostNotAllowed { ref host, .. } => self.blocked(host.as_str(), &detail),
+            NetError::HostNotAllowed { ref host, .. } => {
+                self.blocked("not_listed", host.as_str(), &detail)
+            }
             NetError::InsecureRedirect { ref location, .. } => {
                 let host = HttpsUrl::parse(&location.replacen("http:", "https:", 1))
                     .map(|u| u.host().as_str().to_owned())
                     .unwrap_or_else(|_| location.clone());
-                self.blocked(&host, &detail)
+                self.blocked("not_https", &host, &detail)
             }
-            NetError::BadRedirect { ref from, .. } => self.blocked(from.as_str(), &detail),
-            NetError::TooManyRedirects { ref last, .. } => self.blocked(last.as_str(), &detail),
+            NetError::BadRedirect { ref from, .. } => {
+                self.blocked("bad_redirect", from.as_str(), &detail)
+            }
+            NetError::TooManyRedirects { ref last, .. } => {
+                self.blocked("too_many_redirects", last.as_str(), &detail)
+            }
             NetError::InvalidUrl { .. } => CatalogError::Internal {
                 message: self.report(
                     Level::Error,
@@ -1149,13 +1155,16 @@ where
         }
     }
 
-    fn blocked(&self, host: &str, detail: &str) -> CatalogError {
+    /// `reason`: only a site that isn't listed can be allowed by the user, so the message has to tell them apart.
+    fn blocked(&self, reason: &str, host: &str, detail: &str) -> CatalogError {
         CatalogError::Blocked {
             message: self.report(
                 Level::Warn,
                 "catalog request blocked by the allowlist",
                 detail,
-                UserMessage::new(MessageId::E16).arg("host", host),
+                UserMessage::new(MessageId::E16)
+                    .arg("reason", reason)
+                    .arg("host", host),
             ),
         }
     }
