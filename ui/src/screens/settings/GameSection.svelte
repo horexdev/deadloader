@@ -104,7 +104,6 @@
       const root = await maintenance.gameFolderDialog({ title: t('settings-add-manual-title'), filter: '' }, false);
       if (root) {
         app.settings = await api.settings();
-        app.toast({ kind: 'success', title: t('settings-install-added'), text: root });
         await refresh();
       }
     } catch (error) {
@@ -115,7 +114,12 @@
   async function remove(root: string): Promise<void> {
     try {
       app.settings = await maintenance.removeInstallation(root);
-      app.toast({ kind: 'success', title: t('settings-install-removed'), text: t('settings-install-removed-text') });
+      app.toast({
+        kind: 'success',
+        event: 'game-folder',
+        title: t('settings-install-removed'),
+        text: t('settings-install-removed-text'),
+      });
       await refresh();
     } catch (error) {
       app.fail(error);

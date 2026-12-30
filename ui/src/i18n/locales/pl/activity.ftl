@@ -8,7 +8,6 @@ activity-sub =
        *[other] Żądania sieciowe, zmiany plików i zdarzenia aplikacji deadloader. Dzienniki są przechowywane na twoim komputerze przez { $days } dnia.
     }
 activity-open-logs = Otwórz folder dzienników
-activity-logs-opened = Folder dzienników otwarty w Eksploratorze
 activity-summary = Dziś w skrócie
 activity-net-today = Sieć dziś
 activity-hosts-label = Hosty, z którymi łączono się dziś. Wybierz, aby filtrować

@@ -1,12 +1,13 @@
 /* Activity (S7), from the design's ActivityScreen.dc.html: its own styles, and its inline styles as classes (the CSP
    blocks inline style attributes). */
 
-.act-screen { position: relative; display: flex; height: 100%; min-height: 0; }
-.act-main { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-width: 0; padding: 20px 24px 16px; overflow: hidden; }
+.act-main { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px 16px; overflow: hidden; }
 .act-headline { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
 .act-headline__text { display: grid; gap: 2px; flex: 1 1 320px; min-width: 0; }
 .act-title { margin: 0; font: var(--type-title-lg); color: var(--ink); }
 .act-sub { margin: 0; font: var(--type-body-sm); color: var(--ink-muted); }
+
+.act-main > .dl-banner { flex: none; }
 
 .act-sum { display: grid; gap: 12px 24px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); flex: none; }
 .act-sum--two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
@@ -91,7 +92,7 @@
 .act-lv--debug { color: var(--ink-subtle); }
 .act-more { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--row-h-compact); font: var(--type-caption); color: var(--ink-subtle); }
 
-.act-aside { flex: none; width: 400px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); overflow: hidden; }
+.act-aside { width: 400px; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); overflow: hidden; }
 .act-aside--over { position: absolute; top: 0; right: 0; bottom: 0; z-index: 40; box-shadow: var(--shadow-3); width: 380px; }
 .act-aside__head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 12px 12px 20px; border-bottom: 1px solid var(--line); }
 .act-aside__icon { flex: none; display: grid; margin-top: 2px; }

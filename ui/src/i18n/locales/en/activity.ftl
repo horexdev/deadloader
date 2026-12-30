@@ -6,7 +6,6 @@ activity-sub =
        *[other] deadloader’s network requests, file changes and app events. Logs are kept on your PC for { $days } days.
     }
 activity-open-logs = Open logs folder
-activity-logs-opened = Logs folder opened in Explorer
 
 ## Summary
 activity-summary = Today at a glance

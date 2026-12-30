@@ -7,6 +7,7 @@
   import { onDestroy, onMount, type Snippet } from 'svelte';
   import Button from './Button.svelte';
   import { initialFocus, trapTab } from './focus';
+  import { modals } from './modals.svelte';
   import type { IconComponent } from './types';
 
   export type DialogKind = 'default' | 'danger';
@@ -55,12 +56,14 @@
   let dialog: HTMLElement | undefined = $state();
 
   onMount(() => {
+    modals.open += 1;
     if (dialog) {
       initialFocus(dialog).focus();
     }
   });
 
   onDestroy(() => {
+    modals.open -= 1;
     if (opener?.isConnected) {
       opener.focus();
     }

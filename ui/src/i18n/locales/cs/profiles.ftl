@@ -148,16 +148,6 @@ profiles-deleted-applied =
        *[other] { $count } modů bylo odebráno ze složky hry. Zůstávají ve vaší knihovně.
     }
 profiles-exported = Profil „{ $name }“ exportován
-profiles-imported = Profil „{ $name }“ importován
-profiles-imported-text = Je vybraný, ale zatím nepoužitý.
-profiles-imported-without =
-    { $count ->
-        [one] Profil „{ $name }“ importován bez { $count } modu
-        [few] Profil „{ $name }“ importován bez { $count } modů
-        [many] Profil „{ $name }“ importován bez { $count } modu
-       *[other] Profil „{ $name }“ importován bez { $count } modů
-    }
-profiles-imported-without-text = Je vybraný, ale zatím nepoužitý. Chybějící mody můžete přidat později.
 profiles-imported-downloading =
     { $count ->
         [one] Profil „{ $name }“ importován. Stahuje se { $count } mod

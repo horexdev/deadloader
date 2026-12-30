@@ -1,13 +1,13 @@
-<!-- Toast (design: Toast.md): reports something that just happened without blocking. Neutral, success and info toasts
-     leave after 6 s; warnings and errors stay until dismissed. The timer pauses while the toast is hovered or focused. -->
+<!-- Toast: one notice in the strip under the content (ToastStack), a line that says what just happened. Neutral, success
+     and info notices leave after 6 s; warnings and errors stay until dismissed. The timer pauses while the notice is
+     hovered or focused, and while a dialog is open. It is no live region itself: shell/Announcer.svelte reads it out. -->
 <script lang="ts">
   import Text from './Text.svelte';
-  import CircleCheck from '@lucide/svelte/icons/circle-check';
-  import CircleX from '@lucide/svelte/icons/circle-x';
+  import Check from '@lucide/svelte/icons/check';
   import Info from '@lucide/svelte/icons/info';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import X from '@lucide/svelte/icons/x';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import Button from './Button.svelte';
   import type { IconComponent } from './types';
 
@@ -21,8 +21,8 @@
 
   export interface ToastDetails {
     label: string;
-    /** Where the log entry is shown, e.g. the Activity route with the entry id. */
-    href: string;
+    /** Opens the whole story, e.g. the error dialog. */
+    onclick: () => void;
   }
 
   interface Props {
@@ -45,6 +45,14 @@
     /** Lifetime in ms; null keeps it until dismissed. Defaults by kind: 6 s, 10 s with an action, null for warnings
      *  and errors. */
     duration?: number | null;
+    /** A dialog is open: the timer stands still. */
+    paused?: boolean;
+    /** It waits for a place in the strip; its time runs. */
+    hidden?: boolean;
+    /** The time it has left when it was on screen before, in another strip. */
+    left?: number;
+    /** Called with the time left when this strip goes away. */
+    onleave?: (left: number) => void;
   }
 
   const {
@@ -58,14 +66,20 @@
     dismissLabel,
     ondismiss,
     duration,
+    paused = false,
+    hidden = false,
+    left,
+    onleave,
   }: Props = $props();
+
+  const uid = $props.id();
 
   const defaults: Record<ToastKind, IconComponent> = {
     neutral: Info,
-    success: CircleCheck,
+    success: Check,
     info: Info,
     warning: TriangleAlert,
-    error: CircleX,
+    error: TriangleAlert,
   };
   const Icon = $derived(icon ?? defaults[kind]);
   // An action (Undo) needs time to be read and pressed: 10 s instead of 6 (decision 214).
@@ -74,13 +88,13 @@
   );
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let remaining = 0;
+  let remaining = untrack(() => left ?? lifetime ?? 0);
   let startedAt = 0;
   let hovered = false;
   let focused = false;
 
   function start() {
-    if (lifetime === null || timer !== undefined || hovered || focused) {
+    if (lifetime === null || timer !== undefined || paused || hovered || focused) {
       return;
     }
     startedAt = Date.now();
@@ -99,17 +113,30 @@
     remaining = Math.max(0, remaining - (Date.now() - startedAt));
   }
 
-  onMount(() => {
-    remaining = lifetime ?? 0;
-    start();
+  $effect(() => {
+    if (hidden) {
+      // Taken off the screen under the pointer or the focus, it hears of neither leaving.
+      hovered = false;
+      focused = false;
+    }
+    if (paused) {
+      pause();
+    } else {
+      start();
+    }
   });
 
-  onDestroy(pause);
+  onDestroy(() => {
+    pause();
+    onleave?.(remaining);
+  });
 </script>
 
 <div
-  class={['dl-toast', kind !== 'neutral' && `dl-toast--${kind}`]}
-  role={kind === 'error' ? 'alert' : 'status'}
+  class={['dl-toast', kind !== 'neutral' && `dl-toast--${kind}`, left !== undefined && 'dl-toast--resumed']}
+  role="group"
+  aria-labelledby={`${uid}-title`}
+  {hidden}
   onpointerenter={() => {
     hovered = true;
     pause();
@@ -127,24 +154,42 @@
     start();
   }}
 >
-  <Icon class="dl-icon dl-icon--md dl-toast__icon" />
+  <Icon class="dl-icon dl-toast__icon" />
   <div class="dl-toast__body">
-    <div class="dl-toast__title"><Text value={title} /></div>
-    {#if text}<div class="dl-toast__text"><Text value={file ? `${text} ` : text} />{#if file}<span class="dl-mono file">{file}</span>{/if}</div>{/if}
+    <div class="dl-toast__line">
+      <span class="dl-toast__title" id={`${uid}-title`}><Text value={title} /></span>
+      {#if text}<span class="dl-toast__text"
+          ><Text value={file ? `${text} ` : text} />{#if file}<span class="dl-mono file">{file}</span>{/if}</span
+        >{/if}
+    </div>
     {#if action || details}
       <div class="dl-toast__actions">
-        {#if action}<Button size="sm" label={action.label} icon={action.icon} onclick={action.onclick} />{/if}
-        {#if details}<a class="dl-link" href={details.href}>{details.label}</a>{/if}
+        {#if action}
+          <Button
+            variant={kind === 'error' || kind === 'warning' ? 'secondary' : 'ghost'}
+            label={action.label}
+            icon={action.icon}
+            onclick={action.onclick}
+          />
+        {/if}
+        {#if details}<Button variant="ghost" label={details.label} onclick={details.onclick} />{/if}
       </div>
     {/if}
   </div>
-  <Button variant="ghost" size="sm" iconOnly icon={X} label={dismissLabel} title={dismissLabel} onclick={ondismiss} />
+  <Button
+    variant="ghost"
+    iconOnly
+    class="dl-toast__close"
+    icon={X}
+    label={dismissLabel}
+    title={dismissLabel}
+    onclick={ondismiss}
+  />
 </div>
 
 <style>
   /* From ProfilesScreen.dc.html: the exported file in the toast's text. */
   .file {
     color: var(--ink);
-    overflow-wrap: anywhere;
   }
 </style>

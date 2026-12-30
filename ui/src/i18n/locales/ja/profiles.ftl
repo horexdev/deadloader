@@ -124,13 +124,6 @@ profiles-deleted-applied =
        *[other] { $count } 個の MOD をゲームフォルダーから取り除きました。ライブラリには残っています。
     }
 profiles-exported = プロファイル「{ $name }」をエクスポートしました
-profiles-imported = プロファイル「{ $name }」をインポートしました
-profiles-imported-text = 選択中ですが、まだ適用されていません。
-profiles-imported-without =
-    { $count ->
-       *[other] プロファイル「{ $name }」を { $count } 個の MOD なしでインポートしました
-    }
-profiles-imported-without-text = 選択中ですが、まだ適用されていません。足りない MOD はあとで追加できます。
 profiles-imported-downloading =
     { $count ->
        *[other] プロファイル「{ $name }」をインポートしました。{ $count } 個の MOD をダウンロード中です

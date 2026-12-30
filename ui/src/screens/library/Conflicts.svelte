@@ -66,7 +66,7 @@
   });
 </script>
 
-<aside class="panel" aria-label={t('library-tab-conflicts')}>
+<aside class="panel dl-split__panel" aria-label={t('library-tab-conflicts')}>
   <div class="head">
     <div class="title">
       <h2>{t('library-tab-conflicts')}</h2>

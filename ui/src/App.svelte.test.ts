@@ -182,6 +182,93 @@ describe('the app', () => {
     flushSync();
   });
 
+  describe('the notices', () => {
+    async function open(route: 'downloads' | 'library' | 'settings'): Promise<HTMLElement> {
+      history.replaceState(null, '', `/#/${route}`);
+      resetMock();
+      router.go(route);
+      app.toasts = [];
+      const { target } = render(App, {});
+      await settle();
+      await shown(target, 'main h1');
+      await settle();
+      return target;
+    }
+
+    it('are in one strip inside the page, on a screen with a panel and on one without', async () => {
+      const target = await open('downloads');
+      expect(all(target, 'main > .dl-toast-stack')).toHaveLength(1);
+      router.go('library');
+      await shown(target, '.dl-split');
+      await settle();
+      expect(all(target, '.dl-toast-stack')).toHaveLength(1);
+      expect(one(target, '.dl-toast-stack').closest('.dl-split__strip')).not.toBeNull();
+      router.go('settings');
+      await shown(target, '.st-main');
+      await settle();
+      expect(all(target, 'main > .dl-toast-stack')).toHaveLength(1);
+      app.toasts = [];
+    });
+
+    it('are read by the same live regions on every screen, there from the start', async () => {
+      const target = await open('downloads');
+      const [polite, urgent] = [one(target, ':scope > [role="status"]'), one(target, ':scope > [role="alert"]')];
+      app.toast({ kind: 'success', title: 'Done' });
+      app.fail({ id: 'E2', args: {} });
+      flushSync();
+      expect(polite.textContent).toContain('Done');
+      expect(urgent.textContent).toContain('Deadlock');
+      router.go('library');
+      await shown(target, '.dl-split');
+      await settle();
+      expect(polite.isConnected && urgent.isConnected).toBe(true);
+      app.toasts = [];
+    });
+
+    it('stand still while a dialog is open over them', async () => {
+      const target = await open('settings');
+      app.showError({ id: 'E2', args: {} });
+      flushSync();
+      app.toast({ kind: 'success', title: 'Done', duration: 30 });
+      flushSync();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(app.toasts).toHaveLength(1);
+      app.closeError();
+      flushSync();
+      await vi.waitFor(() => expect(app.toasts).toHaveLength(0));
+      expect(target.querySelector('[aria-modal="true"]')).toBeNull();
+    });
+
+    it('belong to the page for F6: from a notice to the sidebar and back to it', async () => {
+      const target = await open('settings');
+      app.fail({ id: 'E2', args: {} });
+      flushSync();
+      const close = one(target, '.dl-toast__close');
+      close.focus();
+      const press = () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F6', cancelable: true }));
+        flushSync();
+      };
+      press();
+      expect(document.activeElement?.closest('.dl-sidebar')).not.toBeNull();
+      press();
+      expect(document.activeElement).toBe(close);
+      app.toasts = [];
+    });
+
+    it('hand the focus to the screen that their button opens', async () => {
+      const target = await open('downloads');
+      app.toast({ kind: 'info', title: 'Look', action: { label: 'Open settings', onclick: () => router.go('settings') } });
+      flushSync();
+      const button = one(target, '.dl-toast__actions button');
+      button.focus();
+      click(button);
+      await shown(target, '.st-main');
+      await vi.waitFor(() => expect(document.activeElement).toBe(one(target, 'main h1')));
+      app.toasts = [];
+    });
+  });
+
   it('slides the content from where it was when the sidebar collapses or expands', async () => {
     const viewport = (window as unknown as { happyDOM: { setViewport(size: { width: number; height: number }): void } })
       .happyDOM;

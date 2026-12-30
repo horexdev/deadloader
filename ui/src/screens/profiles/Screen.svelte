@@ -135,6 +135,7 @@
       ].filter(Boolean);
       app.toast({
         kind: 'success',
+        event: 'applied',
         title: describe({ id: 'N8', args: { name, count: enabled } }).what,
         text: parts.length > 0 ? `${parts.join(', ')}. ${t('profiles-differ')}` : t('profiles-same'),
         ...(previous
@@ -206,6 +207,7 @@
       if (saved !== null) {
         app.toast({
           kind: 'neutral',
+          event: 'profile-exported',
           title: t('profiles-exported', { name: profile.name }),
           text: t('profiles-saved-as'),
           file: saved,
@@ -249,6 +251,7 @@
       };
       app.toast({
         kind: 'neutral',
+        event: 'profile-deleted',
         title: t('profiles-deleted', { name: profile.name }),
         text: profile.applied
           ? profile.mods > 0
@@ -307,10 +310,9 @@
       return;
     }
     await refresh();
+    // Without missing mods the profile is simply there: in the list, selected, not applied yet.
     if (imported.missing.length > 0) {
       dialog = { kind: 'missing', imported, previous };
-    } else {
-      app.toast({ kind: 'success', title: t('profiles-imported', { name: imported.name }), text: t('profiles-imported-text') });
     }
   }
 
@@ -326,15 +328,6 @@
     });
   }
 
-  function importWithout(imported: ProfileImported): void {
-    dialog = null;
-    app.toast({
-      kind: 'success',
-      title: t('profiles-imported-without', { name: imported.name, count: imported.missing.length }),
-      text: t('profiles-imported-without-text'),
-    });
-  }
-
   function downloadMissing(imported: ProfileImported): Promise<void> {
     dialog = null;
     return run(async () => {
@@ -347,6 +340,7 @@
       if (count > 0) {
         app.toast({
           kind: 'info',
+          event: 'profile-imported',
           icon: Download,
           title: t('profiles-imported-downloading', { name: imported.name, count }),
           text: t('profiles-imported-downloading-text'),
@@ -470,7 +464,7 @@
     {imported}
     {catalogOn}
     ondownload={() => void downloadMissing(imported)}
-    onwithout={() => importWithout(imported)}
+    onwithout={() => (dialog = null)}
     oncancel={() => void cancelImport(imported, previous)}
   />
 {/if}

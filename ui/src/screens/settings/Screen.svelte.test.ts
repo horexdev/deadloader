@@ -106,6 +106,26 @@ describe('the Settings screen', () => {
     expect((await invoke<{ catalog: { prefetch_next_page: boolean } }>('settings')).catalog.prefetch_next_page).toBe(true);
   });
 
+  it('says with the switch and its text alone that local mode is on', async () => {
+    const target = await open('catalog');
+    click(one(target, 'input[role="switch"], input[type="checkbox"]'));
+    await settle();
+    expect((await invoke<{ catalog: { enabled: boolean } }>('settings')).catalog.enabled).toBe(false);
+    expect(target.textContent).toContain('Off (local mode)');
+    expect(app.toasts).toEqual([]);
+  });
+
+  it('shows an added game folder in the list, without a notice', async () => {
+    const target = await open('game');
+    expect(target.textContent).not.toContain(String.raw`F:\Games`);
+    click(button(target, 'Add manually…'));
+    await vi.waitFor(() => {
+      flushSync();
+      expect(target.textContent).toContain(String.raw`F:\Games`);
+    });
+    expect(app.toasts).toEqual([]);
+  });
+
   it('asks for the network step before the catalog turns on (F13)', async () => {
     const target = await open('catalog', 'settings-local');
     const toggle = all<HTMLInputElement>(target, 'input[role="switch"]')[0];

@@ -1,8 +1,9 @@
 import Undo2 from '@lucide/svelte/icons/undo-2';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { all, click, fire, one, render } from '../test/render';
+import { all, click, destroy, fire, keydown, one, render } from '../test/render';
 import Toast from './Toast.svelte';
-import ToastStack from './ToastStack.svelte';
+import ToastStack, { type ToastData } from './ToastStack.svelte';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -13,7 +14,7 @@ afterEach(() => {
 });
 
 describe('Toast', () => {
-  it('says what happened with a polite status role, a kind icon and a dismiss button', () => {
+  it('says what happened in one line with a kind icon and a dismiss button', () => {
     const ondismiss = vi.fn();
     const { target } = render(Toast, {
       kind: 'success',
@@ -24,8 +25,11 @@ describe('Toast', () => {
     });
     const toast = one(target, '.dl-toast');
     expect(toast.classList).toContain('dl-toast--success');
-    expect(toast.getAttribute('role')).toBe('status');
-    expect(one(toast, 'svg.dl-toast__icon').classList).toContain('lucide-circle-check');
+    // The window's live regions read it out (shell/Announcer.svelte); a second one here would say it twice.
+    expect(toast.getAttribute('role')).toBe('group');
+    expect(toast.getAttribute('aria-labelledby')).toBe(one(toast, '.dl-toast__title').id);
+    expect(one(toast, 'svg.dl-toast__icon').classList).toContain('lucide-check');
+    expect(one(toast, '.dl-toast__line').textContent).toBe('Haze V2 installed and enabled It is first in the list.');
     expect(one(toast, '.dl-toast__title').textContent).toBe('Haze V2 installed and enabled');
     expect(one(toast, '.dl-toast__text').textContent).toBe('It is first in the list.');
     const dismiss = one(toast, 'button[aria-label="Dismiss"]');
@@ -46,10 +50,10 @@ describe('Toast', () => {
     expect(one(text, '.dl-mono').textContent).toBe(String.raw`D:\Shared\Evening.json`);
   });
 
-  it('uses the alert role for errors and never times them out', () => {
+  it('never times errors out', () => {
     const ondismiss = vi.fn();
     const { target } = render(Toast, { kind: 'error', title: 'Download failed.', dismissLabel: 'Dismiss', ondismiss });
-    expect(one(target, '.dl-toast').getAttribute('role')).toBe('alert');
+    expect(one(target, '.dl-toast').classList).toContain('dl-toast--error');
     vi.advanceTimersByTime(60_000);
     expect(ondismiss).not.toHaveBeenCalled();
   });
@@ -106,39 +110,128 @@ describe('Toast', () => {
     expect(ondismiss).toHaveBeenCalledOnce();
   });
 
-  it('offers one action and a details link', () => {
+  it('stands still while a dialog is open', () => {
+    const props = $state({ title: 'x', dismissLabel: 'Dismiss', ondismiss: vi.fn(), paused: false });
+    render(Toast, props);
+    vi.advanceTimersByTime(4_000);
+    props.paused = true;
+    flushSync();
+    vi.advanceTimersByTime(60_000);
+    expect(props.ondismiss).not.toHaveBeenCalled();
+    props.paused = false;
+    flushSync();
+    vi.advanceTimersByTime(1_999);
+    expect(props.ondismiss).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(props.ondismiss).toHaveBeenCalledOnce();
+  });
+
+  it('offers one action and Details', () => {
     const onclick = vi.fn();
+    const ondetails = vi.fn();
     const { target } = render(Toast, {
       kind: 'success',
       icon: Undo2,
       title: 'Deadlock was closed — 4 changes applied.',
       action: { label: 'Undo', icon: Undo2, onclick },
-      details: { label: 'Details', href: '#/activity/L-12' },
+      details: { label: 'Details', onclick: ondetails },
       dismissLabel: 'Dismiss',
       ondismiss: vi.fn(),
     });
     const actions = one(target, '.dl-toast__actions');
-    click(one(actions, 'button.dl-btn.dl-btn--sm'));
+    const [action, details] = all(actions, 'button');
+    expect(action?.textContent?.trim()).toBe('Undo');
+    click(action as HTMLElement);
     expect(onclick).toHaveBeenCalledOnce();
-    const link = one<HTMLAnchorElement>(actions, 'a.dl-link');
-    expect(link.textContent).toBe('Details');
-    expect(link.getAttribute('href')).toBe('#/activity/L-12');
+    expect(details?.textContent?.trim()).toBe('Details');
+    click(details as HTMLElement);
+    expect(ondetails).toHaveBeenCalledOnce();
   });
 });
 
 describe('ToastStack', () => {
   const toasts = [1, 2, 3, 4].map((n) => ({ id: `t${n}`, kind: 'warning' as const, title: `Toast ${n}` }));
+  const visible = (target: HTMLElement) => all(target, '.dl-toast:not([hidden])');
+  const close = (toast: Element | undefined) => one(toast as HTMLElement, 'button[aria-label="Dismiss"]');
 
-  it('shows the newest three, newest at the bottom', () => {
+  function strip(list: ToastData[]) {
+    const props = $state({
+      toasts: list,
+      dismissLabel: 'Dismiss',
+      ondismiss: (id: string) => {
+        props.toasts = props.toasts.filter((t) => t.id !== id);
+      },
+    });
+    return { props, ...render(ToastStack, props) };
+  }
+
+  it('shows the newest two, newest at the bottom', () => {
     const { target } = render(ToastStack, { toasts, dismissLabel: 'Dismiss', ondismiss: vi.fn() });
-    const titles = all(target, '.dl-toast-stack .dl-toast__title').map((t) => t.textContent);
-    expect(titles).toEqual(['Toast 2', 'Toast 3', 'Toast 4']);
+    expect(visible(target).map((t) => one(t, '.dl-toast__title').textContent)).toEqual(['Toast 3', 'Toast 4']);
   });
 
-  it('reports which toast was dismissed', () => {
+  it('reports which toast was dismissed, and shows the one that waited', () => {
+    const { target, props } = strip(toasts);
+    click(close(visible(target)[0]));
+    expect(props.toasts.map((t) => t.id)).toEqual(['t1', 't2', 't4']);
+    expect(visible(target).map((t) => one(t, '.dl-toast__title').textContent)).toEqual(['Toast 2', 'Toast 4']);
+  });
+
+  it('goes on counting where it was when another strip takes over', () => {
+    const list: ToastData[] = [{ id: 'a', title: 'x' }];
     const ondismiss = vi.fn();
-    const { target } = render(ToastStack, { toasts, dismissLabel: 'Dismiss', ondismiss });
-    click(all(target, 'button[aria-label="Dismiss"]')[0] as HTMLElement);
-    expect(ondismiss).toHaveBeenCalledWith('t2');
+    const { instance } = render(ToastStack, { toasts: list, dismissLabel: 'Dismiss', ondismiss });
+    vi.advanceTimersByTime(4_000);
+    destroy(instance);
+    render(ToastStack, { toasts: list, dismissLabel: 'Dismiss', ondismiss });
+    vi.advanceTimersByTime(1_999);
+    expect(ondismiss).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(ondismiss).toHaveBeenCalledOnce();
+  });
+
+  describe('closed with the keyboard', () => {
+    const press = (button: HTMLElement) => {
+      button.focus();
+      keydown(button, 'Enter');
+      click(button);
+    };
+
+    it('moves the focus to the next notice, then back to where it came from', () => {
+      const from = document.createElement('button');
+      document.body.append(from);
+      const { target } = strip(toasts.slice(2));
+      from.focus();
+      press(close(visible(target)[0]));
+      expect(document.activeElement).toBe(close(visible(target)[0]));
+      press(close(visible(target)[0]));
+      expect(visible(target)).toEqual([]);
+      expect(document.activeElement).toBe(from);
+    });
+
+    it('goes to the page when the place it came from is gone', () => {
+      const main = document.createElement('main');
+      main.tabIndex = -1;
+      const { target } = strip(toasts.slice(3));
+      document.body.append(main);
+      main.append(target);
+      press(close(visible(target)[0]));
+      expect(document.activeElement).toBe(main);
+    });
+  });
+
+  it('does not put the focus on the next notice after a click: it would never leave then', () => {
+    const { target } = strip([
+      { id: 'a', title: 'a' },
+      { id: 'b', title: 'b' },
+    ]);
+    const button = close(visible(target)[0]);
+    fire(button, 'pointerdown');
+    button.focus();
+    click(button);
+    expect(target.contains(document.activeElement)).toBe(false);
+    vi.advanceTimersByTime(6_000);
+    flushSync();
+    expect(visible(target)).toEqual([]);
   });
 });

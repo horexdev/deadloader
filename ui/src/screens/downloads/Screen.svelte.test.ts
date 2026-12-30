@@ -161,7 +161,8 @@ describe('the Downloads screen (S6)', () => {
     await vi.waitFor(() => expect(app.choices).toEqual([]));
     expect(calls.find((c) => c.command === 'choose')?.args).toEqual({ modId: 'gb-700042', files: ['gb-700042-1-2'] });
     expect(app.history[0]?.variant).toBe('Racing silks');
-    expect(app.toasts.at(-1)?.title).toBe('Pocket — Four Outfits installed and enabled');
+    // "Finished this session" says it; a notice would say it twice (236).
+    expect(app.toasts.filter((toast) => toast.title.includes('Pocket'))).toEqual([]);
   });
 
   it('remembers what finished this session, and clears it', async () => {

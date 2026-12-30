@@ -37,7 +37,7 @@
   function copy(value: string): void {
     navigator.clipboard
       .writeText(value)
-      .then(() => app.toast({ kind: 'info', title: t('settings-copied') }))
+      .then(() => app.toast({ kind: 'info', event: 'copied', title: t('settings-copied') }))
       .catch((error: unknown) => app.fail(error));
   }
 

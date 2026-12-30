@@ -249,6 +249,17 @@ describe('the Profiles screen (S5)', () => {
     await vi.waitFor(() => expect(app.toasts.at(-1)?.title).toBe('Profile “Max ranked” imported. 2 mods are downloading'));
   });
 
+  it('importing without the missing mods closes D9; the selected profile in the list says the rest', async () => {
+    const { app, target } = await start('profiles-missing-mods');
+    click(all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement);
+    await vi.waitFor(() => expect(document.body.querySelector('.dl-dialog')).not.toBeNull());
+    const without = all(document.body, '.dl-dialog__foot button').find((b) => /without/i.test(b.textContent ?? ''));
+    click(without as HTMLElement);
+    expect(document.body.querySelector('.dl-dialog')).toBeNull();
+    expect(row(target, 'Max ranked')).toBeTruthy();
+    expect(app.toasts).toEqual([]);
+  });
+
   it('cancelling D9 undoes the import', async () => {
     const { target } = await start('profiles-missing-mods');
     click(all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement);

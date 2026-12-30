@@ -38,6 +38,7 @@
   import type { IconComponent } from '../../lib/components/types';
   import { activity, type FileOp, type LogEntry } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
+  import Notices from '../../shell/Notices.svelte';
   import { router } from '../../lib/router.svelte';
   import { formatNumber, t } from '../../i18n';
   import Details from './Details.svelte';
@@ -233,8 +234,7 @@
 
   async function openLogs() {
     try {
-      const folder = await activity.openFolder();
-      app.toast({ kind: 'neutral', icon: FolderOpen, title: t('activity-logs-opened'), text: folder });
+      await activity.openFolder();
     } catch (error) {
       app.fail(error);
     }
@@ -270,8 +270,8 @@
 
 <svelte:window bind:innerWidth bind:innerHeight onkeydown={windowKeydown} />
 
-<div class="act-screen">
-  <div class="act-main" bind:clientWidth={mainWidth}>
+<div class="act-screen dl-split">
+  <div class="act-main dl-split__main" bind:clientWidth={mainWidth}>
     <div class="act-headline">
       <div class="act-headline__text">
         <h1 class="act-title">{t('activity-title')}</h1>
@@ -484,6 +484,8 @@
       </div>
     {/if}
   </div>
+
+  <div class="dl-split__strip"><Notices {app} own /></div>
 
   {#if entry}
     <Details
