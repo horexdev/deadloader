@@ -2,7 +2,8 @@
 errors-close = Fechar
 errors-close-esc = Fechar (Esc)
 errors-details = Detalhes
-errors-details-log = Detalhes · entrada do log
+errors-files = Arquivos
+errors-log-entry = Entrada do log
 errors-copy = Copiar
 errors-copied = Copiado
 errors-open-activity = Abrir em Atividade
@@ -15,7 +16,6 @@ errors-limit-size = Tamanho extraído
 errors-limit-ratio = Taxa de compressão
 errors-limit-files = Arquivos de mods
 errors-limit-entry-ratio = Compressão de um arquivo
-errors-limit-memory = Memória para extrair
 errors-limit-over = Acima do limite
 errors-limit-within = Dentro do limite
 errors-limit-more-than = mais de { $limit }

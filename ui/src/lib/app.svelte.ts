@@ -485,7 +485,13 @@ export class AppState {
         });
         break;
       case 'damaged_files':
-        this.fail({ id: 'E14', args: { detail: notice.files.join(', ') } });
+        this.fail({
+          id: 'E14',
+          args: {
+            names: notice.files.map((f) => `${f.mod_name} (${f.archive_name})`).join('\n'),
+            ...(notice.log_id === null ? {} : { log_id: notice.log_id }),
+          },
+        });
         break;
       case 'settings_corrected':
         this.toast({
@@ -750,16 +756,23 @@ export class AppState {
   }
 
   /**
-   * A core message as it is (the core logged it). Anything else is a mistake of the UI: an internal error at once,
-   * and in the background its text and stack go to the app log; when the entry is written, the message with its
-   * `log_id` replaces the one D12 shows and is handed to `logged`, so Details links to it like a core error's.
+   * A core message as it is (the core logged it). Anything else, and a call that never got an answer from the core
+   * (an internal error without a log entry), is an internal error at once, and in the background its text and stack go
+   * to the app log; when the entry is written, the message with its `log_id` replaces the one D12 shows and is handed
+   * to `logged`, so Details links to it like a core error's.
    */
   #messageOf(error: unknown, logged?: (message: UserMessage) => void): UserMessage {
-    if (isUserMessage(error)) {
+    const lost = isUserMessage(error) && error.id === 'Internal' && !error.args.log_id ? error.args.detail : undefined;
+    if (isUserMessage(error) && lost === undefined) {
       return error;
     }
-    const detail = thrownText(error);
-    const message: UserMessage = { id: 'Internal', args: { detail } };
+    const detail = lost ?? thrownText(error);
+    const message: UserMessage = isUserMessage(error) ? error : { id: 'Internal', args: { detail } };
+    const known = this.#named.get(message);
+    if (known !== undefined) {
+      return known ?? message;
+    }
+    this.#named.set(message, null);
     const stack = error instanceof Error && typeof error.stack === 'string' ? error.stack : null;
     activity
       .logUiError(detail, stack)
@@ -768,6 +781,7 @@ export class AppState {
           return;
         }
         const named: UserMessage = { id: message.id, args: { ...message.args, log_id: id } };
+        this.#named.set(message, named);
         logged?.(named);
         if (this.error?.message === message) {
           this.error = { ...this.error, message: named };
@@ -777,6 +791,9 @@ export class AppState {
       .catch(() => undefined);
     return message;
   }
+
+  /** The errors the UI sent to the log, with the message that names the entry; `null` while it is being written. */
+  readonly #named = new WeakMap<UserMessage, UserMessage | null>();
 
   closeError(): void {
     this.error = null;

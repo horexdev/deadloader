@@ -29,6 +29,9 @@ describe('the error dialog of the window (D12)', () => {
     app.showError({ id: 'Internal', args: { detail: 'boom' } });
     flushSync();
     expect(target.querySelector('.dl-dialog__details a')).toBeNull();
+    // The technical cause is for the log.
+    expect(target.textContent).not.toContain('boom');
+    expect(target.querySelector('.dl-dialog__details')).toBeNull();
   });
 
   it('shows E9 with what the archive measured against each limit', () => {
@@ -58,6 +61,18 @@ describe('the error dialog of the window (D12)', () => {
     expect(rows[0]?.[3]).toBe('Over the limit');
     expect(rows[1]).toEqual(['Compression ratio', '—', '20×', '']);
     expect(rows[2]).toEqual(['Mod files', '41', '256', 'Within the limit']);
+  });
+
+  it('names the mods and files an error is about, next to its log entry', () => {
+    const app = new AppState();
+    const { target } = render(ErrorHost, { app });
+    app.showError({ id: 'E14', args: { names: 'Night Shift (haze.vpk)\nEmber Coat (geist.vpk)', log_id: 'app-1' } });
+    flushSync();
+    expect(all(target, '.dl-dialog__details li').map((e) => e.textContent)).toEqual([
+      'Night Shift (haze.vpk)',
+      'Ember Coat (geist.vpk)',
+    ]);
+    expect(one(target, '.dl-dialog__details .dl-mono').textContent).toBe('app-1');
   });
 
   it('has no limits table for other errors', () => {

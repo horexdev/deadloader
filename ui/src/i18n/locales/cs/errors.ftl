@@ -2,7 +2,8 @@
 errors-close = Zavřít
 errors-close-esc = Zavřít (Esc)
 errors-details = Podrobnosti
-errors-details-log = Podrobnosti · záznam protokolu
+errors-files = Soubory
+errors-log-entry = Záznam protokolu
 errors-copy = Kopírovat
 errors-copied = Zkopírováno
 errors-open-activity = Otevřít v Aktivitě
@@ -15,7 +16,6 @@ errors-limit-size = Rozbalená velikost
 errors-limit-ratio = Kompresní poměr
 errors-limit-files = Soubory modů
 errors-limit-entry-ratio = Komprese jednoho souboru
-errors-limit-memory = Paměť pro rozbalení
 errors-limit-over = Nad limitem
 errors-limit-within = V rámci limitu
 errors-limit-more-than = více než { $limit }

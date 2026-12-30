@@ -1,7 +1,7 @@
 ## Notifications
 
 n1 = Deadlock updated. Mods are back on
-    .why = The update removed the mod lines from gameinfo.gi. deadloader added them again.
+    .why = Every game update turns mods off. deadloader turned them on again.
 n2 = { $name } installed and enabled
 n3 =
     { $count ->
@@ -54,7 +54,7 @@ e1 = deadloader can’t save its data.
         { $reason ->
             [access_denied] Windows doesn’t allow saving files in the folder with deadloader.exe, for example inside Program Files.
             [in_use] Another program, often an antivirus, has one of deadloader’s files open.
-           *[other] Windows couldn’t save files in the folder with deadloader.exe.
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -68,7 +68,7 @@ e2 =
     }
     .why =
         { $reason ->
-            [steam] Steam isn’t installed, or Windows doesn’t know how to open Steam links.
+            [steam] Steam may not be installed on this PC.
            *[other] Steam or Deadlock isn’t installed, or the game folder was moved.
         }
     .todo =
@@ -76,20 +76,13 @@ e2 =
             [steam] Open Steam yourself and continue there.
            *[other] Choose the game folder yourself.
         }
-e3 = Another program changed gameinfo.gi.
-    .why = The file doesn’t match the original. Deadlock Mod Manager often does this. deadloader won’t overwrite another program’s changes.
-    .todo = Verify the game files in Steam. deadloader then adds its lines.
-e4 = The catalog is unavailable.
-    .why = GameBanana changed how its catalog works, and this version of deadloader can’t read it. Your library and profiles still work.
+e3 = Another program changed the game file gameinfo.gi.
+    .why = Your mods won’t load until the file is restored. Deadlock Mod Manager often changes it.
+    .todo = Verify the game files in Steam. deadloader does the rest.
+e4 = The catalog can’t be shown.
+    .why = Your library and profiles still work.
     .todo = Check for a deadloader update, or try again later.
-e5 = GameBanana is busy.
-    .why =
-        { $reason ->
-            [rate_limited] Too many requests in a short time.
-            [server] GameBanana’s server reported an error.
-            [not_working] GameBanana isn’t working properly right now.
-           *[other] Too many requests, or a server error.
-        }
+e5 = GameBanana is having trouble right now.
     .todo =
         { $wait ->
             [seconds]
@@ -101,46 +94,41 @@ e5 = GameBanana is busy.
         }
 e6 =
     { $reason ->
-        [gave_up] The mod didn’t download.
-       *[other] Download failed.
+        [local_mode] Local mode is on, so deadloader didn’t go online.
+        [download] The mod didn’t download.
+       *[other] deadloader couldn’t connect.
     }
-    .why =
-        { $reason ->
-            [local_mode] Local mode is on and deadloader doesn’t go online.
-            [dns] The download server’s address wasn’t found.
-            [connect] deadloader couldn’t connect to the download server.
-            [tls] A secure connection to the download server couldn’t be set up.
-            [timeout] The server took too long to respond.
-            [connection_lost] The connection was lost.
-            [http_status] The server answered with an error (HTTP { $status }).
-            [gave_up] { "" }
-           *[other] The download was interrupted.
-        }
     .todo =
         { $reason ->
             [local_mode] Turn on the catalog in Settings to download mods.
-            [gave_up] Check your internet connection and try again.
-           *[other] It resumes from where it stopped.
+           *[other] Check your internet connection and try again.
         }
 e7 = The downloaded file is damaged.
-    .why =
-        { $reason ->
-            [size] Its size doesn’t match the one GameBanana lists.
-           *[checksum] Its checksum doesn’t match the one GameBanana lists.
-        }
     .todo = Download it again.
-e8 = The archive can’t be unpacked.
+e8 =
+    { $reason ->
+        [not_a_vpk] The mod file is damaged.
+       *[damaged] The archive can’t be unpacked.
+    }
     .why =
         { $reason ->
-            [not_an_archive] The file isn’t a zip, 7z or RAR archive. The download may be incomplete.
-            [damaged] The archive is damaged.
-            [encrypted] The archive is protected with a password.
-            [unsupported] It uses a compression method deadloader can’t read.
-            [not_a_vpk] { $entry } isn’t a valid .vpk file.
-           *[other] It’s damaged or uses an unsupported format.
+            [not_an_archive] The file isn’t a zip, 7z or RAR archive.
+            [encrypted] It’s protected with a password.
+            [unsupported] deadloader can’t open archives of this kind.
+            [not_a_vpk] deadloader can’t read { $entry }.
+           *[damaged] It seems to be damaged.
         }
-    .todo = Try another file of this mod, or report the problem to its author.
-e9 = The archive is too large to unpack safely.
+    .todo =
+        { $reason ->
+            [encrypted] Unpack it yourself and add the .vpk file with “Add from your PC”.
+            [unsupported] Unpack it yourself and add the .vpk file with “Add from your PC”.
+           *[damaged] Try another file of this mod, or let its author know.
+        }
+e9 =
+    { $reason ->
+        [ratio] This archive looks unsafe.
+       *[other] The archive is too big.
+    }
     .why =
         { $reason ->
             [too_large]
@@ -153,9 +141,9 @@ e9 = The archive is too large to unpack safely.
                     [one] It holds { $found } mod file. The limit is { $limit }.
                    *[other] It holds { $found } mod files. The limit is { $limit }.
                 }
-            [ratio] { $entry } is compressed more than { $limit } times, which is typical of a malicious archive.
-            [memory] Unpacking it needs { $needed } of memory. The limit is { $limit }.
-           *[other] It goes over one of the safety limits for archives.
+            [ratio] { $entry } is packed the way harmful archives often are.
+            [memory] { "" }
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -170,8 +158,7 @@ e10 = No mod files in this archive.
            *[empty] The archive is empty.
         }
     .todo = Try another file of this mod. deadloader installs only .vpk mod files.
-e11 = Can’t unpack RAR archives on this PC.
-    .why = Windows’ built-in tool can’t read this RAR, and neither 7-Zip nor WinRAR was found.
+e11 = deadloader can’t unpack this RAR archive.
     .todo = Install 7-Zip (it’s free) and try again. The downloaded file is kept.
 e12 = Not enough disk space.
     .why =
@@ -181,26 +168,25 @@ e12 = Not enough disk space.
         }
     .todo = Free some space or delete old mod versions in Library, then try again.
 e13 = Changes can’t be applied while Deadlock is running.
-    .why = Windows locks the game’s files while it runs.
     .todo = Close Deadlock. deadloader applies the changes right after.
 e14 = A mod file is missing or damaged in the library.
-    .why = It was changed or deleted outside deadloader.
     .todo = Delete the mod and install it again.
 e15 = Couldn’t open the link.
     .why = No default browser is set in Windows.
     .todo = Copy the link and open it yourself.
-e16 = Request blocked.
-    .why =
-        { $reason ->
-            [not_https] The server redirected to an address without HTTPS. deadloader doesn’t follow those.
-            [bad_redirect] The server sent a redirect deadloader can’t follow.
-            [too_many_redirects] The server redirected too many times.
-           *[not_listed] { $host } isn’t on the list of allowed hosts, so deadloader didn’t connect to it.
-        }
+e16 =
+    { $reason ->
+        [bad_address] GameBanana gave an address that doesn’t work.
+       *[not_listed]
+            { $site ->
+                [named] deadloader didn’t connect to an unknown site, { $host }.
+               *[unnamed] deadloader didn’t connect to an unknown site.
+            }
+    }
     .todo =
         { $reason ->
-            [not_listed] If you trust this host, allow it in Settings → Advanced. Otherwise you can ignore this.
-           *[not_https] Try again later.
+            [bad_address] Try again later.
+           *[not_listed] If you trust it, allow it in Settings → Advanced.
         }
 e17 = Couldn’t import the profile.
     .why =
@@ -220,18 +206,11 @@ e18 = Couldn’t change files in the game folder.
         { $reason ->
             [access_denied] Windows denied access to the game folder.
             [in_use] A file is in use by another program, such as an antivirus or another mod manager.
-           *[other] Windows couldn’t change the files.
+           *[other] { "" }
         }
     .todo = Close other programs and try again.
 e19 = The image couldn’t be loaded.
-    .why =
-        { $reason ->
-            [no_response] The host didn’t respond.
-            [not_an_image] The file isn’t an image.
-            [too_large] The image is too large.
-           *[other] The host didn’t send a usable image.
-        }
-    .todo = The placeholder stays. You can try again.
+    .todo = Try again later.
 e20 = Too many mods are enabled.
     .why =
         { $free ->
@@ -243,42 +222,39 @@ e21 = A profile named “{ $name }” already exists.
     .why = Capital letters don’t count, so “Main” and “main” are the same name.
     .todo = Choose another name.
 e22 = “{ $name }” can’t be used as a profile name.
-    .why = Windows doesn’t allow it as a file name. Examples: CON, a dot at the end, or any of \ / : * ? " < > |.
-    .todo = Choose another name.
-e23 = deadloader can’t read its file { $file }.
+    .todo = Choose another name, without a dot at the end and without \ / : * ? " < > |.
+e23 =
+    { $kind ->
+        [settings] deadloader can’t read your settings.
+        [manifest] deadloader can’t read your library.
+       *[other] deadloader can’t read its file { $file }.
+    }
     .why =
         { $reason ->
-            [damaged_at] The file is damaged (line { $line }, column { $column }).
-            [damaged] The file is damaged.
-            [newer] It was made by a newer version of deadloader.
-           *[invalid] Its contents aren’t what deadloader expects.
+            [newer] The file was saved by a newer version of deadloader.
+           *[damaged] The file { $file } is damaged.
         }
     .todo =
-        { $kind ->
-            [settings] The default settings are used for now. The file is left as it is.
-            [manifest] Restore manifest.json.bak, or update deadloader.
-           *[other] Restore the file from a backup, or update deadloader.
+        { $reason ->
+            [newer] Update deadloader.
+           *[damaged]
+                { $kind ->
+                    [settings] The default settings are used for now. The file is left as it is.
+                    [manifest] If the deadloader-data folder has a file manifest.json.bak, close deadloader, delete manifest.json and rename the .bak file to manifest.json.
+                   *[other] If you have a backup, restore the file from it.
+                }
         }
 e24 = The file is no longer on GameBanana.
     .why = The author removed or replaced it.
     .todo = Open the mod page to choose another file, or check the mod for updates.
-e25 = GameBanana refused the request.
-    .why = The server answered with code { $status }. This is usually temporary.
+e25 = Something went wrong on GameBanana’s side.
     .todo = Try again later. If it keeps happening, report it on deadloader’s GitHub page.
-e26 = The camera of this skin could not be repaired.
-    .why =
-        { $reason ->
-            [unsupported] Its hero model is stored in a way deadloader does not rewrite, so nothing was changed.
-            [nothing] deadloader found no hero model with the old camera in the file.
-            [unreadable] The file in the library could not be read.
-           *[not_repaired] The corrected copy still had the old camera, so deadloader discarded it.
-        }
-    .todo = Update the mod if its author has a newer version, or leave it off. The original file was not changed.
+e26 = The camera of this skin couldn’t be repaired.
+    .todo = Update the mod if there’s a newer version, or leave it off. The original file hasn’t changed.
 e27 = The mod didn’t download.
     .why = This file isn’t available on GameBanana right now.
     .todo = Try again later or pick another file on the mod’s page.
-internal = Something went wrong inside deadloader.
-    .why = This is a bug in deadloader. You did nothing wrong.
+internal = Something went wrong in deadloader.
     .todo = Try again. If it keeps happening, report it and include the log entry from Details.
 
 ## Buttons named in the texts above

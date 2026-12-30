@@ -16,6 +16,7 @@
 
   interface Props {
     folder: string;
+    /** The technical cause: copied for a report, not shown. */
     detail: string;
   }
 
@@ -60,7 +61,7 @@
       </div>
       <p class="wz-small">{t('wizard-nw-why-folder')}</p>
       <div class="dl-dialog__details wz-nw-details">
-        <span>{t('wizard-nw-details')}</span><span class="dl-mono">{detail}</span>
+        <span>{t('wizard-nw-details')}</span>
         <Button
           variant="ghost"
           size="sm"

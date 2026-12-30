@@ -119,7 +119,12 @@ describe('the Activity model', () => {
       id: 'E19',
       args: { reason: 'no_response' },
     });
-    expect(entryProblem(request(line({ status: undefined, error: 'dns failed' })))).toMatchObject({ id: 'E6', args: { detail: 'dns failed' } });
+    expect(entryProblem(request(line({ status: undefined, error: 'dns failed' })))).toEqual({ id: 'E6', args: { reason: 'download' } });
+    // Not a download, so it doesn't speak of a mod.
+    expect(entryProblem(request(line({ purpose: 'catalog', status: undefined, error: 'timed out' })))).toEqual({
+      id: 'E6',
+      args: { reason: 'other' },
+    });
     expect(entryProblem(file({ result: 'failed', error: 'Access is denied. (os error 5)' }))).toMatchObject({
       id: 'E18',
       args: { reason: 'access_denied' },

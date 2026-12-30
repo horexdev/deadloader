@@ -15,8 +15,8 @@
   const labels = $derived({
     close: t('errors-close'),
     closeEsc: t('errors-close-esc'),
-    details: t('errors-details'),
-    detailsLog: t('errors-details-log'),
+    files: t('errors-files'),
+    logEntry: t('errors-log-entry'),
     copy: t('errors-copy'),
     copied: t('errors-copied'),
     openActivity: t('errors-open-activity'),
@@ -32,7 +32,7 @@
     what={text.what}
     why={text.why ?? ''}
     todo={text.todo ?? ''}
-    detail={text.detail}
+    files={text.files}
     logId={shown.message.args.log_id}
     actions={shown.actions}
     {labels}

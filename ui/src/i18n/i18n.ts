@@ -250,8 +250,9 @@ export interface MessageText {
   readonly why: string | null;
   /** Always set for errors. */
   readonly todo: string | null;
-  /** Technical details for the Details view, untranslated. */
-  readonly detail: string | null;
+  /** The files the message is about, for the Details view (`args.names`, one per line). The technical cause
+   *  (`args.detail`) is only in the log entry. */
+  readonly files: readonly string[];
 }
 
 function isKnown(id: string): id is MessageId {
@@ -270,11 +271,10 @@ export function describe(message: MessageInput, now: Date = new Date()): Message
     return formatIn(bundle, key, attr, values) ?? formatIn(fallback, key, attr, values);
   };
   const isError = (ERROR_IDS as readonly string[]).includes(id);
-  const detail = args.detail;
   return {
     what: t(key, values),
     why: part('why') ?? (isError ? '' : null),
     todo: part('todo') ?? (isError ? '' : null),
-    detail: detail === undefined ? null : String(detail),
+    files: args.names === undefined ? [] : String(args.names).split('\n'),
   };
 }

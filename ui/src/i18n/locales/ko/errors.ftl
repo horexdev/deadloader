@@ -2,7 +2,8 @@
 errors-close = 닫기
 errors-close-esc = 닫기 (Esc)
 errors-details = 세부 정보
-errors-details-log = 세부 정보 · 로그 항목
+errors-files = 파일
+errors-log-entry = 로그 항목
 errors-copy = 복사
 errors-copied = 복사됨
 errors-open-activity = 활동에서 열기
@@ -15,7 +16,6 @@ errors-limit-size = 푼 크기
 errors-limit-ratio = 압축률
 errors-limit-files = 모드 파일
 errors-limit-entry-ratio = 파일 하나의 압축률
-errors-limit-memory = 압축 풀기에 필요한 메모리
 errors-limit-over = 한도 초과
 errors-limit-within = 한도 이내
 errors-limit-more-than = { $limit } 초과

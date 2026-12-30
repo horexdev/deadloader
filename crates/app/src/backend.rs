@@ -417,6 +417,53 @@ impl Backend {
         log.write(deadloader_core::log::Level::Error, "ui error", fields)
     }
 
+    /// Like [`Backend::reported`], for a start notice that tells of something unreadable.
+    fn notice_reported(&self, notice: Notice) -> Notice {
+        match notice {
+            Notice::SettingsUnreadable { message } => Notice::SettingsUnreadable {
+                message: self.reported(message),
+            },
+            Notice::DamagedFiles { files, .. } => {
+                let ids: Vec<&str> = files.iter().map(|f| f.id.as_str()).collect();
+                let log_id = self.warn(
+                    "library files are missing or damaged",
+                    [("files", serde_json::json!(ids))],
+                );
+                Notice::DamagedFiles { files, log_id }
+            }
+            other => other,
+        }
+    }
+
+    /// A warning in the app log; the id of its entry.
+    fn warn<const N: usize>(
+        &self,
+        msg: &str,
+        fields: [(&str, serde_json::Value); N],
+    ) -> Option<String> {
+        let fields = fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect();
+        self.error_log
+            .get()?
+            .write(deadloader_core::log::Level::Warn, msg, fields)
+    }
+
+    /// The Advanced editor refused `file`: a cause the editor can't point at in the text goes to the log.
+    fn refusal_reported(&self, file: &str, refused: EditRefused) -> EditRefused {
+        match refused {
+            EditRefused::Invalid { detail, .. } => {
+                let log_id = self.warn(
+                    "an edited file was refused",
+                    [("file", file.into()), ("error", detail.as_str().into())],
+                );
+                EditRefused::Invalid { detail, log_id }
+            }
+            EditRefused::Failed { message } => EditRefused::Failed {
+                message: self.reported(message),
+            },
+            shown_in_the_editor => shown_in_the_editor,
+        }
+    }
+
     /// What the start found, with N6 for foreign items in the game's mod folder; empty after the first call.
     /// N6 is not sent at the first run: the wizard is on screen then, and its setup step lists these files itself.
     pub fn take_notices(&self) -> Vec<Notice> {
@@ -428,7 +475,11 @@ impl Backend {
         } else {
             self.foreign_to_report()
         };
-        let mut notices = std::mem::take(&mut *lock(&self.notices));
+        // The log isn't known yet when the library is opened, so what the start could not read is written now.
+        let mut notices: Vec<Notice> = std::mem::take(&mut *lock(&self.notices))
+            .into_iter()
+            .map(|notice| self.notice_reported(notice))
+            .collect();
         if foreign > 0 {
             notices.push(Notice::Foreign { files: foreign });
         }
@@ -893,7 +944,8 @@ impl Backend {
         self.with(|s| Ok(s.profile_names()))
     }
 
-    /// Imports each dropped or chosen file as its own mod, named after the file. One failure doesn't stop the rest.
+    /// Imports each dropped or chosen file as its own mod, named after the file. One failure doesn't stop the rest;
+    /// each is written to the log with the file it is about.
     pub fn import_paths(
         &self,
         paths: &[PathBuf],
@@ -916,7 +968,13 @@ impl Backend {
         {
             self.follow_up_edit()?;
         }
-        Ok(outcomes)
+        Ok(outcomes
+            .into_iter()
+            .zip(paths)
+            .map(|(outcome, path)| {
+                outcome.map_err(|m| self.reported(m.arg("source", path.display())))
+            })
+            .collect())
     }
 
     /// A verified download from the catalog joins the library and, like any edit, the game at once when it can (F2,
@@ -1553,7 +1611,7 @@ impl Backend {
         if result.is_ok() {
             self.tell_listeners()?;
         }
-        Ok(result)
+        Ok(result.map_err(|e| self.refusal_reported("settings.json", e)))
     }
 
     /// The Advanced save of `manifest.json` (156).
@@ -1562,7 +1620,8 @@ impl Backend {
         text: &str,
     ) -> Result<Result<EditSaved, EditRefused>, UserMessage> {
         let at = deadloader_core::log::SystemClock.now();
-        self.with(|s| Ok(s.save_manifest_text(text, at)))
+        let result = self.with(|s| Ok(s.save_manifest_text(text, at)))?;
+        Ok(result.map_err(|e| self.refusal_reported("manifest.json", e)))
     }
 
     /// "Reset all settings" (100, 156): the dated backup, and the settings now.
@@ -3408,6 +3467,120 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_file_that_could_not_be_added_is_in_the_log_with_its_cause() {
+        let f = Fixture::new("batchlog");
+        let backend = f.backend(&FakeGame::default());
+        let lines = Arc::new(Lines::default());
+        backend.log_errors_to(Arc::clone(&lines) as Arc<dyn deadloader_catalog::AppLog>);
+        let text = f.dir.join("notes.txt");
+        std::fs::write(&text, "not a mod").expect("txt");
+        let outcomes = backend
+            .import_paths(&[text, f.mod_file("haze.vpk", "models/haze/body.vmdl_c")])
+            .expect("imported");
+        // The message names its entry, so the screen has no need for the technical text.
+        let refused = outcomes[0].as_ref().expect_err("refused");
+        assert_eq!(
+            refused.args.get("log_id").map(String::as_str),
+            Some("app-1")
+        );
+        let got = lines.0.lock().expect("lines").clone();
+        assert_eq!(got.len(), 1, "only the file that failed: {got:?}");
+        let args = &got[0].2["args"];
+        assert!(args["detail"].as_str().is_some_and(|d| !d.is_empty()));
+        assert!(
+            args["source"]
+                .as_str()
+                .is_some_and(|s| s.ends_with("notes.txt")),
+            "{args}"
+        );
+    }
+
+    #[test]
+    fn a_text_the_editor_refused_is_in_the_log_with_its_cause() {
+        use deadloader_core::session::EditRefused;
+        let f = Fixture::new("refusedlog");
+        let backend = f.backend(&FakeGame::default());
+        let lines = Arc::new(Lines::default());
+        backend.log_errors_to(Arc::clone(&lines) as Arc<dyn deadloader_catalog::AppLog>);
+        backend
+            .import_paths(&[f.mod_file("haze.vpk", "models/haze/body.vmdl_c")])
+            .expect("imported");
+        let unsafe_path = backend.manifest_text().expect("text").replacen(
+            "\"library_path\": \"library/",
+            "\"library_path\": \"../",
+            1,
+        );
+        let refused = backend
+            .save_manifest_text(&unsafe_path)
+            .expect("answered")
+            .expect_err("not a manifest");
+        let EditRefused::Invalid { detail, log_id } = refused else {
+            panic!("{refused:?}");
+        };
+        assert_eq!(log_id.as_deref(), Some("app-1"));
+        // A typo while editing is shown in the editor itself: line and column, nothing to look up.
+        assert!(matches!(
+            backend.save_settings_text("{ broken").expect("answered"),
+            Err(EditRefused::Json { .. })
+        ));
+        let got = lines.0.lock().expect("lines").clone();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].2["file"], "manifest.json");
+        assert_eq!(got[0].2["error"], detail);
+    }
+
+    #[test]
+    fn what_the_start_could_not_read_is_in_the_log_and_the_notices_name_the_entry() {
+        use crate::events::Notice;
+        let f = Fixture::new("startlog");
+        let backend = f.backend(&FakeGame::default());
+        backend
+            .import_paths(&[f.mod_file("haze.vpk", "models/haze/body.vmdl_c")])
+            .expect("imported");
+        let file = backend.library().expect("library").mods[0].files[0]
+            .id
+            .clone();
+        drop(backend);
+        let data = f.dir.join("deadloader-data");
+        std::fs::write(data.join("settings.json"), "{ broken").expect("settings");
+        std::fs::rename(data.join("library"), f.dir.join("moved")).expect("files gone");
+
+        let backend = f.backend(&FakeGame::default());
+        let lines = Arc::new(Lines::default());
+        backend.log_errors_to(Arc::clone(&lines) as Arc<dyn deadloader_catalog::AppLog>);
+        let notices = backend.take_notices();
+        let got = lines.0.lock().expect("lines").clone();
+        assert_eq!(got.len(), 2, "{got:?}");
+
+        let Some(Notice::SettingsUnreadable { message }) = notices
+            .iter()
+            .find(|n| matches!(n, Notice::SettingsUnreadable { .. }))
+        else {
+            panic!("{notices:?}");
+        };
+        assert_eq!(
+            message.args.get("log_id").map(String::as_str),
+            Some("app-1")
+        );
+        assert_eq!(got[0].2["message"], "E23");
+        assert!(got[0].2["args"]["detail"].is_string());
+
+        // The person knows the mod and the file they added; the id is for the log.
+        let Some(Notice::DamagedFiles { files, log_id }) = notices
+            .iter()
+            .find(|n| matches!(n, Notice::DamagedFiles { .. }))
+        else {
+            panic!("{notices:?}");
+        };
+        assert_eq!(log_id.as_deref(), Some("app-2"));
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].id, file);
+        assert_eq!(files[0].mod_name, "haze");
+        assert_eq!(files[0].archive_name, "haze.vpk");
+        assert_eq!(got[1].2["files"][0], file.as_str());
+    }
+
+    #[test]
     fn favourites_are_kept_between_starts() {
         let f = Fixture::new("favourites");
         let backend = f.backend(&FakeGame::default());
@@ -3508,7 +3681,9 @@ pub(crate) mod tests {
 
     /// The app log of these tests: every line it was given, ids `app-1`, `app-2`…
     #[derive(Default)]
-    struct Lines(std::sync::Mutex<Vec<(deadloader_core::log::Level, String, serde_json::Value)>>);
+    pub(crate) struct Lines(
+        pub(crate) std::sync::Mutex<Vec<(deadloader_core::log::Level, String, serde_json::Value)>>,
+    );
 
     impl deadloader_catalog::AppLog for Lines {
         fn write(

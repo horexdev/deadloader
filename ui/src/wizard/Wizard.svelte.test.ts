@@ -290,6 +290,8 @@ describe('E1, no write permission', () => {
     const { target } = render(NoWrite, props);
     expect(target.textContent).toContain('deadloader can’t save its data.');
     expect(target.textContent).toContain('Not saved to the log');
+    // The technical cause can be copied for a report; it isn't on the screen.
+    expect(target.textContent).not.toContain('Access is denied');
     expect(one(target, '.dl-path__tip').textContent).toBe(String.raw`C:\Program Files\deadloader`);
   });
 

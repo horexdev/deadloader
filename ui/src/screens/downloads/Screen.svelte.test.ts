@@ -112,7 +112,7 @@ describe('the Downloads screen (S6)', () => {
     const app = await start('downloads');
     const { target } = render(Screen, { app });
     const row = rowNamed(target, 'Dynamo — Neon Rider');
-    expect(plain(one(row, '.error').textContent)).toContain('Can’t unpack RAR archives on this PC.');
+    expect(plain(one(row, '.error').textContent)).toContain('deadloader can’t unpack this RAR archive.');
     click(one(row, '.error button'));
     await vi.waitFor(() => expect(calls.at(-1)?.args).toMatchObject({ action: 'retry' }));
     const big = rowNamed(target, 'Lady Geist — Ember Coat');

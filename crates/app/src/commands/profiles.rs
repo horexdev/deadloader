@@ -125,6 +125,7 @@ pub async fn profile_download_missing(
 ) -> Reply<MissingStarted> {
     let downloads = Arc::clone(downloads.inner());
     let reporter = Arc::clone(backend.inner());
+    let logger = Arc::clone(&reporter);
     let reply = on_catalog(slot, move |c| {
         let catalog = c.wait()?;
         let (tasks, mut failed) = crate::downloads::tasks_for_missing(
@@ -154,6 +155,9 @@ pub async fn profile_download_missing(
                     message: deadloader_core::message::ToUserMessage::user_message(&e),
                 }),
             }
+        }
+        for not_started in &mut failed {
+            not_started.message = logger.reported(not_started.message.clone());
         }
         Ok(MissingStarted {
             tasks: started,
