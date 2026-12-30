@@ -208,6 +208,8 @@ export type UiEvent =
   | { event: 'download'; data: DownloadEvent }
   | { event: 'installed'; data: { task: TaskId; installed: Installed } }
   | { event: 'updates'; data: UpdateReport }
+  /** The library changed, and the last check's report with it; GameBanana was not asked again. */
+  | { event: 'updates_changed'; data: UpdateReport }
   | { event: 'update_step'; data: { task: TaskId | null; step: UpdateStep } }
   | { event: 'log'; data: { kinds: LogKind[] } }
   | { event: 'applying'; data: Applying }
@@ -636,6 +638,8 @@ export type Proposed =
 
 export type UpdateStep =
   | { kind: 'applied'; mod_id: string; changed: Changed }
+  /** "Update" was pressed again for an update that is in the library. */
+  | { kind: 'already_installed'; mod_id: string; changed: Changed }
   | {
       kind: 'needs_mapping';
       mod_id: string;

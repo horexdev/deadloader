@@ -113,6 +113,7 @@ library-d5-confirm-map = Использовать эти файлы
 library-update-downloading = Обновление { $name } скачивается. Оно будет установлено, когда загрузится.
 library-updated = { $name } обновлён
 library-updated-text = Активен во всех профилях, где была старая версия. Старая версия сохранена, и вернуться к ней можно в сведениях о моде.
+library-update-already = Это обновление уже установлено
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name }: включён

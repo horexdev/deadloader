@@ -113,6 +113,7 @@ library-d5-confirm-map = Bu dosyaları kullan
 library-update-downloading = { $name } güncellemesi indiriliyor. Geldiğinde yüklenecek.
 library-updated = { $name } güncellendi
 library-updated-text = Eski sürümü kullanan her profilde etkin. Eski sürüm saklanıyor ve mod ayrıntılarından ona dönebilirsiniz.
+library-update-already = Bu güncelleme zaten yüklü
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name } açık

@@ -99,7 +99,11 @@ e5 = GameBanana est surchargé.
                 }
            *[later] deadloader réessaie dans un instant.
         }
-e6 = Échec du téléchargement.
+e6 =
+    { $reason ->
+        [gave_up] Le mod n’a pas été téléchargé.
+       *[other] Échec du téléchargement.
+    }
     .why =
         { $reason ->
             [local_mode] Le mode local est activé et deadloader ne se connecte pas à Internet.
@@ -109,11 +113,13 @@ e6 = Échec du téléchargement.
             [timeout] Le serveur a mis trop de temps à répondre.
             [connection_lost] La connexion a été perdue.
             [http_status] Le serveur a répondu par une erreur (HTTP { $status }).
+            [gave_up] { "" }
            *[other] Le téléchargement a été interrompu.
         }
     .todo =
         { $reason ->
             [local_mode] Activez le catalogue dans Paramètres pour télécharger des mods.
+            [gave_up] Vérifiez votre connexion Internet et réessayez.
            *[other] Il reprend là où il s’est arrêté.
         }
 e7 = Le fichier téléchargé est endommagé.
@@ -268,6 +274,9 @@ e26 = La caméra de ce skin n’a pas pu être réparée.
            *[not_repaired] La copie corrigée avait toujours l’ancienne caméra ; deadloader l’a supprimée.
         }
     .todo = Mettez le mod à jour si son auteur propose une version plus récente, ou laissez-le désactivé. Le fichier d’origine n’a pas été modifié.
+e27 = Le mod n’a pas été téléchargé.
+    .why = Ce fichier n’est pas disponible sur GameBanana pour le moment.
+    .todo = Réessayez plus tard ou choisissez un autre fichier sur la page du mod.
 internal = Une erreur s’est produite dans deadloader.
     .why = C’est un bug de deadloader. Vous n’avez rien fait de mal.
     .todo = Réessayez. Si cela continue, signalez-le en joignant l’entrée du journal indiquée dans Détails.
