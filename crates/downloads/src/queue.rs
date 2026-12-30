@@ -114,7 +114,7 @@ pub(crate) struct Task {
     furthest: u64,
     /// Failures in a row without progress: the wait before the next attempt grows with them.
     failures: u32,
-    /// Those of them that count towards giving up (not the ones of being offline).
+    /// Those of them that count towards giving up (not those of an outage).
     fruitless: u32,
     /// Set while a worker runs the task.
     control: Option<Arc<Control>>,
@@ -310,7 +310,7 @@ impl Shared {
             Outcome::Failed(mut error) => {
                 task.failures += 1;
                 let failures = task.failures;
-                if matches!(error.recovery(), Recovery::Automatic { .. }) && !error.is_offline() {
+                if matches!(error.recovery(), Recovery::Automatic { .. }) && !error.is_outage() {
                     task.fruitless += 1;
                     if task.fruitless >= self.timing.give_up_after {
                         error = DownloadError::GaveUp {

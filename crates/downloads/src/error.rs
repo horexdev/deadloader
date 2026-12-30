@@ -92,12 +92,15 @@ impl DownloadError {
         }
     }
 
-    /// No answer came at all, which is what being offline looks like. It ends when the network is back, so it is no
-    /// reason to give up.
-    pub(crate) fn is_offline(&self) -> bool {
+    /// The network or the server is out: no answer came at all (what being offline looks like), or the server is busy
+    /// or broken (429, 5xx). It says nothing about this download and ends without the user, so it is no reason to
+    /// give up.
+    pub(crate) fn is_outage(&self) -> bool {
         matches!(
             self,
-            Self::Net(NetError::LocalMode | NetError::Transport { .. })
+            Self::Net(
+                NetError::LocalMode | NetError::Transport { .. } | NetError::Unavailable { .. }
+            )
         )
     }
 }
@@ -358,20 +361,20 @@ mod tests {
     }
 
     #[test]
-    fn only_a_request_without_any_answer_is_offline() {
-        assert!(transport(TransportErrorKind::Dns).is_offline());
-        assert!(DownloadError::Net(NetError::LocalMode).is_offline());
+    fn an_outage_is_the_network_or_the_server_and_not_a_broken_transfer() {
+        assert!(transport(TransportErrorKind::Dns).is_outage());
+        assert!(DownloadError::Net(NetError::LocalMode).is_outage());
         let lost = DownloadError::ConnectionLost {
             detail: "reset".into(),
         };
-        assert!(!lost.is_offline());
+        assert!(!lost.is_outage());
         let busy = DownloadError::Net(NetError::Unavailable {
             host: host("gamebanana.com"),
             status: 503,
             attempts: 6,
             retry_after: None,
         });
-        assert!(!busy.is_offline());
+        assert!(busy.is_outage());
     }
 
     #[test]

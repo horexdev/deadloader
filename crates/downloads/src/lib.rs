@@ -154,7 +154,7 @@ pub struct Timing {
     pub retry_base: Duration,
     pub retry_max: Duration,
     /// After this many failures in a row without a byte more than before, the task stops and waits for the user's
-    /// Retry. Being offline doesn't count.
+    /// Retry. Being offline and a server that is down or busy don't count.
     pub give_up_after: u32,
 }
 

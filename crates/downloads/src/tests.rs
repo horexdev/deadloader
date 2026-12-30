@@ -1297,6 +1297,34 @@ fn being_offline_waits_for_as_long_as_it_takes() {
 }
 
 #[test]
+fn a_server_that_is_down_is_waited_for_like_the_network() {
+    let mut h = Harness::new("down-long");
+    h.open();
+    let bytes = content(5000, 46);
+    // The client asks twice before it says that the server is busy.
+    for _ in 0..60 {
+        h.server.fault(&url(1), Fault::Status(503));
+    }
+    // One broken connection after the outage is the first failure of its kind.
+    h.server.fault(&url(1), Fault::CutAfter(0));
+    let id = h.add(1, &bytes);
+    let mut seen = 0;
+    for n in 1..=30 {
+        let state = next_failure(&h, id, &mut seen);
+        let wait = wait_of(&state);
+        assert!(wait.is_some_and(|s| s <= 300), "attempt {n}: {state:?}");
+        assert_eq!(message_of(Some(state)).id, MessageId::E5, "attempt {n}");
+    }
+    let state = next_failure(&h, id, &mut seen);
+    assert!(wait_of(&state).is_some(), "{state:?}");
+    h.dl().shared().wait_idle();
+    // It goes on by itself, without Retry.
+    h.pass(Duration::from_secs(300));
+    h.events.wait("done", removed(id));
+    assert_eq!(h.hook.contents(), [bytes]);
+}
+
+#[test]
 fn a_stalled_connection_times_out_and_waits() {
     let mut h = Harness::new("stall");
     h.config.timing.idle_timeout = Duration::from_millis(200);
