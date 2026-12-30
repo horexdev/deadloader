@@ -347,7 +347,7 @@ describe('the Profiles screen (S5)', () => {
   it('importing without the missing mods closes D9; the selected profile in the list says the rest', async () => {
     const { app, target } = await start('profiles-missing-mods');
     app.toasts = []; // what the start found
-    click(all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement);
+    click(all(target, '.header button').find((b) => b.textContent?.includes('From a file')) as HTMLElement);
     await vi.waitFor(() => expect(document.body.querySelector('.dl-dialog')).not.toBeNull());
     const without = all(document.body, '.dl-dialog__foot button').find((b) => /without/i.test(b.textContent ?? ''));
     click(without as HTMLElement);
