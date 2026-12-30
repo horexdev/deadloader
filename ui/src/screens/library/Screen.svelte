@@ -110,7 +110,10 @@
     void checkGameinfo(false);
     const key = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]');
-      if (event.key === '/' && !typing && !layerOpen() && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (layerOpen() || event.altKey || event.metaKey) {
+        return;
+      }
+      if (event.ctrlKey ? event.key === 'f' : event.key === '/' && !typing) {
         event.preventDefault();
         search?.focus();
       }
@@ -226,8 +229,8 @@
     }
   }
 
-  function foreignFolder(item: ForeignItem): void {
-    libraryApi.show({ kind: 'foreign', name: item.name }, false).catch((error: unknown) => app.fail(error));
+  function foreignFolder(item: ForeignItem): Promise<unknown> {
+    return libraryApi.show({ kind: 'foreign', name: item.name }, false).catch((error: unknown) => app.fail(error));
   }
 
   /** D10: opens on a gameinfo.gi changed by another program, once per visit unless something finds it again. */
@@ -261,8 +264,8 @@
     }
   }
 
-  function gameinfoFile(asFile: boolean): void {
-    libraryApi.show({ kind: 'gameinfo' }, asFile).catch((error: unknown) => app.fail(error));
+  function gameinfoFile(asFile: boolean): Promise<unknown> {
+    return libraryApi.show({ kind: 'gameinfo' }, asFile).catch((error: unknown) => app.fail(error));
   }
 
   // ---- S9
@@ -569,8 +572,8 @@
     }
   }
 
-  function showFolder(mod: ModView): void {
-    libraryApi.show({ kind: 'mod_files', mod_id: mod.id }, false).catch((error: unknown) => app.fail(error));
+  function showFolder(mod: ModView): Promise<unknown> {
+    return libraryApi.show({ kind: 'mod_files', mod_id: mod.id }, false).catch((error: unknown) => app.fail(error));
   }
 
   function modPage(mod: ModView): void {
@@ -617,6 +620,9 @@
     apply: once(() => app.apply()),
     undoAll: once(() => app.undoApplied()),
     remove: once(askDelete),
+    folder: once(showFolder, (mod) => mod.id),
+    foreignFolder: once(foreignFolder, (item) => item.name),
+    gameinfoFile: once(gameinfoFile, String),
     variant: once(variant, (mod, file) => `${mod.id}/${file}`),
     // Undo appears where the button of the change was: together they are one press.
     conflict: once((work: () => void) => work()),
@@ -768,7 +774,7 @@
         onopen={(mod) => open(mod.id)}
         onupdate={(mod) => (updating = mod)}
         onmodpage={modPage}
-        onfolder={showFolder}
+        onfolder={(mod) => void press.folder(mod)}
         ondelete={(mod) => void press.remove(mod, null)}
       >
         {#snippet emptyProfile()}
@@ -793,7 +799,7 @@
       </div>
     {/if}
     {#if foreign.length > 0}
-      <Foreign items={foreign} ontake={(item) => (taking = item)} onleave={(item) => void press.leave(item)} onfolder={foreignFolder} />
+      <Foreign items={foreign} ontake={(item) => (taking = item)} onleave={(item) => void press.leave(item)} onfolder={(item) => void press.foreignFolder(item)} />
     {/if}
   </div>
 
@@ -829,7 +835,7 @@
         onclose={closeDetails}
         back={() => rowOf(id)}
         ondelete={(files) => void press.remove(details, files)}
-        onfolder={() => showFolder(details)}
+        onfolder={() => void press.folder(details)}
         onmodpage={() => modPage(details)}
         onoverlaps={() => openOverlaps(id)}
         onrename={(next) => rename(details, next)}
@@ -868,8 +874,8 @@
     checking={checkingGameinfo}
     onverify={() => void press.verify()}
     oncheck={() => void checkGameinfo(true)}
-    onfile={() => gameinfoFile(true)}
-    onfolder={() => gameinfoFile(false)}
+    onfile={() => void press.gameinfoFile(true)}
+    onfolder={() => void press.gameinfoFile(false)}
     oncancel={() => {
       d10 = null;
       d10Dismissed = true;

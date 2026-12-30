@@ -696,6 +696,34 @@ describe('the Library screen', () => {
       expect(target.querySelector('aside')).toBeNull();
     });
 
+    it('can’t be cancelled while it runs, and says that it goes on when it takes long', async () => {
+      const { library } = await import('../../lib/api');
+      const target = await start();
+      await choose(target, 'Celeste — Coral Reef', 'Delete mod');
+      const remove = vi.spyOn(library, 'remove').mockReturnValue(new Promise(() => undefined));
+      const dialog = one(document.body, '[role=alertdialog]');
+      const said = () => dialog.querySelector('[role=status]')?.textContent;
+      expect(button(dialog, 'Cancel').disabled).toBe(false);
+      expect(said(), 'its room is kept before the work starts').toBe('');
+      vi.useFakeTimers();
+      try {
+        click(all(dialog, 'button').at(-1) as HTMLElement);
+        await vi.advanceTimersByTimeAsync(100);
+        flushSync();
+        expect(remove).toHaveBeenCalledTimes(1);
+        expect(button(dialog, 'Cancel').disabled).toBe(true);
+        expect(said()).toBe('');
+        await vi.advanceTimersByTimeAsync(1000);
+        flushSync();
+        expect(said()).toContain('Still working');
+        keydown(dialog, 'Escape');
+        flushSync();
+        expect(document.body.contains(dialog)).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('from its menu leaves the list where it is, with the focus on the next row', async () => {
       const target = await start();
       one(target, '.viewport').scrollTop = 60;
@@ -990,7 +1018,42 @@ describe('the Library screen', () => {
     expect(document.activeElement).toBe(rows()[1]);
   });
 
+  it('goes to the search with / and with Ctrl+F, but not under a dialog', async () => {
+    const target = await start();
+    const search = one(target, 'input[type=search]');
+    keydown(document.body, '/');
+    expect(document.activeElement).toBe(search);
+    search.blur();
+    keydown(row(target, 'Celeste — Coral Reef'), 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(search);
+    // From another field too: there "/" is a letter, Ctrl+F isn't.
+    router.open('library', 'local-1');
+    await settle();
+    const field = one<HTMLInputElement>(target, 'aside input[type=text], aside input:not([type])');
+    field.focus();
+    keydown(field, '/');
+    expect(document.activeElement).toBe(field);
+    keydown(field, 'f', { ctrlKey: true });
+    expect(document.activeElement).toBe(search);
+    await choose(target, 'Celeste — Coral Reef', 'Delete mod');
+    keydown(document.activeElement ?? document.body, 'f', { ctrlKey: true });
+    expect(document.activeElement).not.toBe(search);
+  });
+
   describe('a double click runs it once', () => {
+    it('Open folder', async () => {
+      const { library } = await import('../../lib/api');
+      const show = vi.spyOn(library, 'show').mockResolvedValue(null);
+      const target = await start();
+      router.open('library', 'gb-710003');
+      await settle();
+      await doubleClick(() => button(one(target, 'aside'), 'Open folder'));
+      expect(show).toHaveBeenCalledTimes(1);
+      // Another mod's folder doesn't wait for it.
+      await choose(target, 'Lash — Velvet Dusk', 'Open folder');
+      expect(show).toHaveBeenCalledTimes(2);
+    });
+
     it('Add from your PC, Check for updates and Fix now', async () => {
       const { api, library, updates } = await import('../../lib/api');
       const add = vi.spyOn(api, 'addFromDisk').mockResolvedValue([]);

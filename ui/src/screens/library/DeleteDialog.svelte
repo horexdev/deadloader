@@ -3,7 +3,7 @@
 <script lang="ts">
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { RemovalPlan } from '../../lib/api';
-  import { Button, Dialog, SegmentedControl } from '../../lib/components';
+  import { Button, Dialog, SegmentedControl, StillWorking } from '../../lib/components';
   import { formatList, formatSize, t } from '../../i18n';
 
   export type Deletion = 'permanent' | 'recycle_bin';
@@ -26,7 +26,7 @@
   const title = $derived(plan.removes_mod ? t('library-d6-title', { name }) : t('library-d6-files-title', { name }));
 </script>
 
-<Dialog {title} kind="danger" icon={Trash2} {oncancel}>
+<Dialog {title} kind="danger" size="md" icon={Trash2} closeOnEscape={!busy} {oncancel}>
   <p>
     {t('library-d6-what', { count: plan.files.length, size: formatSize(plan.bytes) })}
     {plan.profiles.length > 0
@@ -41,12 +41,16 @@
         { value: 'permanent', label: t('library-d6-permanently') },
         { value: 'recycle_bin', label: t('library-d6-recycle-bin') },
       ]}
+      disabled={busy}
       bind:value={where}
     />
     <span class="dl-field__hint">{where === 'permanent' ? t('library-d6-permanent-hint') : t('library-d6-bin-hint')}</span>
   </div>
+  {#snippet footerStart()}
+    <StillWorking {busy} />
+  {/snippet}
   {#snippet footer()}
-    <Button label={t('library-cancel')} onclick={oncancel} />
+    <Button label={t('library-cancel')} disabled={busy} onclick={oncancel} />
     <Button
       variant="danger"
       icon={Trash2}
