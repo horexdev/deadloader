@@ -389,6 +389,7 @@ settings-d8-hint = 단어가 일치하면 삭제 버튼이 활성화됩니다.
 settings-d8-hint-ok = 확인했습니다. 되돌릴 수 없습니다.
 settings-d8-type-first = 먼저 "{ $word }"을(를) 입력하세요
 settings-d8-deleting = 삭제하는 중…
+settings-still-working = 아직 진행 중입니다. 끝나면 저절로 닫힙니다.
 settings-d8-confirm = 삭제하고 닫기
 settings-d8-confirm-rollback = 롤백, 삭제 후 닫기
 

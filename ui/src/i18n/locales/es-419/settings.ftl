@@ -396,6 +396,7 @@ settings-d8-hint = El botón de eliminar se desbloquea cuando la palabra coincid
 settings-d8-hint-ok = Confirmado. No se puede deshacer.
 settings-d8-type-first = Escribe primero "{ $word }"
 settings-d8-deleting = Eliminando…
+settings-still-working = Sigue en marcha. La ventana se cierra sola al terminar.
 settings-d8-confirm = Eliminar y cerrar
 settings-d8-confirm-rollback = Revertir, eliminar y cerrar
 

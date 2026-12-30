@@ -7,7 +7,7 @@ vi.mock('@tauri-apps/api/core', () => import('../../mock/core'));
 const { default: Screen } = await import('./Screen.svelte');
 const { app } = await import('../../lib/app.svelte');
 const { invoke, resetMock } = await import('../../mock/core');
-const { render, click, doubleClick, all, one } = await import('../../lib/test/render');
+const { render, click, doubleClick, laterPress, all, one } = await import('../../lib/test/render');
 
 /** Lets the mock core answer and the screen render what came back. */
 async function settle(): Promise<void> {
@@ -36,6 +36,11 @@ async function open(section: string, scenario?: string): Promise<HTMLElement> {
   await settle();
   return target;
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('the Settings screen', () => {
   it('offers no control for what deadloader does not do: GIF autoplay, downloading updates ahead', async () => {
@@ -155,6 +160,7 @@ describe('the Settings screen', () => {
     expect(target.textContent).toContain('Enter the host name only');
     input.value = 'files.example.com';
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    laterPress();
     click(button(target, 'Add'));
     await settle();
     expect((await invoke<{ advanced: { extra_allowed_domains: string[] } }>('settings')).advanced.extra_allowed_domains).toEqual([
@@ -206,15 +212,9 @@ describe('the Settings screen', () => {
     const ask = vi.spyOn(maintenance, 'gameFolderDialog').mockResolvedValue(null);
     await doubleClick(() => button(target, 'Add manually…'));
     expect(ask).toHaveBeenCalledTimes(1);
-    ask.mockRestore();
   });
 
   describe('work that takes long says that it goes on', () => {
-    afterEach(() => {
-      vi.useRealTimers();
-      vi.restoreAllMocks();
-    });
-
     const working = () => document.body.querySelector('[role="alertdialog"] [role="status"]')?.textContent?.trim() ?? null;
 
     it('Roll back', async () => {

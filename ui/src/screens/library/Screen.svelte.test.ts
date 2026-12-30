@@ -16,7 +16,7 @@ const { app } = await import('../../lib/app.svelte');
 const { router } = await import('../../lib/router.svelte');
 const { devtools, invoke, resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, doubleClick, fire, keydown, one, openDialog, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, fire, keydown, laterPress, one, openDialog, render } = await import('../../lib/test/render');
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 6; i += 1) {
@@ -59,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   devtools.setGameRunning(false);
 });
 
@@ -251,6 +252,7 @@ describe('the Library screen', () => {
     await settle();
     expect(panel.textContent).toContain('Done. Yamato — Porcelain now wins');
     expect(all(panel, 'button').some((b) => b.textContent?.includes('Move'))).toBe(false);
+    laterPress();
     click(button(panel, 'Undo'));
     await settle();
     expect(app.library?.conflicts[0]?.winner_mod).toBe('gb-710002');
@@ -486,7 +488,6 @@ describe('the Library screen', () => {
       fixNow.click();
       await settle();
       expect(fix.mock.calls.filter(([now]) => now)).toHaveLength(1);
-      vi.restoreAllMocks();
     });
 
     it('Apply, and undoing one waiting change leaves the next one alone', async () => {
@@ -502,7 +503,6 @@ describe('the Library screen', () => {
       const revert = vi.spyOn(library, 'revert');
       await doubleClick(() => target.querySelector('.panel button[aria-label="Undo this change"]'));
       expect(revert).toHaveBeenCalledTimes(1);
-      vi.restoreAllMocks();
     });
   });
 

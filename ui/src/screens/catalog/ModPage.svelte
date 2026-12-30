@@ -41,6 +41,7 @@
   } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
   import { openLink } from '../../lib/links';
+  import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
   import { describe, formatDate, formatList, formatNumber, formatSize, t } from '../../i18n';
   import Description from './Description.svelte';
@@ -188,6 +189,11 @@
     }
   }
 
+  /** What the buttons start: a double click starts it once. */
+  const pressRetry = once(retry);
+  const pressInstall = once(install, (file) => String(file.id));
+  const pressSwitch = once(switchTo, (file) => file);
+
   function openInLibrary(): void {
     if (mod) {
       router.open('library', mod.id);
@@ -309,7 +315,7 @@
   {#if saved !== null && page}
     <Banner kind="neutral" icon={WifiOff} title={t('catalog-page-offline', { date: formatDate(saved) })} text={t('catalog-page-offline-why')}>
       {#snippet actions()}
-        <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void retry()} />
+        <Button label={t('catalog-try-again')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
       {/snippet}
     </Banner>
   {/if}
@@ -361,7 +367,7 @@
       <EmptyState icon={errorKind === 'offline' ? WifiOff : CircleX} title={errorText.what} text={errorText.why ?? undefined} error level={2}>
         {#snippet actions()}
           {#if errorKind !== 'local_mode'}
-            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
+            <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           {/if}
           <Button label={t('catalog-back')} onclick={back} />
         {/snippet}
@@ -598,7 +604,7 @@
         size="sm"
         aria-label={t('catalog-file-switch-label', { file: file.file_name })}
         title={t('catalog-file-switch-title')}
-        onclick={() => void switchTo(action.file)}
+        onclick={() => void pressSwitch(action.file)}
       />
     {:else if action.kind === 'update'}
       <Button label={t('catalog-file-update')} size="sm" icon={CircleArrowUp} title={t('catalog-file-update-title')} onclick={openInLibrary} />
@@ -617,7 +623,7 @@
         unavailable={!canInstall}
         aria-label={t('catalog-file-install-label', { file: file.file_name })}
         title={canInstall ? t('catalog-file-install-title') : t('catalog-file-install-offline')}
-        onclick={() => void install(file)}
+        onclick={() => void pressInstall(file)}
       />
     {/if}
   </div>

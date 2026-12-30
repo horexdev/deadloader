@@ -3,6 +3,7 @@
 
 import type { ErrorAction } from './components/ErrorDialog.svelte';
 import type { ToastData } from './components/ToastStack.svelte';
+import { once } from './once';
 import { router } from './router.svelte';
 import Undo2 from '@lucide/svelte/icons/undo-2';
 import { describe, t } from '../i18n';
@@ -612,8 +613,11 @@ export class AppState {
     return this.#messageOf(error);
   }
 
-  /** Play: D13 first when a profile switch would take mods out of the game (146), otherwise at once. */
-  async requestPlay(): Promise<void> {
+  /** Play: D13 first when a profile switch would take mods out of the game (146), otherwise at once. Pressed again
+   *  while it looks at the switch, it does nothing. */
+  readonly requestPlay = once(() => this.#askAndPlay());
+
+  async #askAndPlay(): Promise<void> {
     if (this.playing || this.game?.running) {
       return;
     }
@@ -635,11 +639,17 @@ export class AppState {
   }
 
   async confirmPlay(): Promise<void> {
+    if (!this.confirm) {
+      return;
+    }
     this.confirm = null;
     await this.play();
   }
 
   async play(): Promise<void> {
+    if (this.playing) {
+      return;
+    }
     this.playing = true;
     try {
       const result = await shell.play();
@@ -655,7 +665,11 @@ export class AppState {
 
   toast(toast: Omit<ToastData, 'id'>): void {
     this.#toastId += 1;
-    this.toasts = [...this.toasts, { ...toast, id: String(this.#toastId) }];
+    const { action } = toast;
+    this.toasts = [
+      ...this.toasts,
+      { ...toast, ...(action ? { action: { ...action, onclick: once(action.onclick) } } : {}), id: String(this.#toastId) },
+    ];
   }
 
   dismiss(id: string): void {

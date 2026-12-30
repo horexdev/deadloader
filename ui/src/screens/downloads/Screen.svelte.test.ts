@@ -1,5 +1,5 @@
 import { flushSync } from 'svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The screen talks to the mock core, the same one `pnpm dev:mock` uses; calls are recorded.
 const calls: { command: string; args: Record<string, unknown> }[] = [];
@@ -17,7 +17,7 @@ vi.mock('@tauri-apps/api/core', async () => {
 const { AppState } = await import('../../lib/app.svelte');
 const { resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, doubleClick, one, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, laterPress, one, render } = await import('../../lib/test/render');
 
 async function start(scenario: string | null) {
   history.replaceState(null, '', scenario ? `/?scenario=${scenario}` : '/');
@@ -41,6 +41,10 @@ function rowNamed(target: HTMLElement, name: string): HTMLElement {
 
 beforeEach(() => {
   calls.length = 0;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('the Downloads screen (S6)', () => {
@@ -140,6 +144,8 @@ describe('the Downloads screen (S6)', () => {
     const { target } = render(Screen, { app });
     for (const name of ['Abrams — Brass Knight', 'Wraith — Ashen Veil']) {
       click(one(rowNamed(target, name), 'button[aria-label^="Cancel download of"]'));
+      laterPress();
+      await vi.waitFor(() => expect(app.tasks.some((task) => task.meta.mod_name === name)).toBe(false));
     }
     await vi.waitFor(() => expect(calls.filter((c) => c.args.action === 'cancel')).toHaveLength(2));
     await vi.waitFor(() => expect(app.tasks.some((t) => ['verifying', 'installing'].includes(t.state.state))).toBe(false));

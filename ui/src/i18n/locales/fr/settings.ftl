@@ -396,6 +396,7 @@ settings-d8-hint = Le bouton de suppression se débloque quand le mot correspond
 settings-d8-hint-ok = Confirmé. C’est irréversible.
 settings-d8-type-first = Saisissez d’abord « { $word } »
 settings-d8-deleting = Suppression…
+settings-still-working = Encore en cours. La fenêtre se ferme toute seule quand c’est terminé.
 settings-d8-confirm = Supprimer et fermer
 settings-d8-confirm-rollback = Restaurer, supprimer et fermer
 

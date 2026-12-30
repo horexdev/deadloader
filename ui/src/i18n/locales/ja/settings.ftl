@@ -389,6 +389,7 @@ settings-d8-hint = 単語が一致すると削除ボタンが有効になりま�
 settings-d8-hint-ok = 確認しました。元に戻せません。
 settings-d8-type-first = 先に「{ $word }」と入力してください
 settings-d8-deleting = 削除中…
+settings-still-working = まだ処理中です。終わると自動的に閉じます。
 settings-d8-confirm = 削除して閉じる
 settings-d8-confirm-rollback = ロールバック・削除して閉じる
 

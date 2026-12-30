@@ -18,6 +18,7 @@
   import PathTooltip from '../lib/components/PathTooltip.svelte';
   import { maintenance, type ForeignFile, type SetupCheck } from '../lib/api';
   import type { AppState } from '../lib/app.svelte';
+  import { once } from '../lib/once';
   import { formatSize, t } from '../i18n';
   import { maskUser } from '../screens/settings/model';
 
@@ -52,6 +53,8 @@
   onMount(() => {
     void load();
   });
+
+  const pressChoose = once(chooseGame);
 
   async function chooseGame(): Promise<void> {
     try {
@@ -114,7 +117,7 @@
       <div class="wz-row__actions">
         {#if !review}
           {#if check.game_root}
-            <Button label={t('wizard-change')} onclick={() => void chooseGame()} />
+            <Button label={t('wizard-change')} onclick={() => void pressChoose()} />
           {:else}
             <Button
               variant="ghost"
@@ -123,7 +126,7 @@
               aria-expanded={help ? 'true' : 'false'}
               onclick={() => (help = !help)}
             />
-            <Button label={t('wizard-browse')} onclick={() => void chooseGame()} />
+            <Button label={t('wizard-browse')} onclick={() => void pressChoose()} />
           {/if}
         {/if}
       </div>

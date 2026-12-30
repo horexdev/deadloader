@@ -389,6 +389,7 @@ settings-d8-hint = Tombol hapus terbuka saat kata cocok.
 settings-d8-hint-ok = Dikonfirmasi. Ini tidak bisa diurungkan.
 settings-d8-type-first = Ketik “{ $word }” dulu
 settings-d8-deleting = Menghapus…
+settings-still-working = Masih berjalan. Jendela ini menutup sendiri setelah selesai.
 settings-d8-confirm = Hapus dan tutup
 settings-d8-confirm-rollback = Kembalikan, hapus, dan tutup
 
