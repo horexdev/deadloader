@@ -23,17 +23,17 @@ describe('Badge', () => {
     expect(badge.textContent.trim()).toBe('Linked');
   });
 
-  it.each(['accent', 'info', 'warning', 'danger', 'success', 'outline'] as const)('maps the %s variant', (variant) => {
+  it.each(['strong', 'active', 'success', 'warning', 'danger', 'outline'] as const)('maps the %s variant', (variant) => {
     const { target } = render(Badge, { icon: CircleArrowUp, label: 'x', variant });
     expect(one(target, '.dl-badge').classList).toContain(`dl-badge--${variant}`);
   });
 });
 
 describe('Count', () => {
-  it('renders the accent pill, or the muted one', () => {
-    const accent = render(Count, { value: '3' });
+  it('renders the pill, or the muted one', () => {
+    const pill = render(Count, { value: '3' });
     const muted = render(Count, { value: '1 204', muted: true });
-    expect(one(accent.target, '.dl-count').className).toBe('dl-count');
+    expect(one(pill.target, '.dl-count').className).toBe('dl-count');
     expect(one(muted.target, '.dl-count').classList).toContain('dl-count--muted');
     expect(one(muted.target, '.dl-count').textContent).toBe('1 204');
   });

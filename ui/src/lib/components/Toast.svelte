@@ -2,7 +2,6 @@
      and info notices leave after 6 s; warnings and errors stay until dismissed. The timer pauses while the notice is
      hovered or focused, and while a dialog is open. It is no live region itself: shell/Announcer.svelte reads it out. -->
 <script lang="ts">
-  import Text from './Text.svelte';
   import Check from '@lucide/svelte/icons/check';
   import Info from '@lucide/svelte/icons/info';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -157,9 +156,9 @@
   <Icon class="dl-icon dl-toast__icon" />
   <div class="dl-toast__body">
     <div class="dl-toast__line">
-      <span class="dl-toast__title" id={`${uid}-title`}><Text value={title} /></span>
+      <span class="dl-toast__title" id={`${uid}-title`}>{title}</span>
       {#if text}<span class="dl-toast__text"
-          ><Text value={file ? `${text} ` : text} />{#if file}<span class="dl-mono file">{file}</span>{/if}</span
+          >{file ? `${text} ` : text}{#if file}<span class="dl-mono file">{file}</span>{/if}</span
         >{/if}
     </div>
     {#if action || details}

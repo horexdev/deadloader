@@ -4,6 +4,8 @@
   background: var(--surface-sunken);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+  /* The fill of the chosen option follows the round corners. */
+  overflow: hidden;
 }
 
 .pf-opts .dl-variant {

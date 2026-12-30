@@ -16,7 +16,7 @@
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import X from '@lucide/svelte/icons/x';
   import type { LinkFailure, ModView } from '../../lib/api';
-  import { Badge, Banner, Button, RowVariant, Text, TextInput, Toggle } from '../../lib/components';
+  import { Badge, Banner, Button, RowVariant, TextInput, Toggle } from '../../lib/components';
   import { formatSize, t } from '../../i18n';
   import { cameraRepair, fileLabel, isLocal, oldCamera, parts, variantGroups, versionText, type Context } from './model';
 
@@ -192,7 +192,7 @@
           <strong>{versionText(mainFile?.version) ?? t('library-no-version')}</strong>
           <span class="caption">{local ? t('library-imported') : t('library-from-gamebanana')}</span>
         </div>
-        <Badge icon={Check} label={t('library-active')} variant="accent" />
+        <Badge icon={Check} label={t('library-active')} variant="active" />
       </div>
       {#if update}
         <div class="actions">
@@ -235,7 +235,7 @@
             />
           {/snippet}
         </Banner>
-        <span class="caption"><Text value={t('library-camera-old-hint', { size: formatSize(camera.len) })} /></span>
+        <span class="caption">{t('library-camera-old-hint', { size: formatSize(camera.len) })}</span>
       </section>
     {:else if repaired}
       <section class="section" aria-label={t('library-camera')}>
@@ -452,8 +452,8 @@
     align-items: center;
     gap: 12px;
     padding: 8px 12px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent-line);
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
     border-radius: 6px;
   }
 
@@ -476,6 +476,8 @@
     background: var(--surface-sunken);
     border: 1px solid var(--line);
     border-radius: 6px;
+    /* The fill of the chosen variant follows the round corners. */
+    overflow: hidden;
   }
 
   .file {
