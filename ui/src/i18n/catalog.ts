@@ -128,13 +128,17 @@ export const TEXTS: Readonly<Record<string, TextSpec>> = {
   e5: {
     args: { retry_in_s: count, status: text, host: text },
     selectors: {
-      // The core sends the HTTP status rather than a reason: 429 is "too many requests", 5xx a server error.
+      // The core sends the HTTP status rather than a reason: 429 is "too many requests", 5xx a server error, a success
+      // means there was nothing in the answer.
       reason: {
-        values: ['rate_limited', 'server', 'other'],
+        values: ['rate_limited', 'server', 'not_working', 'other'],
         pick: (args) => {
           const status = Number(args.status);
           if (status === 429) {
             return 'rate_limited';
+          }
+          if (status >= 200 && status < 300) {
+            return 'not_working';
           }
           return status >= 500 && status < 600 ? 'server' : 'other';
         },

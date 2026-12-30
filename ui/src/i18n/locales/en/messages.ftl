@@ -87,6 +87,7 @@ e5 = GameBanana is busy.
         { $reason ->
             [rate_limited] Too many requests in a short time.
             [server] GameBanana’s server reported an error.
+            [not_working] GameBanana isn’t working properly right now.
            *[other] Too many requests, or a server error.
         }
     .todo =
