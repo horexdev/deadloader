@@ -268,6 +268,12 @@
   }
 </script>
 
+<!-- The name of a column. Many languages need more room than the column has: the name is cut there, as the cells are. -->
+{#snippet column(name: string, align?: 'act-num' | 'act-pl')}
+  {@const label = t(`activity-c-${name}`)}
+  <span class={['act-c', align]} {@attach tooltip({ text: label })}>{label}</span>
+{/snippet}
+
 <svelte:window bind:innerWidth bind:innerHeight onkeydown={windowKeydown} />
 
 <div class="act-screen">
@@ -438,27 +444,25 @@
       <div class="act-table" aria-label={aria}>
         <div class="act-head" style:grid-template-columns={grid} aria-hidden="true">
           {#if view.tab === 'network'}
-            <span><span class="dl-visually-hidden">{t('activity-c-redirects')}</span></span>
-            <span>{t('activity-c-time')}</span>
-            <span>{t('activity-c-purpose')}</span>
-            <span>{t('activity-c-request')}</span>
-            <span>{t('activity-c-status')}</span>
-            {#if cols.size}<span class="act-num">{t('activity-c-size')}</span><span class="act-num"
-                >{t('activity-c-duration')}</span
-              >{/if}
-            {#if cols.trig}<span class="act-pl">{t('activity-c-started-by')}</span>{/if}
-            {#if cols.src}<span>{t('activity-c-source')}</span>{/if}
+            <span class="act-c"><span class="dl-visually-hidden">{t('activity-c-redirects')}</span></span>
+            {@render column('time')}
+            {@render column('purpose')}
+            {@render column('request')}
+            {@render column('status')}
+            {#if cols.size}{@render column('size', 'act-num')}{@render column('duration', 'act-num')}{/if}
+            {#if cols.trig}{@render column('started-by', 'act-pl')}{/if}
+            {#if cols.src}{@render column('source')}{/if}
           {:else if view.tab === 'files'}
-            <span>{t('activity-c-time')}</span>
-            <span>{t('activity-c-op')}</span>
-            <span>{t('activity-c-from-to')}</span>
-            {#if fcols.size}<span class="act-num">{t('activity-c-size')}</span>{/if}
-            <span>{t('activity-c-result')}</span>
-            {#if fcols.change}<span>{t('activity-c-change')}</span>{/if}
+            {@render column('time')}
+            {@render column('op')}
+            {@render column('from-to')}
+            {#if fcols.size}{@render column('size', 'act-num')}{/if}
+            {@render column('result')}
+            {#if fcols.change}{@render column('change')}{/if}
           {:else}
-            <span>{t('activity-c-time')}</span>
-            <span>{t('activity-c-level')}</span>
-            <span>{t('activity-c-message')}</span>
+            {@render column('time')}
+            {@render column('level')}
+            {@render column('message')}
           {/if}
         </div>
         <div class="act-body">

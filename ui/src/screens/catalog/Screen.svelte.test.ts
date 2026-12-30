@@ -147,6 +147,19 @@ describe('the catalog (S2)', () => {
     expect(target.querySelector<HTMLInputElement>('input[type="search"]')?.disabled).toBe(true);
   });
 
+  it('says what to do when the catalog or a mod page can’t be shown, and leaves the cause to the log', async () => {
+    const { catalog } = await import('../../lib/api');
+    const busy = { kind: 'rate_limited', retry_in_s: 12, message: { id: 'E5', args: { reason: 'server', retry_in_s: 12 } } };
+    vi.spyOn(catalog, 'list').mockRejectedValue(busy);
+    vi.spyOn(catalog, 'details').mockRejectedValue(busy);
+    for (const hash of ['#/catalog', '#/catalog/mod/700000']) {
+      const { target } = await open(hash);
+      const alert = target.querySelector('[role="alert"]');
+      expect(alert?.querySelector('.dl-empty__title')?.textContent, hash).toBe('GameBanana is busy.');
+      expect(alert?.querySelector('.dl-empty__text')?.textContent, hash).toBe('deadloader tries again in 12 seconds.');
+    }
+  });
+
   it('counts down while GameBanana asks to wait, keeping the saved cards (E5)', async () => {
     const { target } = await open('#/catalog', 'catalog-rate-limited');
     const banner = target.querySelector('.dl-banner--warning');
@@ -348,7 +361,9 @@ describe('the mod page (S3)', () => {
 
   it('says why a page that was never saved can’t be shown offline', async () => {
     const { target } = await open('#/catalog/mod/700003', 'modpage-offline');
-    expect(target.querySelector('[role="alert"]')?.textContent).toContain('Offline. This mod page wasn’t saved');
+    const alert = target.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Offline. This mod page wasn’t saved');
+    expect(alert?.textContent).toContain('this page wasn’t opened before'); // the only line it has
   });
 
   it('goes back to the grid', async () => {
