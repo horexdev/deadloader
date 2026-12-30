@@ -6,7 +6,7 @@
 
 use crate::Cancel;
 use crate::error::DownloadError;
-use crate::http::{Validator, parse_content_range};
+use crate::http::{Validator, is_web_page, parse_content_range};
 use crate::limiter::CHUNK;
 use crate::log::{fields, file_op};
 use crate::queue::{Ask, Control, Shared};
@@ -41,6 +41,8 @@ pub(crate) enum Msg {
 
 pub(crate) struct Head {
     status: u16,
+    /// Where the answer came from, after redirects.
+    url: String,
     headers: Vec<(String, String)>,
 }
 
@@ -526,6 +528,17 @@ impl<'a> Worker<'a> {
     }
 
     fn decide(&mut self, head: &Head, offset: u64) -> Decision {
+        if matches!(head.status, 200 | 206)
+            && let Some(content_type) = head.header("content-type")
+            && is_web_page(content_type)
+        {
+            // Before anything is changed: what arrived earlier is still the start of the file.
+            return Decision::Fail(DownloadError::WebPage {
+                status: head.status,
+                content_type: content_type.to_owned(),
+                url: head.url.clone(),
+            });
+        }
         let fresh = Validator::from_headers(|n| head.header(n).map(str::to_owned));
         let changed = match (&self.record.validator, &fresh) {
             (Some(old), Some(new)) => old.conflicts_with(new),
@@ -821,6 +834,7 @@ fn fetch(
     let status = response.status;
     let head = Head {
         status,
+        url: response.url.as_str().to_owned(),
         headers: response.headers.clone(),
     };
     if !matches!(status, 200 | 206) {

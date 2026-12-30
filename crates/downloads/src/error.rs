@@ -1,4 +1,4 @@
-//! Why a download stopped, and what the user is told (spec `04-messages`: E1, E5, E6, E7, E12, E16, E24, E25).
+//! Why a download stopped, and what the user is told (spec `04-messages`: E1, E5, E6, E7, E12, E16, E24, E25, E27).
 
 use crate::task::{Md5, TaskId};
 use deadloader_core::message::{Area, MessageId, ToUserMessage, UserMessage, from_io};
@@ -16,6 +16,13 @@ pub enum DownloadError {
     Status {
         status: u16,
     },
+    /// A web page came instead of the file: GameBanana redirects a file it doesn't hand out to a page of the site.
+    WebPage {
+        status: u16,
+        content_type: String,
+        /// Where the redirects ended.
+        url: String,
+    },
     /// No byte arrived for this long.
     Stalled {
         after: Duration,
@@ -27,6 +34,11 @@ pub enum DownloadError {
     /// The server's answers to a resumed request did not fit together twice in a row.
     Inconsistent {
         detail: String,
+    },
+    /// So many attempts in a row got no further than an earlier one; `last` is how the latest of them ended.
+    GaveUp {
+        attempts: u32,
+        last: Box<DownloadError>,
     },
     Checksum {
         expected: Md5,
@@ -79,6 +91,18 @@ impl DownloadError {
             _ => Recovery::User,
         }
     }
+
+    /// The network or the server is out: no answer came at all (what being offline looks like), or the server is busy
+    /// or broken (429, 5xx). It says nothing about this download and ends without the user, so it is no reason to
+    /// give up.
+    pub(crate) fn is_outage(&self) -> bool {
+        matches!(
+            self,
+            Self::Net(
+                NetError::LocalMode | NetError::Transport { .. } | NetError::Unavailable { .. }
+            )
+        )
+    }
 }
 
 impl fmt::Display for DownloadError {
@@ -88,6 +112,14 @@ impl fmt::Display for DownloadError {
             Self::Status { status } => {
                 write!(f, "the server answered HTTP {status} instead of the file")
             }
+            Self::WebPage {
+                status,
+                content_type,
+                url,
+            } => write!(
+                f,
+                "the server sent a web page (HTTP {status}, {content_type}) instead of the file, from {url}"
+            ),
             Self::Stalled { after } => write!(f, "no data arrived for {} s", after.as_secs()),
             Self::ConnectionLost { detail } => write!(f, "the connection broke: {detail}"),
             Self::Inconsistent { detail } => {
@@ -96,6 +128,10 @@ impl fmt::Display for DownloadError {
                     "the server's answers to a resumed download don't fit together: {detail}"
                 )
             }
+            Self::GaveUp { attempts, last } => write!(
+                f,
+                "gave up after {attempts} attempts that got no further; the last one: {last}"
+            ),
             Self::Checksum { expected, actual } => write!(
                 f,
                 "the md5 of the downloaded file is {actual}, GameBanana lists {expected}"
@@ -123,6 +159,7 @@ impl std::error::Error for DownloadError {
         match self {
             Self::Net(e) => Some(e),
             Self::Disk(e) => Some(e),
+            Self::GaveUp { last, .. } => Some(last.as_ref()),
             _ => None,
         }
     }
@@ -193,7 +230,10 @@ impl ToUserMessage for DownloadError {
             Self::Status { status } => UserMessage::new(MessageId::E25)
                 .arg("status", status)
                 .arg("detail", self),
+            Self::WebPage { .. } => UserMessage::new(MessageId::E27).arg("detail", self),
             Self::Stalled { .. } => e6("timeout"),
+            // Its own reason: the usual text of E6 says the download goes on by itself.
+            Self::GaveUp { .. } => e6("gave_up"),
             Self::ConnectionLost { .. } | Self::Inconsistent { .. } => e6("connection_lost"),
             Self::Checksum { expected, actual } => UserMessage::new(MessageId::E7)
                 .arg("reason", "checksum")
@@ -293,6 +333,48 @@ mod tests {
         let m = e.user_message();
         assert_eq!((m.id, arg(&m, "status")), (MessageId::E25, Some("451")));
         assert_eq!(e.recovery(), Recovery::User);
+    }
+
+    #[test]
+    fn a_web_page_is_e27_and_waits_for_the_user() {
+        let e = DownloadError::WebPage {
+            status: 200,
+            content_type: "text/html".into(),
+            url: "https://gamebanana.com/mods/download/1".into(),
+        };
+        assert_eq!(e.user_message().id, MessageId::E27);
+        assert_eq!(e.recovery(), Recovery::User);
+    }
+
+    #[test]
+    fn giving_up_waits_for_the_user_and_keeps_the_cause() {
+        let e = DownloadError::GaveUp {
+            attempts: 10,
+            last: Box::new(DownloadError::ConnectionLost {
+                detail: "reset".into(),
+            }),
+        };
+        let m = e.user_message();
+        assert_eq!((m.id, arg(&m, "reason")), (MessageId::E6, Some("gave_up")));
+        assert!(arg(&m, "detail").is_some_and(|d| d.contains("reset")));
+        assert_eq!(e.recovery(), Recovery::User);
+    }
+
+    #[test]
+    fn an_outage_is_the_network_or_the_server_and_not_a_broken_transfer() {
+        assert!(transport(TransportErrorKind::Dns).is_outage());
+        assert!(DownloadError::Net(NetError::LocalMode).is_outage());
+        let lost = DownloadError::ConnectionLost {
+            detail: "reset".into(),
+        };
+        assert!(!lost.is_outage());
+        let busy = DownloadError::Net(NetError::Unavailable {
+            host: host("gamebanana.com"),
+            status: 503,
+            attempts: 6,
+            retry_after: None,
+        });
+        assert!(busy.is_outage());
     }
 
     #[test]

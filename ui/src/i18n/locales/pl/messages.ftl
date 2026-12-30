@@ -111,7 +111,11 @@ e5 = GameBanana jest przeciążone.
                 }
            *[later] deadloader za chwilę spróbuje ponownie.
         }
-e6 = Pobieranie nie powiodło się.
+e6 =
+    { $reason ->
+        [gave_up] Mod się nie pobrał.
+       *[other] Pobieranie nie powiodło się.
+    }
     .why =
         { $reason ->
             [local_mode] Tryb lokalny jest włączony i deadloader nie łączy się z internetem.
@@ -121,11 +125,13 @@ e6 = Pobieranie nie powiodło się.
             [timeout] Serwer zbyt długo nie odpowiadał.
             [connection_lost] Połączenie zostało przerwane.
             [http_status] Serwer odpowiedział błędem (HTTP { $status }).
+            [gave_up] { "" }
            *[other] Pobieranie zostało przerwane.
         }
     .todo =
         { $reason ->
             [local_mode] Włącz katalog w Ustawieniach, aby pobierać mody.
+            [gave_up] Sprawdź połączenie z internetem i spróbuj ponownie.
            *[other] Zostanie wznowione od miejsca, w którym się zatrzymało.
         }
 e7 = Pobrany plik jest uszkodzony.
@@ -284,6 +290,9 @@ e26 = Nie udało się naprawić kamery tej skórki.
            *[not_repaired] Poprawiona kopia nadal miała starą kamerę, więc deadloader ją odrzucił.
         }
     .todo = Zaktualizuj moda, jeśli autor ma nowszą wersję, albo zostaw go wyłączonego. Oryginalny plik nie został zmieniony.
+e27 = Mod się nie pobrał.
+    .why = Ten plik jest teraz niedostępny na GameBanana.
+    .todo = Spróbuj później albo wybierz inny plik na stronie moda.
 internal = W programie deadloader coś poszło nie tak.
     .why = To błąd w deadloader. To nie twoja wina.
     .todo = Spróbuj ponownie. Jeśli to się powtarza, zgłoś problem i dołącz wpis dziennika ze Szczegółów.

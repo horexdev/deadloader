@@ -99,7 +99,11 @@ e5 = GameBanana è sovraccarico.
                 }
            *[later] deadloader riprova tra poco.
         }
-e6 = Download non riuscito.
+e6 =
+    { $reason ->
+        [gave_up] Il mod non è stato scaricato.
+       *[other] Download non riuscito.
+    }
     .why =
         { $reason ->
             [local_mode] La modalità locale è attiva e deadloader non si collega a Internet.
@@ -109,11 +113,13 @@ e6 = Download non riuscito.
             [timeout] Il server ha impiegato troppo tempo a rispondere.
             [connection_lost] La connessione si è interrotta.
             [http_status] Il server ha risposto con un errore (HTTP { $status }).
+            [gave_up] { "" }
            *[other] Il download è stato interrotto.
         }
     .todo =
         { $reason ->
             [local_mode] Attiva il catalogo nelle Impostazioni per scaricare le mod.
+            [gave_up] Controlla la connessione a Internet e riprova.
            *[other] Riprende da dove si era fermato.
         }
 e7 = Il file scaricato è danneggiato.
@@ -268,6 +274,9 @@ e26 = Non è stato possibile riparare la telecamera di questa skin.
            *[not_repaired] La copia corretta aveva ancora la vecchia telecamera, quindi deadloader l’ha scartata.
         }
     .todo = Aggiorna la mod se l’autore ha una versione più recente, oppure lasciala disattivata. Il file originale non è stato modificato.
+e27 = Il mod non è stato scaricato.
+    .why = Questo file non è disponibile su GameBanana in questo momento.
+    .todo = Riprova più tardi o scegli un altro file sulla pagina del mod.
 internal = Si è verificato un problema all’interno di deadloader.
     .why = È un bug di deadloader. Non hai sbagliato niente.
     .todo = Riprova. Se continua a succedere, segnalalo e includi la voce del registro che trovi in Dettagli.

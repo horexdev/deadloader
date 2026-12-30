@@ -157,6 +157,19 @@ describe('a message from the core', () => {
     const status = describeMessage({ id: 'E6', args: { reason: 'http_status', status: '404' } });
     expect(status.why).toContain('HTTP 404');
     expect(describeMessage({ id: 'E6', args: { reason: 'local_mode' } }).todo).toMatch(/catalog/);
+    expect(describeMessage({ id: 'E6', args: { reason: 'connection_lost' } }).todo).toMatch(/resumes/);
+    const stopped = describeMessage({ id: 'E6', args: { reason: 'gave_up' } });
+    expect(stopped).toEqual({
+      what: 'The mod didn’t download.',
+      why: '',
+      todo: 'Check your internet connection and try again.',
+      detail: null,
+    });
+    // The technical cause stays in the log entry; the screen says what it means for the person.
+    const unavailable = describeMessage({ id: 'E27', args: {} });
+    expect(unavailable.what).toBe('The mod didn’t download.');
+    expect(unavailable.why).toBe('This file isn’t available on GameBanana right now.');
+    expect(unavailable.todo).toMatch(/another file/);
     expect(describeMessage({ id: 'E7', args: { reason: 'size' } }).why).toMatch(/size/);
     expect(describeMessage({ id: 'E7', args: { reason: 'checksum' } }).why).toMatch(/checksum/);
   });

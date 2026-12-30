@@ -50,6 +50,24 @@ describe('the app state', () => {
     expect(app.updates).toEqual(report);
   });
 
+  it('takes the report again when the library changed, without calling it a new check', () => {
+    const check = (kind: 'up_to_date' | 'not_checked') => ({ checks: [{ mod_id: 'gb-700003', status: { kind } }], available: 0, stopped: null });
+    app.handle({ event: 'updates', data: check('not_checked') });
+    app.updatesAt = 5;
+    app.handle({ event: 'updates_changed', data: check('up_to_date') });
+    expect(app.updates).toEqual(check('up_to_date'));
+    expect(app.updatesAt).toBe(5);
+  });
+
+  it('says plainly that an update pressed again is installed', () => {
+    const library = structuredClone($state.snapshot(app.library)) as NonNullable<typeof app.library>;
+    app.handle({
+      event: 'update_step',
+      data: { task: null, step: { kind: 'already_installed', mod_id: 'gb-700003', changed: { library, applied: false, waiting_for_game: false } } },
+    });
+    expect(app.toasts.at(-1)).toMatchObject({ kind: 'info', title: 'This update is already installed' });
+  });
+
   describe('a check for updates that could not ask GameBanana', () => {
     // The time of the last real check, taken before the stopped one: it must stay.
     let checkedAt: number | null = null;

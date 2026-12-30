@@ -113,6 +113,7 @@ library-d5-confirm-map = Użyj tych plików
 library-update-downloading = Pobieranie aktualizacji { $name }. Zostanie zainstalowana po pobraniu.
 library-updated = Zaktualizowano { $name }
 library-updated-text = Aktywny w każdym profilu, który używał starej wersji. Stara wersja zostaje i możesz do niej wrócić w szczegółach moda.
+library-update-already = Ta aktualizacja jest już zainstalowana
 
 ## N12: the changes applied when Deadlock was closed, each in a few words
 library-n12-on = { $name }: włączono
