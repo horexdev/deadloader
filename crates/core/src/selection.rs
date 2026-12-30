@@ -1,8 +1,12 @@
 //! Which files of a mod a profile uses: after an install, when the user must pick a variant, switching variants and
 //! moving profiles to an updated file (decisions 23, 24, 136, 137, 144; flow F2, dialog D4).
 //!
-//! The rule everywhere: per variant group (files changing the same game files) at most one file is active, kept in
-//! `variants`; files overlapping nothing are add-ons, enabled together, kept in `add_ons`.
+//! The rule everywhere: per variant group (files that replace each other) at most one file is active, kept in
+//! `variants`; the other files are parts used together, kept in `add_ons`. The lists only say which files are on: the
+//! order they go into the game in comes from the grouping ([`in_game_order`]).
+//!
+//! An entry saved when the mod was grouped differently, or before an update, may keep a file in the other list. Such a
+//! file is on all the same; the next edit of the entry moves it.
 
 use crate::library::{Profile, ProfileEntry};
 use crate::overlap::Grouping;
@@ -67,8 +71,21 @@ pub fn switch_to(entry: &mut ProfileEntry, grouping: &Grouping, file: &str) {
     normalise(entry, grouping);
 }
 
-/// Repairs an entry against the mod's grouping: unknown files dropped, one file per group (the first listed),
-/// add-ons only where they overlap nothing.
+/// Switches a part off. Whether anything changed: a variant is left by switching to another one, and the last file
+/// that is on goes off with the mod ([`set_enabled`]).
+pub fn switch_off(entry: &mut ProfileEntry, grouping: &Grouping, file: &str) -> bool {
+    let on = || entry.variants.iter().chain(&entry.add_ons);
+    if group_of(grouping, file).is_some() || !on().any(|f| f == file) || on().all(|f| f == file) {
+        return false;
+    }
+    entry.variants.retain(|f| f != file);
+    entry.add_ons.retain(|f| f != file);
+    normalise(entry, grouping);
+    true
+}
+
+/// Repairs an entry against the mod's grouping: unknown files dropped, one file per group (the first listed), every
+/// file in its list.
 pub fn normalise(entry: &mut ProfileEntry, grouping: &Grouping) {
     let mut active_groups: Vec<usize> = Vec::new();
     let mut variants = Vec::new();
@@ -89,6 +106,22 @@ pub fn normalise(entry: &mut ProfileEntry, grouping: &Grouping) {
     }
     entry.variants = variants;
     entry.add_ons = add_ons;
+}
+
+/// The files of an entry that are on, in the order the game gets them: by the units of the grouping, so neither the list
+/// a file is kept in nor what was switched on first decides which part wins a shared texture.
+pub fn in_game_order(entry: &ProfileEntry, grouping: &Grouping) -> Vec<String> {
+    let mut files: Vec<String> = entry
+        .variants
+        .iter()
+        .chain(&entry.add_ons)
+        .cloned()
+        .collect();
+    files.sort_by_key(|f| {
+        let unit = grouping.units.iter().position(|u| u.contains(f));
+        unit.unwrap_or(usize::MAX)
+    });
+    files
 }
 
 /// After an update (137): every profile that used `old` of `mod_id` uses `new` instead. Returns the indexes of the
@@ -124,10 +157,14 @@ pub fn set_enabled(profile: &mut Profile, mod_id: &str, enabled: bool) -> bool {
 }
 
 fn group_of<'a>(grouping: &'a Grouping, file: &str) -> Option<&'a Vec<String>> {
+    grouping.variant_groups.get(group_index(grouping, file)?)
+}
+
+fn group_index(grouping: &Grouping, file: &str) -> Option<usize> {
     grouping
         .variant_groups
         .iter()
-        .find(|g| g.iter().any(|f| f == file))
+        .position(|g| g.iter().any(|f| f == file))
 }
 
 #[cfg(test)]
@@ -144,6 +181,7 @@ mod tests {
         Grouping {
             variant_groups: groups.iter().map(|g| s(g)).collect(),
             standalone: s(standalone),
+            units: Vec::new(),
         }
     }
 
@@ -243,6 +281,50 @@ mod tests {
         let g = grouping(&[&["red", "blue"]], &["hat"]);
         normalise(&mut e, &g);
         assert_eq!(e, entry("skin", &["red"], &["hat"]));
+    }
+
+    #[test]
+    fn a_variant_that_is_a_part_now_stays_on_when_the_other_part_joins_it() {
+        // Saved when the two still were variants of each other.
+        let mut e = entry("rem", &["costume"], &[]);
+        let g = grouping(&[], &["costume", "helpers"]);
+        switch_to(&mut e, &g, "helpers");
+        assert_eq!(e, entry("rem", &[], &["costume", "helpers"]));
+    }
+
+    #[test]
+    fn the_order_in_the_game_comes_from_the_grouping_and_not_from_the_lists() {
+        let g = Grouping {
+            units: vec![s(&["costume"]), s(&["helpers-1", "helpers-2"]), s(&["hat"])],
+            ..grouping(&[&["helpers-1", "helpers-2"]], &["costume", "hat"])
+        };
+        for e in [
+            entry("rem", &["helpers-2"], &["costume", "hat"]),
+            entry("rem", &["costume"], &["hat", "helpers-2"]),
+        ] {
+            assert_eq!(in_game_order(&e, &g), ["costume", "helpers-2", "hat"]);
+        }
+    }
+
+    #[test]
+    fn a_part_is_switched_off_wherever_the_profile_keeps_it() {
+        let g = grouping(&[], &["costume", "helpers"]);
+        let mut e = entry("rem", &["costume"], &["helpers"]);
+        assert!(switch_off(&mut e, &g, "costume"));
+        assert_eq!(e, entry("rem", &[], &["helpers"]));
+        assert!(!switch_off(&mut e, &g, "costume"), "already off");
+    }
+
+    #[test]
+    fn the_last_file_and_a_variant_are_not_switched_off() {
+        // The mod's own switch does that; another variant takes the place of a variant.
+        let g = grouping(&[&["red", "blue"]], &["hat"]);
+        let mut e = entry("skin", &["red"], &["hat"]);
+        assert!(!switch_off(&mut e, &g, "red"));
+        assert!(switch_off(&mut e, &g, "hat"));
+        let mut only = entry("skin", &[], &["hat"]);
+        assert!(!switch_off(&mut only, &g, "hat"));
+        assert_eq!(only, entry("skin", &[], &["hat"]));
     }
 
     #[test]

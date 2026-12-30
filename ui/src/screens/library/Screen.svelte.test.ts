@@ -131,6 +131,63 @@ describe('the Library screen', () => {
     expect(app.library?.mods[0]?.enabled).toBe(true);
   });
 
+  it('switches a part of a mod off and on under its row, with Undo in the toast', async () => {
+    const target = await start('library-parts');
+    const row = () => {
+      const found = all(target, '.item').find((i) => i.textContent?.includes('McGinnis — Brass Knight'));
+      if (!found) {
+        throw new Error('the mock library needs a mod of two parts');
+      }
+      return found;
+    };
+    const state = () => app.library?.mods.find((m) => m.id === 'gb-710004')?.add_ons.map(([, on]) => on);
+    expect(state()).toEqual([true, false]);
+    expect(one(row(), '.dl-row').textContent).not.toContain('add-on');
+    click(button(row(), 'Show add-ons'));
+    await settle();
+    expect(row().textContent).toContain('Off · ');
+    const toggle = () => one<HTMLInputElement>(row(), '.dl-addon input[role=switch]');
+    expect(all(row(), '.dl-addon input[role=switch]')).toHaveLength(1);
+    toggle().click();
+    await settle();
+    expect(state()).toEqual([true, true]);
+    expect(one(row(), '.dl-row').textContent).toContain('+ 1 add-on');
+    expect(app.toasts.at(-1)?.title).toBe('brass_knight_team enabled');
+    app.toasts.at(-1)?.action?.onclick();
+    await settle();
+    expect(state()).toEqual([true, false]);
+  });
+
+  it('Undo after switching on a part of an unused mod takes the whole mod out again', async () => {
+    const target = await start('library-parts');
+    const wraith = () => app.library?.mods.find((m) => m.id === 'gb-710008');
+    const row = () => all(target, '.item').find((i) => i.textContent?.includes('Wraith — Formal')) as HTMLElement;
+    expect(wraith()?.enabled).toBe(false);
+    click(button(target, 'Disabled'));
+    await settle();
+    click(button(row(), 'Show add-ons'));
+    await settle();
+    one<HTMLInputElement>(row(), '.dl-addon input[role=switch]').click();
+    await settle();
+    expect(wraith()?.enabled).toBe(true);
+    expect(wraith()?.add_ons.map(([, on]) => on)).toEqual([true, true]);
+    app.toasts.at(-1)?.action?.onclick();
+    await settle();
+    expect(wraith()?.enabled).toBe(false);
+  });
+
+  it('shows the parts of a mod that also has variants', async () => {
+    const target = await start('library-parts');
+    const row = all(target, '.item').find((i) => i.textContent?.includes('Celeste — Coral Reef'));
+    if (!row) {
+      throw new Error('the mock library needs a mod with variants');
+    }
+    click(button(row, 'Show variants'));
+    await settle();
+    expect(all(row, '.dl-variant')).toHaveLength(2);
+    expect(all(row, '.dl-addon input[role=switch]')).toHaveLength(1);
+  });
+
   it('offers to repair a skin with the old camera, then uses the copy and can go back to the original (ADR 0010)', async () => {
     const target = await start();
     devtools.oldCamera(0);
