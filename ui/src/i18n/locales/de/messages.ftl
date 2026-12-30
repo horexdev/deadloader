@@ -87,6 +87,7 @@ e5 = GameBanana ist ausgelastet.
         { $reason ->
             [rate_limited] Zu viele Anfragen in kurzer Zeit.
             [server] Der Server von GameBanana hat einen Fehler gemeldet.
+            [not_working] GameBanana funktioniert gerade nicht richtig.
            *[other] Zu viele Anfragen oder ein Serverfehler.
         }
     .todo =

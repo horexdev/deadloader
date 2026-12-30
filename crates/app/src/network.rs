@@ -95,8 +95,13 @@ impl NetLog for HopLog {
                 } else {
                     "response"
                 };
-                let error = empty.then(|| "the answer was empty".to_owned());
-                (msg, Some(*status), *content_length, error, None)
+                let error = empty.map(|bytes| {
+                    format!(
+                        "HTTP {status}, but nothing was in the answer ({bytes} bytes, try {})",
+                        record.attempt
+                    )
+                });
+                (msg, Some(*status), empty.or(*content_length), error, None)
             }
             HopOutcome::Blocked(reason) => (
                 "request blocked",
@@ -391,7 +396,7 @@ mod tests {
             content_length: Some(10),
             location: location.map(str::to_owned),
             retry_in: None,
-            empty: false,
+            empty: None,
         }
     }
 
@@ -465,7 +470,7 @@ mod tests {
                 content_length: None,
                 location: None,
                 retry_in: Some(Duration::from_secs(1)),
-                empty: false,
+                empty: None,
             },
         );
         retried.attempt = 2;
@@ -478,7 +483,7 @@ mod tests {
                 content_length: None,
                 location: None,
                 retry_in: None,
-                empty: true,
+                empty: Some(3),
             },
         ));
         let got = lines.take();
@@ -491,7 +496,11 @@ mod tests {
         assert_eq!(got[2].1.attempt, 2);
         assert_eq!(got[2].1.error, None);
         assert_eq!(got[3].1.status, Some(200));
-        assert_eq!(got[3].1.error.as_deref(), Some("the answer was empty"));
+        assert_eq!(got[3].1.bytes, Some(3));
+        assert_eq!(
+            got[3].1.error.as_deref(),
+            Some("HTTP 200, but nothing was in the answer (3 bytes, try 1)")
+        );
     }
 
     #[test]
