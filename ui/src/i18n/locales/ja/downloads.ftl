@@ -58,7 +58,7 @@ downloads-left-seconds = 残り { $seconds } 秒
 downloads-left-minutes = 残り { $minutes } 分 { $seconds } 秒
 downloads-left-hours = 残り { $hours } 時間 { $minutes } 分
 downloads-rate = { $speed }/秒 · { $left }
-downloads-verifying-note = GameBanana のチェックサムとファイルを照合中
+downloads-verifying-note = ファイルが正しくダウンロードされたか確認中
 downloads-extracting-note = .vpk ファイルだけを残します
 downloads-choice-note =
     { $count ->

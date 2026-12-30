@@ -44,7 +44,7 @@
   import { router } from '../../lib/router.svelte';
   import { describe, formatDate, formatList, formatNumber, formatSize, t } from '../../i18n';
   import Description from './Description.svelte';
-  import { browser, type BrowseError } from './browse.svelte';
+  import { browser, messageIn, type BrowseError } from './browse.svelte';
   import { exactTime, fileAction, galleryPicture, installedVersion, isActive, libraryModOf, relativeTime } from './model';
 
   interface Props {
@@ -277,6 +277,9 @@
     return parts;
   });
 
+  /** The core's message in the error, with its log entry: what Details opens. */
+  const errorMessage = $derived(messageIn(error));
+
   /** The title and what to do. The cause is in the log, not here. */
   const errorText = $derived.by(() => {
     if (!error) {
@@ -370,6 +373,10 @@
             <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
           {/if}
           <Button label={t('catalog-back')} onclick={back} />
+          {#if errorMessage}
+            {@const message = errorMessage}
+            <Button label={t('errors-details')} variant="ghost" onclick={() => app.showError(message)} />
+          {/if}
         {/snippet}
       </EmptyState>
     </div>
@@ -639,6 +646,11 @@
     min-width: 0;
     padding: 16px 24px 24px;
     overflow-y: auto;
+  }
+
+  /* It is as high as its text: its own minimum height would let the column squeeze it. */
+  .page > :global(.dl-banner) {
+    flex: none;
   }
 
   .crumbs {

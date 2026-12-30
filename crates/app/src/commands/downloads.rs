@@ -57,6 +57,7 @@ pub fn downloads(
 /// Pause, Resume, Retry or Cancel on one download.
 #[tauri::command]
 pub fn download_control(
+    backend: Shared<'_>,
     downloads: State<'_, Arc<deadloader_downloads::Downloads>>,
     id: deadloader_downloads::TaskId,
     action: DownloadAction,
@@ -67,7 +68,10 @@ pub fn download_control(
         DownloadAction::Retry => downloads.retry(id),
         DownloadAction::Cancel => downloads.cancel(id),
     };
-    result.map_err(|e| deadloader_core::message::ToUserMessage::user_message(&e))
+    reported(
+        &backend,
+        result.map_err(|e| deadloader_core::message::ToUserMessage::user_message(&e)),
+    )
 }
 
 #[derive(Debug, Clone, Copy, serde::Deserialize)]
@@ -88,12 +92,13 @@ pub async fn download_show_archive(
     downloads: State<'_, Arc<deadloader_downloads::Downloads>>,
     id: deadloader_downloads::TaskId,
 ) -> Reply<()> {
-    let archive = downloads.archive(id).ok_or_else(|| {
-        UserMessage::new(MessageId::Internal)
-            .arg("detail", format!("download {id} keeps no archive"))
-    })?;
+    let archive = downloads.archive(id);
     let log = Arc::clone(log.inner());
     blocking(backend, move |b| {
+        let archive = archive.ok_or_else(|| {
+            UserMessage::new(MessageId::Internal)
+                .arg("detail", format!("download {id} keeps no archive"))
+        })?;
         let result = b.show_file(archive);
         super::library::log_shell(&log, &result);
         result.map(|_| ())

@@ -117,7 +117,7 @@ library-no-older = 보관된 이전 버전 없음
 library-older = 이전 버전 { $count }개 보관 중 · { $size }
 library-files = 파일
 library-on-disk = 디스크 { $size }
-library-linked = 링크됨 · 추가 디스크 공간 없음
+library-linked = 게임 폴더에 있음 · 추가 디스크 공간 없음
 library-copied = 복사됨 · 디스크 공간 { $size } 더 사용
 library-not-in-game = 게임 폴더에 없음
 library-local-mod = 로컬 모드
@@ -156,7 +156,7 @@ library-pick-variant = 다른 변형 고르기
 library-no-variants = 두 모드 모두 변형이 없습니다
 library-done-wins = 완료. 이제 { $name }이(가) 이깁니다
 library-done-off = 완료. { $off }이(가) 꺼졌고 { $other }의 파일이 쓰입니다
-library-identical = 동일한 파일(체크섬이 같음)은 충돌이 아니므로 표시하지 않습니다.
+library-identical = 동일한 파일은 충돌이 아니므로 표시하지 않습니다.
 
 ## D6 Delete mod
 library-d6-title = “{ $name }”을(를) 삭제할까요?

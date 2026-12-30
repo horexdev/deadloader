@@ -1,7 +1,7 @@
 ## Notifications
 
 n1 = Deadlockが更新されました。MODは再び有効です
-    .why = アップデートにより、gameinfo.giからMOD用の行がなくなりました。deadloaderがこの行を再び追加しました。
+    .why = ゲームがアップデートされるたびに、MODはオフになります。deadloaderが再びオンにしました。
 n2 = { $name }をインストールして有効にしました
 n3 = { $count }件のMODアップデートがあります
 n4 = Deadlockが実行中です
@@ -34,7 +34,7 @@ e1 = deadloaderがデータを保存できません。
         { $reason ->
             [access_denied] Windowsが、deadloader.exeのあるフォルダー（Program Files内など）へのファイルの保存を許可していません。
             [in_use] 別のプログラム（多くの場合はウイルス対策ソフト）が、deadloaderのファイルを開いています。
-           *[other] Windowsがdeadloader.exeのあるフォルダーにファイルを保存できませんでした。
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -48,7 +48,7 @@ e2 =
     }
     .why =
         { $reason ->
-            [steam] Steamがインストールされていないか、WindowsがSteamのリンクの開き方を認識していません。
+            [steam] このPCにSteamがインストールされていない可能性があります。
            *[other] SteamまたはDeadlockがインストールされていないか、ゲームフォルダーが移動されています。
         }
     .todo =
@@ -56,20 +56,13 @@ e2 =
             [steam] 自分でSteamを開いて、そこで続けてください。
            *[other] ゲームフォルダーを自分で選択してください。
         }
-e3 = 別のプログラムがgameinfo.giを変更しました。
-    .why = このファイルは元の状態と一致しません。多くの場合、Deadlock Mod Managerによる変更です。deadloaderはほかのプログラムによる変更を上書きしません。
-    .todo = Steamでゲームファイルの整合性を確認してください。その後、deadloaderが自分の行を追加します。
-e4 = カタログを利用できません。
-    .why = GameBananaのカタログの仕組みが変わったため、このバージョンのdeadloaderでは読み取れません。ライブラリとプロファイルは引き続き使えます。
+e3 = 別のプログラムがゲームのファイルgameinfo.giを変更しました。
+    .why = ファイルが元に戻るまで、MODは読み込まれません。Deadlock Mod Managerがよく変更します。
+    .todo = Steamでゲームファイルの整合性を確認してください。残りはdeadloaderが行います。
+e4 = カタログを表示できません。
+    .why = ライブラリとプロファイルは引き続き使えます。
     .todo = deadloaderのアップデートを確認するか、しばらくしてからもう一度お試しください。
-e5 = GameBananaが混雑しています。
-    .why =
-        { $reason ->
-            [rate_limited] 短時間にリクエストが多すぎます。
-            [server] GameBananaのサーバーがエラーを返しました。
-            [not_working] 現在、GameBananaが正常に動作していません。
-           *[other] リクエストが多すぎるか、サーバーでエラーが発生しています。
-        }
+e5 = 現在、GameBananaの調子がよくありません。
     .todo =
         { $wait ->
             [seconds] { $retry_in_s }秒後にdeadloaderが再試行します。
@@ -77,46 +70,41 @@ e5 = GameBananaが混雑しています。
         }
 e6 =
     { $reason ->
-        [gave_up] MODをダウンロードできませんでした。
-       *[other] ダウンロードに失敗しました。
+        [local_mode] ローカルモードがオンのため、deadloaderはインターネットに接続しません。
+        [download] MODをダウンロードできませんでした。
+       *[other] deadloaderは接続できませんでした。
     }
-    .why =
-        { $reason ->
-            [local_mode] ローカルモードがオンで、deadloaderはインターネットに接続しません。
-            [dns] ダウンロードサーバーのアドレスが見つかりませんでした。
-            [connect] deadloaderがダウンロードサーバーに接続できませんでした。
-            [tls] ダウンロードサーバーとの安全な接続を確立できませんでした。
-            [timeout] サーバーの応答に時間がかかりすぎました。
-            [connection_lost] 接続が切断されました。
-            [http_status] サーバーがエラーを返しました（HTTP { $status }）。
-            [gave_up] { "" }
-           *[other] ダウンロードが中断されました。
-        }
     .todo =
         { $reason ->
             [local_mode] MODをダウンロードするには、設定でカタログをオンにしてください。
-            [gave_up] インターネット接続を確認してから、もう一度お試しください。
-           *[other] 中断したところから再開されます。
+           *[other] インターネット接続を確認してから、もう一度お試しください。
         }
 e7 = ダウンロードしたファイルが破損しています。
-    .why =
-        { $reason ->
-            [size] ファイルサイズがGameBananaに記載されている値と一致しません。
-           *[checksum] チェックサムがGameBananaに記載されている値と一致しません。
-        }
     .todo = もう一度ダウンロードしてください。
-e8 = アーカイブを展開できません。
+e8 =
+    { $reason ->
+        [not_a_vpk] MODファイルが破損しています。
+       *[damaged] アーカイブを展開できません。
+    }
     .why =
         { $reason ->
-            [not_an_archive] このファイルはZIP、7z、RARのいずれのアーカイブでもありません。ダウンロードが完了していない可能性があります。
-            [damaged] アーカイブが破損しています。
-            [encrypted] アーカイブがパスワードで保護されています。
-            [unsupported] deadloaderが読み取れない圧縮方式が使われています。
-            [not_a_vpk] { $entry }は有効な.vpkファイルではありません。
-           *[other] 破損しているか、対応していない形式です。
+            [not_an_archive] このファイルはZIP、7z、RARのアーカイブではありません。
+            [encrypted] パスワードで保護されています。
+            [unsupported] この種類のアーカイブはdeadloaderでは開けません。
+            [not_a_vpk] deadloaderは{ $entry }を読み取れません。
+           *[damaged] 破損しているようです。
         }
-    .todo = このMODの別のファイルを試すか、作者に問題を報告してください。
-e9 = アーカイブが大きすぎるため、安全に展開できません。
+    .todo =
+        { $reason ->
+            [encrypted] 自分で展開してから、「PCから追加」で.vpkファイルを追加してください。
+            [unsupported] 自分で展開してから、「PCから追加」で.vpkファイルを追加してください。
+           *[damaged] このMODの別のファイルを試すか、作者に知らせてください。
+        }
+e9 =
+    { $reason ->
+        [ratio] このアーカイブは危険な可能性があります。
+       *[other] アーカイブが大きすぎます。
+    }
     .why =
         { $reason ->
             [too_large]
@@ -125,9 +113,9 @@ e9 = アーカイブが大きすぎるため、安全に展開できません。
                    *[no] 展開後のサイズが{ $limit }を超えます。
                 }
             [too_many_files] MODファイルが{ $found }個含まれています。上限は{ $limit }個です。
-            [ratio] { $entry }は{ $limit }倍を超える圧縮率で、悪意のあるアーカイブによく見られる特徴です。
-            [memory] 展開には{ $needed }のメモリが必要です。上限は{ $limit }です。
-           *[other] アーカイブの安全上の上限のいずれかを超えています。
+            [ratio] { $entry }は、有害なアーカイブによくある方法でまとめられています。
+            [memory] { "" }
+           *[other] { "" }
         }
     .todo =
         { $reason ->
@@ -142,8 +130,7 @@ e10 = このアーカイブにはMODファイルがありません。
            *[empty] アーカイブが空です。
         }
     .todo = このMODの別のファイルを試してください。deadloaderがインストールできるのは.vpkのMODファイルだけです。
-e11 = このPCではRARアーカイブを展開できません。
-    .why = Windows標準のツールではこのRARを読み取れず、7-ZipやWinRARも見つかりませんでした。
+e11 = deadloaderはこのRARアーカイブを展開できません。
     .todo = 7-Zip（無料）をインストールしてから、もう一度お試しください。ダウンロードしたファイルは保持されます。
 e12 = ディスクの空き容量が不足しています。
     .why =
@@ -153,26 +140,25 @@ e12 = ディスクの空き容量が不足しています。
         }
     .todo = 空き容量を増やすか、ライブラリで古いMODバージョンを削除してから、もう一度お試しください。
 e13 = Deadlockの実行中は変更を適用できません。
-    .why = ゲームの実行中は、Windowsがゲームのファイルをロックします。
     .todo = Deadlockを終了してください。終了後すぐにdeadloaderが変更を適用します。
 e14 = ライブラリ内のMODファイルが見つからないか、破損しています。
-    .why = deadloaderの外部でファイルが変更または削除されました。
     .todo = MODを削除して、もう一度インストールしてください。
 e15 = リンクを開けませんでした。
     .why = Windowsで既定のブラウザーが設定されていません。
     .todo = リンクをコピーして、ご自身で開いてください。
-e16 = リクエストをブロックしました。
-    .why =
-        { $reason ->
-            [not_https] サーバーがHTTPSではないアドレスにリダイレクトしました。deadloaderはこのようなリダイレクトには従いません。
-            [bad_redirect] deadloaderが従えないリダイレクトがサーバーから送られてきました。
-            [too_many_redirects] サーバーのリダイレクト回数が多すぎます。
-           *[not_listed] { $host }は許可されたホストの一覧にないため、deadloaderは接続しませんでした。
-        }
+e16 =
+    { $reason ->
+        [bad_address] GameBananaから届いたアドレスが使えません。
+       *[not_listed]
+            { $site ->
+                [named] deadloaderは知らないサイト（{ $host }）への接続を見送りました。
+               *[unnamed] deadloaderは知らないサイトへの接続を見送りました。
+            }
+    }
     .todo =
         { $reason ->
-            [not_listed] このホストを信頼できる場合は、設定 → 詳細で許可してください。それ以外の場合は、このメッセージを無視してかまいません。
-           *[not_https] しばらくしてからもう一度お試しください。
+            [bad_address] しばらくしてからもう一度お試しください。
+           *[not_listed] このサイトを信頼できる場合は、設定 → 詳細で許可してください。
         }
 e17 = プロファイルをインポートできませんでした。
     .why =
@@ -192,18 +178,11 @@ e18 = ゲームフォルダー内のファイルを変更できませんでし�
         { $reason ->
             [access_denied] Windowsがゲームフォルダーへのアクセスを拒否しました。
             [in_use] ウイルス対策ソフトや別のMODマネージャーなど、ほかのプログラムがファイルを使用しています。
-           *[other] Windowsがファイルを変更できませんでした。
+           *[other] { "" }
         }
     .todo = ほかのプログラムを閉じてから、もう一度お試しください。
 e19 = 画像を読み込めませんでした。
-    .why =
-        { $reason ->
-            [no_response] ホストが応答しませんでした。
-            [not_an_image] このファイルは画像ではありません。
-            [too_large] 画像が大きすぎます。
-           *[other] ホストから使用できる画像が送られてきませんでした。
-        }
-    .todo = プレースホルダーはそのまま表示されます。もう一度試すこともできます。
+    .todo = しばらくしてからもう一度お試しください。
 e20 = 有効なMODが多すぎます。
     .why = ゲームが追加で読み込めるMODファイルは{ $free }個です。このプロファイルには{ $wanted }個必要です。
     .todo = いくつかのMODを無効にするか、アドオンの数を減らしてください。
@@ -211,42 +190,39 @@ e21 = 「{ $name }」という名前のプロファイルはすでにありま�
     .why = 大文字と小文字は区別されないため、「Main」と「main」は同じ名前として扱われます。
     .todo = 別の名前を選んでください。
 e22 = 「{ $name }」はプロファイル名に使用できません。
-    .why = Windowsではファイル名として使用できない名前です。例: CON、末尾のピリオド、\ / : * ? " < > | のいずれかの文字。
-    .todo = 別の名前を選んでください。
-e23 = deadloaderが自身のファイル{ $file }を読み取れません。
+    .todo = 別の名前を選んでください。末尾のピリオドと \ / : * ? " < > | は使えません。
+e23 =
+    { $kind ->
+        [settings] deadloaderが設定を読み取れません。
+        [manifest] deadloaderがライブラリを読み取れません。
+       *[other] deadloaderが自身のファイル{ $file }を読み取れません。
+    }
     .why =
         { $reason ->
-            [damaged_at] ファイルが破損しています（{ $line }行目、{ $column }列目）。
-            [damaged] ファイルが破損しています。
-            [newer] 新しいバージョンのdeadloaderで作成されたファイルです。
-           *[invalid] ファイルの内容が、deadloaderが想定しているものと異なります。
+            [newer] 新しいバージョンのdeadloaderで保存されたファイルです。
+           *[damaged] ファイル{ $file }が破損しています。
         }
     .todo =
-        { $kind ->
-            [settings] 当面は既定の設定が使用されます。ファイルはそのまま残ります。
-            [manifest] manifest.json.bakを復元するか、deadloaderをアップデートしてください。
-           *[other] バックアップからファイルを復元するか、deadloaderをアップデートしてください。
+        { $reason ->
+            [newer] deadloaderをアップデートしてください。
+           *[damaged]
+                { $kind ->
+                    [settings] 当面は既定の設定が使用されます。ファイルはそのまま残ります。
+                    [manifest] deadloader-dataフォルダーにmanifest.json.bakがある場合は、deadloaderを閉じ、manifest.jsonを削除して、.bakファイルの名前をmanifest.jsonに変更してください。
+                   *[other] バックアップがある場合は、そこからファイルを復元してください。
+                }
         }
 e24 = このファイルはGameBananaにもうありません。
     .why = 作者が削除または差し替えました。
     .todo = MODのページを開いて別のファイルを選ぶか、MODのアップデートを確認してください。
-e25 = GameBananaがリクエストを拒否しました。
-    .why = サーバーがコード{ $status }で応答しました。通常は一時的なものです。
+e25 = GameBanana側で問題が発生しました。
     .todo = しばらくしてからもう一度お試しください。繰り返し起こる場合は、deadloaderのGitHubページで報告してください。
 e26 = このスキンのカメラを修復できませんでした。
-    .why =
-        { $reason ->
-            [unsupported] ヒーローモデルが deadloader では書き換えられない形式で保存されているため、何も変更していません。
-            [nothing] ファイル内に旧カメラのヒーローモデルが見つかりませんでした。
-            [unreadable] ライブラリ内のファイルを読み取れませんでした。
-           *[not_repaired] 修正したコピーのカメラが旧いままだったため、deadloader はコピーを破棄しました。
-        }
-    .todo = 作者が新しいバージョンを公開していれば Mod を更新するか、無効のままにしてください。元のファイルは変更されていません。
+    .todo = 新しいバージョンがあればMODをアップデートし、なければオフのままにしてください。元のファイルは変わっていません。
 e27 = MODをダウンロードできませんでした。
     .why = このファイルは現在GameBananaで利用できません。
     .todo = しばらくしてからもう一度試すか、MODのページで別のファイルを選んでください。
-internal = deadloaderの内部で問題が発生しました。
-    .why = これはdeadloaderの不具合です。あなたの操作に問題はありません。
+internal = deadloaderで問題が発生しました。
     .todo = もう一度お試しください。繰り返し発生する場合は報告し、[詳細]にあるログエントリを添えてください。
 
 ## Buttons named in the texts above

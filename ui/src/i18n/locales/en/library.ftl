@@ -145,7 +145,7 @@ library-older =
     }
 library-files = Files
 library-on-disk = { $size } on disk
-library-linked = Linked · no extra disk space
+library-linked = In the game folder · no extra disk space
 library-copied = Copied · { $size } more disk space
 library-not-in-game = Not in the game folder
 library-local-mod = Local mod
@@ -204,7 +204,7 @@ library-pick-variant = Pick another variant
 library-no-variants = Neither mod has variants
 library-done-wins = Done. { $name } now wins
 library-done-off = Done. { $off } is off and { $other }’s files are used
-library-identical = Identical files (same checksum) aren’t conflicts and aren’t listed.
+library-identical = Identical files aren’t conflicts and aren’t listed.
 
 ## D6 Delete mod
 library-d6-title = Delete “{ $name }”?

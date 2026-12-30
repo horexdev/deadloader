@@ -110,18 +110,23 @@ describe('a message from the core', () => {
   it('becomes what happened, why and what to do', () => {
     expect(describeMessage({ id: 'E13', args: {} })).toEqual({
       what: 'Changes can’t be applied while Deadlock is running.',
-      why: 'Windows locks the game’s files while it runs.',
+      why: '',
       todo: 'Close Deadlock. deadloader applies the changes right after.',
-      detail: null,
+      files: [],
     });
   });
 
   it('picks the "why" that matches the reason', () => {
     const inUse = describeMessage({ id: 'E18', args: { reason: 'in_use', detail: 'os error 32' } });
     expect(inUse.why).toMatch(/in use by another program/);
-    expect(inUse.detail).toBe('os error 32');
     const denied = describeMessage({ id: 'E18', args: { reason: 'access_denied' } });
     expect(denied.why).not.toBe(inUse.why);
+  });
+
+  it('names the files it is about, never the technical cause', () => {
+    const named = describeMessage({ id: 'E14', args: { names: 'Night Shift (haze.vpk)\nEmber Coat (geist.vpk)', detail: 'os error 32' } });
+    expect(named.files).toEqual(['Night Shift (haze.vpk)', 'Ember Coat (geist.vpk)']);
+    expect(describeMessage({ id: 'E18', args: { detail: 'os error 32' } }).files).toEqual([]);
   });
 
   it('falls back to the general "why" for a missing or unknown reason', () => {
@@ -138,49 +143,55 @@ describe('a message from the core', () => {
     expect(unreadable.todo).not.toBe(notAProfile.todo);
   });
 
-  it('reads the HTTP status and the wait of a busy GameBanana', () => {
+  it('says when deadloader tries again while GameBanana has trouble, whatever the cause is', () => {
     const busy = describeMessage({ id: 'E5', args: { status: '429', retry_in_s: '12' } });
-    expect(busy.why).toBe('Too many requests in a short time.');
-    expect(busy.todo).toContain('12 seconds');
-    expect(describeMessage({ id: 'E5', args: { status: '503' } }).why).toMatch(/server reported an error/);
+    expect(busy.what).toBe('GameBanana is having trouble right now.');
+    expect(busy.why).toBe('');
+    expect(busy.todo).toBe('deadloader tries again in 12 seconds.');
+    expect(describeMessage({ id: 'E5', args: { status: '503', retry_in_s: '12' } })).toEqual(busy);
     expect(describeMessage({ id: 'E5', args: {} }).todo).toMatch(/in a moment/);
-    // An answer with nothing in it: what it means for the user, without the technical cause.
-    const empty = describeMessage({ id: 'E5', args: { status: '200', retry_in_s: '30' } });
-    expect(empty.why).toBe('GameBanana isn’t working properly right now.');
-    expect(empty.todo).toContain('30 seconds');
   });
 
-  it('says why a download failed, in the words of the downloads crate', () => {
-    expect(describeMessage({ id: 'E6', args: { reason: 'dns', host: 'files.gamebanana.com' } }).why).toMatch(
-      /wasn’t found/,
-    );
-    const status = describeMessage({ id: 'E6', args: { reason: 'http_status', status: '404' } });
-    expect(status.why).toContain('HTTP 404');
-    expect(describeMessage({ id: 'E6', args: { reason: 'local_mode' } }).todo).toMatch(/catalog/);
-    expect(describeMessage({ id: 'E6', args: { reason: 'connection_lost' } }).todo).toMatch(/resumes/);
+  it('says that a mod didn’t download, not what the connection did', () => {
     const stopped = describeMessage({ id: 'E6', args: { reason: 'gave_up' } });
     expect(stopped).toEqual({
       what: 'The mod didn’t download.',
       why: '',
       todo: 'Check your internet connection and try again.',
-      detail: null,
+      files: [],
     });
-    // The technical cause stays in the log entry; the screen says what it means for the person.
+    for (const reason of ['dns', 'connect', 'tls', 'timeout', 'connection_lost', 'http_status']) {
+      expect(describeMessage({ id: 'E6', args: { reason, status: '404', host: 'files.gamebanana.com' } }), reason).toEqual(stopped);
+    }
+    // Not a download: the catalog, or the check for a new version.
+    expect(describeMessage({ id: 'E6', args: { reason: 'other' } }).what).toBe('deadloader couldn’t connect.');
+    expect(describeMessage({ id: 'E6', args: { reason: 'local_mode' } }).todo).toMatch(/catalog/);
     const unavailable = describeMessage({ id: 'E27', args: {} });
     expect(unavailable.what).toBe('The mod didn’t download.');
     expect(unavailable.why).toBe('This file isn’t available on GameBanana right now.');
     expect(unavailable.todo).toMatch(/another file/);
-    expect(describeMessage({ id: 'E7', args: { reason: 'size' } }).why).toMatch(/size/);
-    expect(describeMessage({ id: 'E7', args: { reason: 'checksum' } }).why).toMatch(/checksum/);
   });
 
-  it('treats a blocked host without a reason as not on the allowlist', () => {
+  it('says the same about any damaged download', () => {
+    const size = describeMessage({ id: 'E7', args: { reason: 'size', expected: '10', actual: '9' } });
+    expect(size.what).toBe('The downloaded file is damaged.');
+    expect(size.todo).toBe('Download it again.');
+    expect(describeMessage({ id: 'E7', args: { reason: 'checksum' } })).toEqual(size);
+  });
+
+  it('tells a site that is not allowed from an address that does not work', () => {
     const plain = describeMessage({ id: 'E16', args: { host: 'x.example' } });
-    expect(plain.why).toContain('x.example');
-    expect(plain.todo).toMatch(/Settings → Advanced/);
-    const insecure = describeMessage({ id: 'E16', args: { reason: 'not_https', from: 'gamebanana.com' } });
-    expect(insecure.why).toMatch(/HTTPS/);
+    // The user decides whether to trust the site and types it into Settings, so its name is what they need.
+    expect(plain.what).toBe('deadloader didn’t connect to an unknown site, x.example.');
+    expect(plain.todo).toBe('If you trust it, allow it in Settings → Advanced.');
+    expect(describeMessage({ id: 'E16', args: { reason: 'not_listed', host: 'x.example' } })).toEqual(plain);
+    expect(describeMessage({ id: 'E16', args: {} }).what).toBe('deadloader didn’t connect to an unknown site.');
+    const insecure = describeMessage({ id: 'E16', args: { reason: 'not_https', host: 'gamebanana.com' } });
+    expect(insecure.what).toBe('GameBanana gave an address that doesn’t work.');
     expect(insecure.todo).not.toMatch(/Settings → Advanced/);
+    for (const reason of ['bad_redirect', 'too_many_redirects']) {
+      expect(describeMessage({ id: 'E16', args: { reason } }), reason).toEqual(insecure);
+    }
   });
 
   it('names the entry an archive problem is about', () => {
@@ -206,7 +217,7 @@ describe('a message from the core', () => {
   it('warns that one over-compressed file is a sign of a malicious archive, and where its limit is (188)', () => {
     const bomb = describeMessage({ id: 'E9', args: { reason: 'ratio', entry: 'pak01_dir.vpk', limit: '100' } });
     expect(bomb.why).toContain('pak01_dir.vpk');
-    expect(bomb.why).toContain('malicious archive');
+    expect(bomb.why).toBe('pak01_dir.vpk is packed the way harmful archives often are.');
     expect(bomb.todo).toContain('Settings → Advanced');
     expect(bomb.todo).not.toContain('Settings → Downloads');
     // The other limits are still raised in Settings → Downloads.
@@ -226,18 +237,21 @@ describe('a message from the core', () => {
     expect(lying.why).toBe(`It unpacks to more than 2.00${NBSP}GB.`);
   });
 
-  it('gives the place a damaged file broke at, when it is known', () => {
-    const at = describeMessage({
+  it('says which of its files deadloader can’t read, and what to do with each', () => {
+    const settings = describeMessage({
       id: 'E23',
       args: { file: 'settings.json', reason: 'damaged', line: '3', column: '7' },
     });
-    expect(at.what).toContain('settings.json');
-    expect(at.why).toMatch(/line 3, column 7/);
-    expect(at.todo).toMatch(/default settings/);
-    const nowhere = describeMessage({ id: 'E23', args: { file: 'settings.json', reason: 'damaged' } });
-    expect(nowhere.why).not.toMatch(/line/);
-    const manifest = describeMessage({ id: 'E23', args: { file: 'manifest.json', reason: 'newer' } });
-    expect(manifest.todo).toContain('manifest.json.bak');
+    expect(settings.what).toBe('deadloader can’t read your settings.');
+    expect(settings.why).toBe('The file settings.json is damaged.');
+    expect(settings.todo).toMatch(/default settings/);
+    const library = describeMessage({ id: 'E23', args: { file: 'manifest.json', reason: 'damaged' } });
+    expect(library.what).toBe('deadloader can’t read your library.');
+    expect(library.todo).toContain('manifest.json.bak');
+    const newer = describeMessage({ id: 'E23', args: { file: 'manifest.json', reason: 'newer' } });
+    expect(newer.why).toMatch(/newer version of deadloader/);
+    expect(newer.todo).toBe('Update deadloader.');
+    expect(describeMessage({ id: 'E23', args: { file: 'Ranked.json', reason: 'invalid' } }).what).toContain('Ranked.json');
   });
 
   it('lists what an archive without mod files holds, shortened', () => {
@@ -253,7 +267,6 @@ describe('a message from the core', () => {
   it('treats an id this UI does not know as a mistake of deadloader', () => {
     expect(describeMessage({ id: 'E99', args: { detail: 'x' } })).toEqual({
       ...describeMessage({ id: 'Internal', args: {} }),
-      detail: 'x',
     });
   });
 
@@ -302,7 +315,7 @@ describe('notifications', () => {
       what: 'Deadlock is running',
       why: 'Your changes are applied when you close the game.',
       todo: null,
-      detail: null,
+      files: [],
     });
     expect(describeMessage({ id: 'N9', args: { version: '1.3.0' } }).why).toBeNull();
   });

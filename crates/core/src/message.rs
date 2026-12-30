@@ -2,7 +2,8 @@
 //!
 //! The core does not hold texts: a message is an id from the spec (E1…) and named values; the UI turns it into
 //! "what happened / why / what to do" in the user's language (decision 106) and adds the log entry id. Values are
-//! plain strings so they cross the IPC boundary unchanged; `detail` carries the technical error for the Details view.
+//! plain strings so they cross the IPC boundary unchanged; `detail` carries the technical error for the log entry,
+//! which the screen only links to.
 
 use crate::apply::PlanError;
 use crate::engine::EngineError;

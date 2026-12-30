@@ -31,7 +31,7 @@
   import { router } from '../../lib/router.svelte';
   import { describe, formatNumber, t } from '../../i18n';
   import Filters from './Filters.svelte';
-  import { browser } from './browse.svelte';
+  import { browser, messageIn } from './browse.svelte';
   import {
     byline,
     clampSearch,
@@ -266,6 +266,9 @@
     return { what: t('catalog-error-title'), todo: null };
   });
 
+  /** The core's message in the error, with its log entry: what Details opens. */
+  const errorMessage = $derived(messageIn(browser.error));
+
   const apiMessage = $derived.by(() => {
     if (network.kind === 'api_changed') {
       return network.message;
@@ -414,7 +417,7 @@
         </div>
         {#if apiMessage?.args['log_id']}
           <div class="dl-dialog__details details">
-            <span>{t('catalog-details')}</span><span class="dl-mono log">{apiMessage.args['log_id']}</span>
+            <span>{t('errors-log-entry')}</span><span class="dl-mono log">{apiMessage.args['log_id']}</span>
             <Button
               label={t('catalog-copy-id')}
               title={t('catalog-copy-id')}
@@ -424,7 +427,7 @@
               variant="ghost"
               onclick={() => void navigator.clipboard?.writeText(String(apiMessage?.args['log_id']))}
             />
-            <a class="dl-link" href="#/activity">{t('catalog-open-activity')}</a>
+            <a class="dl-link" href={`#/activity/${encodeURIComponent(String(apiMessage.args['log_id']))}`}>{t('catalog-open-activity')}</a>
           </div>
         {/if}
       </div>
@@ -432,7 +435,7 @@
   {:else}
     {#if network.kind === 'rate_limited'}
       {@const text = describe(network.message)}
-      <Banner kind="warning" title={text.what} text={`${text.why ?? ''} ${t('catalog-rate-retry', { seconds: waitSeconds })}`}>
+      <Banner kind="warning" title={text.what} text={t('catalog-rate-retry', { seconds: waitSeconds })}>
         {#snippet actions()}
           <Button label={t('catalog-retry-now')} size="sm" icon={RefreshCw} onclick={() => void pressRetry()} />
         {/snippet}
@@ -457,6 +460,10 @@
         <EmptyState icon={offline ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
           {#snippet actions()}
             <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void pressRetry()} />
+            {#if errorMessage}
+              {@const message = errorMessage}
+              <Button label={t('errors-details')} variant="ghost" onclick={() => app.showError(message)} />
+            {/if}
           {/snippet}
         </EmptyState>
       </div>
@@ -566,6 +573,11 @@
     min-width: 0;
     padding: 20px 24px 0;
     overflow: hidden;
+  }
+
+  /* It is as high as its text: its own minimum height would let the column squeeze it. */
+  .browse > :global(.dl-banner) {
+    flex: none;
   }
 
   .head {

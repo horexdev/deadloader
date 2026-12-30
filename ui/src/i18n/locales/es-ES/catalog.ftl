@@ -85,7 +85,6 @@ catalog-rate-retry = deadloader vuelve a intentarlo en { $seconds } s. Los mods 
 catalog-retry-now = Reintentar ahora
 catalog-try-again = Reintentar
 catalog-check-update = Buscar actualización de deadloader
-catalog-details = Detalles · entrada del registro
 catalog-copy-id = Copiar el identificador de la entrada
 catalog-open-activity = Abrir en Actividad
 catalog-offline-empty-title = Sin conexión. No hay nada guardado que mostrar
@@ -203,10 +202,10 @@ catalog-sources = Fuentes alternativas
 catalog-videos = Vídeos
 
 ## D2: a description picture from a host not allowed yet (122)
-catalog-image-title = ¿Cargar una imagen de un servidor nuevo?
+catalog-image-title = ¿Cargar una imagen de un sitio nuevo?
 catalog-image-body-before = deadloader descargará esta imagen de
-catalog-image-body-after = . Este host no es GameBanana. La solicitud aparece en Actividad como cualquier otra.
-catalog-image-note = El tamaño de las imágenes está limitado. Puedes quitar servidores permitidos en Ajustes → Catálogo.
-catalog-image-always = Permitir siempre imágenes de este servidor
+catalog-image-body-after = . No es GameBanana. La solicitud aparece en Actividad como cualquier otra.
+catalog-image-note = El tamaño de las imágenes está limitado. Puedes quitar sitios permitidos en Ajustes → Catálogo.
+catalog-image-always = Permitir siempre imágenes de este sitio
 catalog-image-cancel = Cancelar
 catalog-image-load = Cargar imagen

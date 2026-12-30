@@ -68,9 +68,8 @@ describe('the limits table of E9 in D12', () => {
     }
   });
 
-  it('adds the memory a 7z needs when that stopped it', () => {
-    const rows = limitRows({ ...measured, reason: 'memory', limit: String(256 * MiB), needed: String(1024 * MiB) });
-    expect(rows.at(-1)).toEqual({ check: 'Memory to unpack', value: `1.00${NBSP}GB`, limit: `256${NBSP}MB`, result: 'over' });
+  it('has no table when the archive needs too much memory: nobody can change that limit', () => {
+    expect(limitRows({ ...measured, reason: 'memory', limit: String(256 * MiB), needed: String(1024 * MiB) })).toEqual([]);
   });
 
   it('has no table for a message from an older core without the limits', () => {

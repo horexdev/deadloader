@@ -117,7 +117,7 @@ library-no-older = Žádné starší verze nejsou uložené
 library-older = Uložené starší verze: { $count } · { $size }
 library-files = Soubory
 library-on-disk = { $size } na disku
-library-linked = Propojeno · bez místa navíc na disku
+library-linked = Ve složce hry · bez místa navíc na disku
 library-copied = Zkopírováno · { $size } místa navíc na disku
 library-not-in-game = Mimo složku hry
 library-local-mod = Místní mod
@@ -156,7 +156,7 @@ library-pick-variant = Vybrat jinou variantu
 library-no-variants = Žádný z modů nemá varianty
 library-done-wins = Hotovo. Teď vyhrává { $name }
 library-done-off = Hotovo. { $off } je vypnutý a používají se soubory z { $other }
-library-identical = Shodné soubory (stejný kontrolní součet) nejsou konflikty a nezobrazují se.
+library-identical = Shodné soubory nejsou konflikty a nezobrazují se.
 
 ## D6 Delete mod
 library-d6-title = Smazat „{ $name }“?

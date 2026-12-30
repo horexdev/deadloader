@@ -285,7 +285,7 @@
       dialog = null;
       await load();
     } catch (error) {
-      const text = describe(isUserMessage(error) ? error : { id: 'Internal', args: { detail: String(error) } });
+      const text = describe(app.message(error));
       refused = [text.what, text.todo].filter(Boolean).join(' ');
     }
   }

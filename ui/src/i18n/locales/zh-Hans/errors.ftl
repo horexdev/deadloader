@@ -2,7 +2,8 @@
 errors-close = 关闭
 errors-close-esc = 关闭 (Esc)
 errors-details = 详细信息
-errors-details-log = 详细信息 · 日志条目
+errors-files = 文件
+errors-log-entry = 日志条目
 errors-copy = 复制
 errors-copied = 已复制
 errors-open-activity = 在“活动”中打开
@@ -15,7 +16,6 @@ errors-limit-size = 解压后大小
 errors-limit-ratio = 压缩比
 errors-limit-files = 模组文件
 errors-limit-entry-ratio = 单个文件的压缩比
-errors-limit-memory = 解压所需内存
 errors-limit-over = 超出上限
 errors-limit-within = 未超上限
 errors-limit-more-than = 超过 { $limit }
