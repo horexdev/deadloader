@@ -101,7 +101,6 @@ downloads-d4-list = Variants in this archive
 downloads-d4-list-meta = { $count } · pick one
 downloads-d4-hint = All { $count } go to your library. The one you pick is enabled in profile { $profile }, at the top of the list. You can switch later in Library.
 downloads-d4-install = Install
-downloads-d4-installed = Variant { $variant } · at the top of profile { $profile }
 downloads-cancel = Cancel
 downloads-close-esc = Close (Esc)
 downloads-open-folder = Open folder

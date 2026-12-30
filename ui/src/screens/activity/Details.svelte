@@ -184,7 +184,7 @@
   onDestroy(() => clearTimeout(copiedTimer));
 </script>
 
-<aside class={['act-aside', over && 'act-aside--over']} aria-label={t('activity-details')}>
+<aside class={['act-aside dl-split__panel', over && 'act-aside--over']} aria-label={t('activity-details')}>
   <div class="act-aside__head">
     <span
       class={[

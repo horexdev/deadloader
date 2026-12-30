@@ -2,7 +2,6 @@
 activity-title = 활동
 activity-sub = deadloader의 네트워크 요청, 파일 변경, 앱 이벤트입니다. 로그는 PC에 { $days }일 동안 보관됩니다.
 activity-open-logs = 로그 폴더 열기
-activity-logs-opened = 탐색기에서 로그 폴더를 열었습니다
 activity-summary = 오늘 한눈에 보기
 activity-net-today = 오늘의 네트워크
 activity-hosts-label = 오늘 연결한 사이트. 선택하면 필터링합니다

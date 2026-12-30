@@ -101,7 +101,6 @@ downloads-d4-list = Bu arşivdeki varyantlar
 downloads-d4-list-meta = { $count } · birini seçin
 downloads-d4-hint = { $count } varyantın hepsi kütüphanenize eklenir. Seçtiğiniz varyant “{ $profile }” profilinde listenin en üstünde etkinleştirilir. Daha sonra Kütüphane’de değiştirebilirsiniz.
 downloads-d4-install = Yükle
-downloads-d4-installed = Varyant “{ $variant }” · “{ $profile }” profilinin en üstünde
 downloads-cancel = İptal
 downloads-close-esc = Kapat (Esc)
 downloads-open-folder = Klasörü aç

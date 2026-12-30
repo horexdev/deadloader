@@ -2,7 +2,6 @@
 activity-title = Aktivitas
 activity-sub = Permintaan jaringan, perubahan file, dan peristiwa aplikasi dari deadloader. Log disimpan di PC Anda selama { $days } hari.
 activity-open-logs = Buka folder log
-activity-logs-opened = Folder log dibuka di File Explorer
 activity-summary = Sekilas hari ini
 activity-net-today = Jaringan hari ini
 activity-hosts-label = Situs yang dihubungi hari ini. Pilih satu untuk memfilter

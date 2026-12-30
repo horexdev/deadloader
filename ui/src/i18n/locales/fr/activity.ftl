@@ -6,7 +6,6 @@ activity-sub =
        *[other] Requêtes réseau, modifications de fichiers et événements de deadloader. Les journaux sont conservés sur votre PC pendant { $days } jours.
     }
 activity-open-logs = Ouvrir le dossier des journaux
-activity-logs-opened = Dossier des journaux ouvert dans l’Explorateur
 activity-summary = Aujourd’hui en bref
 activity-net-today = Réseau aujourd’hui
 activity-hosts-label = Sites contactés aujourd’hui. Sélectionnez-en un pour filtrer

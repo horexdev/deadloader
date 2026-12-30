@@ -99,7 +99,6 @@ downloads-d4-list = 此压缩包中的变体
 downloads-d4-list-meta = { $count } · 选择一个
 downloads-d4-hint = 全部 { $count } 个都会进入你的库。你选的那个会在“{ $profile }”中启用，并放在列表最前面。之后可以在库中切换。
 downloads-d4-install = 安装
-downloads-d4-installed = 变体“{ $variant }” · 位于配置方案“{ $profile }”的最前面
 downloads-cancel = 取消
 downloads-close-esc = 关闭 (Esc)
 downloads-open-folder = 打开文件夹

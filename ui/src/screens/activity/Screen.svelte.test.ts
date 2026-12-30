@@ -8,6 +8,7 @@ vi.mock('@tauri-apps/api/core', () => import('../../mock/core'));
 
 const { default: Screen } = await import('./Screen.svelte');
 const { app } = await import('../../lib/app.svelte');
+const { activity } = await import('../../lib/api');
 const { devtools, resetMock } = await import('../../mock/core');
 const { all, click, hoverTooltip, keydown, one, openDialog, render } = await import('../../lib/test/render');
 
@@ -172,11 +173,14 @@ describe('the Activity screen', () => {
     expect(one(root, '.act-row .act-url__x').textContent).not.toBe(first);
   });
 
-  it('opens the logs folder and says where it is', async () => {
+  it('opens the logs folder, which is all there is to see (236)', async () => {
+    const opened = vi.spyOn(activity, 'openFolder');
     const root = await open();
+    app.toasts = []; // what the start found
     click(all(root, 'button').find((b) => b.textContent?.includes('Open logs folder')) as HTMLElement);
     await settle();
-    expect(app.toasts.at(-1)).toMatchObject({ title: 'Logs folder opened in Explorer', text: expect.stringContaining('logs') });
+    expect(opened).toHaveBeenCalledOnce();
+    expect(app.toasts).toEqual([]);
   });
 
   it('takes / and Ctrl+F to the search field, but not from under an open dialog', async () => {

@@ -105,7 +105,6 @@ downloads-d4-list = Warianty w tym archiwum
 downloads-d4-list-meta = { $count } · wybierz jeden
 downloads-d4-hint = Wszystkie ({ $count }) trafią do twojej biblioteki. Wybrany zostanie włączony w profilu „{ $profile }”, na górze listy. Możesz go później przełączyć w bibliotece.
 downloads-d4-install = Zainstaluj
-downloads-d4-installed = Wariant „{ $variant }” · na górze profilu „{ $profile }”
 downloads-cancel = Anuluj
 downloads-close-esc = Zamknij (Esc)
 downloads-open-folder = Otwórz folder

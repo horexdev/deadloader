@@ -99,7 +99,6 @@ downloads-d4-list = 이 압축 파일의 변형
 downloads-d4-list-meta = { $count }개 · 하나 선택
 downloads-d4-hint = { $count }개 모두 라이브러리에 들어갑니다. 선택한 것은 “{ $profile }”에서 목록 맨 위에 두고 켭니다. 나중에 라이브러리에서 바꿀 수 있습니다.
 downloads-d4-install = 설치
-downloads-d4-installed = 변형 “{ $variant }” · 프로필 “{ $profile }”의 맨 위
 downloads-cancel = 취소
 downloads-close-esc = 닫기 (Esc)
 downloads-open-folder = 폴더 열기

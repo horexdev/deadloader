@@ -2,7 +2,6 @@
 activity-title = 活动
 activity-sub = deadloader 的网络请求、文件更改和应用事件。日志在你的电脑上保留 { $days } 天。
 activity-open-logs = 打开日志文件夹
-activity-logs-opened = 已在资源管理器中打开日志文件夹
 activity-summary = 今日概览
 activity-net-today = 今日网络
 activity-hosts-label = 今天连接过的网站。选择一个进行筛选
