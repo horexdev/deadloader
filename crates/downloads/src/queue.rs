@@ -109,7 +109,13 @@ pub(crate) struct Task {
     pub total: Option<u64>,
     pub speed: u64,
     retry_at: Option<Instant>,
+    /// The most bytes this task had since the user last started it. A restart from zero receives bytes it had
+    /// before; only what goes beyond this is progress.
+    furthest: u64,
+    /// Failures in a row without progress: the wait before the next attempt grows with them.
     failures: u32,
+    /// Those of them that count towards giving up (not those of an outage).
+    fruitless: u32,
     /// Set while a worker runs the task.
     control: Option<Arc<Control>>,
     /// Resume was asked while the worker was already pausing: queue it again when it has.
@@ -117,6 +123,13 @@ pub(crate) struct Task {
 }
 
 impl Task {
+    /// The user wants another go: all attempts are there again.
+    fn start_afresh(&mut self) {
+        self.furthest = 0;
+        self.failures = 0;
+        self.fruitless = 0;
+    }
+
     fn snapshot(&self, now: Instant) -> TaskSnapshot {
         let state = match &self.state {
             TaskState::Waiting { message, .. } => TaskState::Waiting {
@@ -242,8 +255,10 @@ impl Shared {
     pub(crate) fn progress(&self, id: TaskId, bytes: u64, total: Option<u64>, speed: u64) {
         let mut state = self.lock();
         if let Some(task) = state.task_mut(id) {
-            if bytes > task.bytes {
+            if bytes > task.furthest {
+                task.furthest = bytes;
                 task.failures = 0;
+                task.fruitless = 0;
             }
             task.bytes = bytes;
             task.total = total;
@@ -292,7 +307,18 @@ impl Shared {
                 self.set_state(&mut state, id, next);
             }
             Outcome::Stopped => self.set_state(&mut state, id, TaskState::Queued),
-            Outcome::Failed(error) => {
+            Outcome::Failed(mut error) => {
+                task.failures += 1;
+                let failures = task.failures;
+                if matches!(error.recovery(), Recovery::Automatic { .. }) && !error.is_outage() {
+                    task.fruitless += 1;
+                    if task.fruitless >= self.timing.give_up_after {
+                        error = DownloadError::GaveUp {
+                            attempts: task.fruitless,
+                            last: Box::new(error),
+                        };
+                    }
+                }
                 let mut message = error.user_message();
                 let line = self.deps.log.app(
                     Level::Error,
@@ -301,13 +327,14 @@ impl Shared {
                         ("task", id.0.into()),
                         ("message", format!("{:?}", message.id).into()),
                         ("error", error.to_string().into()),
+                        ("bytes", task.bytes.into()),
+                        ("total", task.total.into()),
+                        ("failures", failures.into()),
                     ]),
                 );
                 if let Some(line) = line {
                     message = message.arg("log_id", line);
                 }
-                let failures = task.failures + 1;
-                task.failures = failures;
                 let new = match error.recovery() {
                     Recovery::Automatic { min_wait } => {
                         let wait =
@@ -531,7 +558,9 @@ impl Downloads {
                 total: new.size,
                 speed: 0,
                 retry_at: None,
+                furthest: 0,
                 failures: 0,
+                fruitless: 0,
                 control: None,
                 resume_after_pause: false,
             };
@@ -574,6 +603,7 @@ impl Downloads {
         let task = state.task_mut(id).ok_or(DownloadError::UnknownTask(id))?;
         match (&task.state, &task.control) {
             (TaskState::Paused, None) => {
+                task.start_afresh();
                 self.shared.set_state(&mut state, id, TaskState::Queued);
                 drop(state);
                 self.saved()?;
@@ -598,7 +628,7 @@ impl Downloads {
         let task = state.task_mut(id).ok_or(DownloadError::UnknownTask(id))?;
         match &task.state {
             TaskState::Failed { .. } | TaskState::Waiting { .. } => {
-                task.failures = 0;
+                task.start_afresh();
                 self.shared.set_state(&mut state, id, TaskState::Queued);
                 drop(state);
                 self.saved()?;
@@ -792,7 +822,9 @@ fn restored(record: TaskRecord, now: Instant) -> Task {
         state,
         speed: 0,
         retry_at,
+        furthest: 0,
         failures: 0,
+        fruitless: 0,
         control: None,
         resume_after_pause: false,
         record,

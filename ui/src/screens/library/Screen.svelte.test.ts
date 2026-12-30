@@ -438,6 +438,22 @@ describe('the Library screen', () => {
     expect(dialog.textContent).toContain('couldn’t tell for every file');
   });
 
+  it('offers an installed update no more, and closes a dialog left open for it', async () => {
+    const target = await start();
+    await invoke('subscribe', { events: { onmessage: (e: unknown) => app.handle(e as never) } });
+    await settle();
+    click(button(target, 'Update all'));
+    await settle();
+    const dialog = one(document.body, '[role=dialog]');
+    expect(dialog.textContent).toContain('Install update');
+    // It arrives meanwhile (its download was started before).
+    await invoke('update_install', { modId: 'gb-710002', picks: [{ replaced: 1_900_002, file: 1_900_102 }] });
+    await settle();
+    expect(document.body.querySelector('[role=dialog]')).toBeNull();
+    expect(app.updates?.available).toBe(0);
+    expect(button(target, 'Update all').getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('moves the focus through the rows with the arrows, Home and End; one row is the tab stop (decision 216)', async () => {
     const target = await start();
     const rows = () => all(target, '.viewport .dl-row');

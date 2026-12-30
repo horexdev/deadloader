@@ -180,6 +180,9 @@ export class AppState {
           this.updatesAt = Date.now();
         }
         break;
+      case 'updates_changed':
+        this.updates = event.data;
+        break;
       case 'update_step':
         this.updateStep(event.data.step);
         break;
@@ -444,6 +447,9 @@ export class AppState {
         title: t('library-updated', { name: mod?.name ?? step.mod_id }),
         text: t('library-updated-text'),
       });
+    } else if (step.kind === 'already_installed') {
+      this.library = step.changed.library;
+      this.toast({ kind: 'info', event: 'updated', title: t('library-update-already') });
     } else {
       this.mapping = step;
       router.open('library', step.mod_id);

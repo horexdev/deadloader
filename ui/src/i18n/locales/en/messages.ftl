@@ -87,6 +87,7 @@ e5 = GameBanana is busy.
         { $reason ->
             [rate_limited] Too many requests in a short time.
             [server] GameBanana’s server reported an error.
+            [not_working] GameBanana isn’t working properly right now.
            *[other] Too many requests, or a server error.
         }
     .todo =
@@ -98,7 +99,11 @@ e5 = GameBanana is busy.
                 }
            *[later] deadloader tries again in a moment.
         }
-e6 = Download failed.
+e6 =
+    { $reason ->
+        [gave_up] The mod didn’t download.
+       *[other] Download failed.
+    }
     .why =
         { $reason ->
             [local_mode] Local mode is on and deadloader doesn’t go online.
@@ -108,11 +113,13 @@ e6 = Download failed.
             [timeout] The server took too long to respond.
             [connection_lost] The connection was lost.
             [http_status] The server answered with an error (HTTP { $status }).
+            [gave_up] { "" }
            *[other] The download was interrupted.
         }
     .todo =
         { $reason ->
             [local_mode] Turn on the catalog in Settings to download mods.
+            [gave_up] Check your internet connection and try again.
            *[other] It resumes from where it stopped.
         }
 e7 = The downloaded file is damaged.
@@ -267,6 +274,9 @@ e26 = The camera of this skin could not be repaired.
            *[not_repaired] The corrected copy still had the old camera, so deadloader discarded it.
         }
     .todo = Update the mod if its author has a newer version, or leave it off. The original file was not changed.
+e27 = The mod didn’t download.
+    .why = This file isn’t available on GameBanana right now.
+    .todo = Try again later or pick another file on the mod’s page.
 internal = Something went wrong inside deadloader.
     .why = This is a bug in deadloader. You did nothing wrong.
     .todo = Try again. If it keeps happening, report it and include the log entry from Details.

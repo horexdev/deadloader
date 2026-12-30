@@ -87,6 +87,7 @@ e5 = GameBanana yoğun.
         { $reason ->
             [rate_limited] Kısa sürede çok fazla istek gönderildi.
             [server] GameBanana sunucusu bir hata bildirdi.
+            [not_working] GameBanana şu anda düzgün çalışmıyor.
            *[other] Çok fazla istek var veya sunucuda bir hata oluştu.
         }
     .todo =
@@ -98,7 +99,11 @@ e5 = GameBanana yoğun.
                 }
            *[later] deadloader birazdan yeniden dener.
         }
-e6 = İndirme başarısız oldu.
+e6 =
+    { $reason ->
+        [gave_up] Mod indirilemedi.
+       *[other] İndirme başarısız oldu.
+    }
     .why =
         { $reason ->
             [local_mode] Yerel mod açık ve deadloader internete bağlanmıyor.
@@ -108,11 +113,13 @@ e6 = İndirme başarısız oldu.
             [timeout] Sunucu çok geç yanıt verdi.
             [connection_lost] Bağlantı kesildi.
             [http_status] Sunucu bir hatayla yanıt verdi (HTTP { $status }).
+            [gave_up] { "" }
            *[other] İndirme yarıda kesildi.
         }
     .todo =
         { $reason ->
             [local_mode] Mod indirmek için Ayarlar’da kataloğu açın.
+            [gave_up] İnternet bağlantınızı kontrol edip yeniden deneyin.
            *[other] İndirme kaldığı yerden devam eder.
         }
 e7 = İndirilen dosya bozuk.
@@ -267,6 +274,9 @@ e26 = Bu kostümün kamerası onarılamadı.
            *[not_repaired] Düzeltilmiş kopyada kamera hâlâ eskiydi, bu yüzden deadloader onu sildi.
         }
     .todo = Yazarının daha yeni bir sürümü varsa modu güncelleyin ya da kapalı bırakın. Özgün dosya değiştirilmedi.
+e27 = Mod indirilemedi.
+    .why = Bu dosya şu anda GameBanana’da kullanılamıyor.
+    .todo = Daha sonra yeniden deneyin veya mod sayfasından başka bir dosya seçin.
 internal = deadloader’ın içinde bir şeyler ters gitti.
     .why = Bu, deadloader’daki bir hata. Siz yanlış bir şey yapmadınız.
     .todo = Yeniden deneyin. Sorun sürerse bildirin ve Ayrıntılar’daki günlük kaydını ekleyin.

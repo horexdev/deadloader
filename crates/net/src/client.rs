@@ -558,11 +558,10 @@ impl Client {
             let content_length = response
                 .header("content-length")
                 .and_then(|v| v.trim().parse().ok());
-            let empty = request.body_required && (200..300).contains(&status) && {
-                let (body, empty) = look_into(response.body);
-                response.body = body;
-                empty
-            };
+            let mut empty = None;
+            if request.body_required && (200..300).contains(&status) {
+                (response.body, empty) = look_into(response.body);
+            }
             let outcome =
                 |location: Option<String>, retry_in: Option<Duration>| HopOutcome::Response {
                     status,
@@ -572,7 +571,7 @@ impl Client {
                     empty,
                 };
 
-            if empty || is_retryable(status) {
+            if empty.is_some() || is_retryable(status) {
                 let retry_after = response.header("retry-after").and_then(parse_retry_after);
                 let wait = if retries < self.max_retries.load(Ordering::SeqCst) {
                     match retry_after {
@@ -734,27 +733,27 @@ fn block_reason(error: &UrlError) -> BlockReason {
     }
 }
 
-/// Whether nothing is in `body` but whitespace, and the body with what was read of it put back. One that breaks before
-/// anything was seen is not empty: its reader gets the error.
-fn look_into(mut body: Body) -> (Body, bool) {
+/// The body with what was read of it put back, and its length when nothing is in it but whitespace. One that breaks
+/// before anything was seen is not empty: its reader gets the error.
+fn look_into(mut body: Body) -> (Body, Option<u64>) {
     let mut seen = Vec::new();
     let mut chunk = [0; 512];
     loop {
         match body.read(&mut chunk) {
-            Ok(0) => return (Box::new(io::Cursor::new(seen)), true),
+            Ok(0) => {
+                let bytes = seen.len() as u64;
+                return (Box::new(io::Cursor::new(seen)), Some(bytes));
+            }
             Ok(n) => {
                 let read = chunk.get(..n).unwrap_or_default();
                 seen.extend_from_slice(read);
                 if seen.len() >= LOOKED_AT || !read.trim_ascii().is_empty() {
-                    return (Box::new(io::Cursor::new(seen).chain(body)), false);
+                    return (Box::new(io::Cursor::new(seen).chain(body)), None);
                 }
             }
             Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
             Err(e) => {
-                return (
-                    Box::new(io::Cursor::new(seen).chain(Broken(Some(e)))),
-                    false,
-                );
+                return (Box::new(io::Cursor::new(seen).chain(Broken(Some(e)))), None);
             }
         }
     }
@@ -1031,7 +1030,7 @@ mod tests {
                 content_length: None,
                 location: Some(FILES.to_owned()),
                 retry_in: None,
-                empty: false,
+                empty: None,
             }
         );
         assert_eq!(
@@ -1041,7 +1040,7 @@ mod tests {
                 content_length: Some(4),
                 location: None,
                 retry_in: None,
-                empty: false,
+                empty: None,
             }
         );
     }
@@ -1749,9 +1748,9 @@ mod tests {
         assert_eq!(
             tries,
             [
-                (1, answered(Some(0), true, Some(Duration::from_secs(1)))),
-                (2, answered(None, true, Some(Duration::from_secs(2)))),
-                (3, answered(Some(4), false, None)),
+                (1, answered(Some(0), Some(0), Some(Duration::from_secs(1)))),
+                (2, answered(None, Some(4), Some(Duration::from_secs(2)))),
+                (3, answered(Some(4), None, None)),
             ]
         );
     }
@@ -1805,7 +1804,7 @@ mod tests {
             }
         }
         let (body, empty) = look_into(Box::new(Breaks(false)));
-        assert!(!empty, "a broken answer is not an empty one");
+        assert_eq!(empty, None, "a broken answer is not an empty one");
         let mut read = Vec::new();
         let err = { body }.read_to_end(&mut read).expect_err("broken");
         assert_eq!(err.kind(), io::ErrorKind::ConnectionReset);

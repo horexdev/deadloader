@@ -110,7 +110,7 @@ describe('the Activity model', () => {
     expect(entryProblem(blocked)).toEqual({ id: 'E16', args: { reason: 'not_listed', host: 'dl.fastmirror.example' } });
     expect(entryProblem(request(line({ purpose: 'catalog', status: 429 })))).toMatchObject({ id: 'E5', args: { status: '429' } });
     // The server answered, but with nothing in it.
-    const empty = request(line({ purpose: 'catalog', status: 200, error: 'the answer was empty' }));
+    const empty = request(line({ purpose: 'catalog', status: 200, error: 'HTTP 200, but nothing was in the answer (0 bytes, try 6)' }));
     expect(networkStatus(empty).kind).toBe('failed');
     expect(entryProblem(empty)).toMatchObject({ id: 'E5', args: { status: '200' } });
     expect(entryProblem(request(line({ purpose: 'download', status: 404 })))).toMatchObject({ id: 'E24' });

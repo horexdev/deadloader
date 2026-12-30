@@ -157,6 +157,13 @@
     }
   });
 
+  // The update went in while its dialog was open: there is nothing left to pick.
+  $effect(() => {
+    if (updating && !app.mapping && !hasUpdate(updating.id, app.updates)) {
+      updating = null;
+    }
+  });
+
   async function loadForeign(): Promise<void> {
     try {
       foreign = (await libraryApi.foreign()).items;
@@ -284,6 +291,8 @@
       }
     } catch (error) {
       app.fail(error);
+      // The update may be in the library although the game folder refused it: show what is there.
+      void app.reloadLibrary();
     } finally {
       updateBusy = false;
     }
