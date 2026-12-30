@@ -13,6 +13,7 @@
   import SegmentedControl from '../../lib/components/SegmentedControl.svelte';
   import { api, maintenance, type EditProblem, type EditRefused, type EditedFile } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { t } from '../../i18n';
   import { drafts, dropDraft } from './drafts.svelte';
   import Group from './Group.svelte';
@@ -129,6 +130,8 @@
         return t('settings-domain-listed', { host: p.host });
     }
   }
+
+  const pressAdd = once(addDomain);
 
   async function addDomain(): Promise<void> {
     const checked = checkHost(domain, data.advanced.extra_allowed_domains);
@@ -289,6 +292,6 @@
         {/if}
       </span>
     </div>
-    <div class="st-add"><Button icon={Plus} label={t('settings-add')} onclick={() => void addDomain()} /></div>
+    <div class="st-add"><Button icon={Plus} label={t('settings-add')} onclick={() => void pressAdd()} /></div>
   </div>
 </Group>

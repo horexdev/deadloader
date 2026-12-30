@@ -8,6 +8,7 @@
   import Button from '../../lib/components/Button.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
   import PathTooltip from '../../lib/components/PathTooltip.svelte';
+  import StillWorking from './StillWorking.svelte';
   import { maintenance, type RollbackPreview, type RolledBack } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { formatList, formatSize, t } from '../../i18n';
@@ -101,6 +102,9 @@
       </span>
     </label>
   {/if}
+  {#snippet footerStart()}
+    <StillWorking {busy} />
+  {/snippet}
   {#snippet footer()}
     <Button label={t('settings-cancel')} disabled={busy} data-autofocus onclick={oncancel} />
     <Button

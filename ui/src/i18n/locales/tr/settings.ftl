@@ -390,6 +390,7 @@ settings-d8-hint = Kelime eşleştiğinde silme düğmesi açılır.
 settings-d8-hint-ok = Onaylandı. Bu geri alınamaz.
 settings-d8-type-first = Önce “{ $word }” yazın
 settings-d8-deleting = Siliniyor…
+settings-still-working = Hâlâ sürüyor. İş bitince pencere kendiliğinden kapanır.
 settings-d8-confirm = Sil ve kapat
 settings-d8-confirm-rollback = Geri al, sil ve kapat
 

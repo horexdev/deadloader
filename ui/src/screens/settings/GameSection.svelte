@@ -15,6 +15,7 @@
   import Toggle from '../../lib/components/Toggle.svelte';
   import { api, maintenance, type InstallationView, type RollbackPreview, type RolledBack } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { formatList, formatNumber, formatSize, t } from '../../i18n';
   import Group from './Group.svelte';
   import RollbackDialog from './RollbackDialog.svelte';
@@ -121,6 +122,9 @@
     }
   }
 
+  const pressAdd = once(addManually);
+  const pressRemove = once(remove);
+
   function openGame(root: string): void {
     maintenance.openFolder({ place: 'game', root }).catch((error: unknown) => app.fail(error));
   }
@@ -188,7 +192,7 @@
             size="sm"
             label={t('settings-remove')}
             aria-label={t('settings-remove-item', { item: install.game_root })}
-            onclick={() => void remove(install.game_root)}
+            onclick={() => void pressRemove(install.game_root)}
           />
         {/if}
       </div>
@@ -197,7 +201,7 @@
     <div class="st-item"><span class="st-meta">{t('settings-installs-none')}</span></div>
   {/each}
   <div class="st-item">
-    <Button icon={FolderPlus} label={t('settings-add-manual')} onclick={() => void addManually()} />
+    <Button icon={FolderPlus} label={t('settings-add-manual')} onclick={() => void pressAdd()} />
     <span class="st-meta">{t('settings-add-manual-hint')}</span>
   </div>
 </Group>

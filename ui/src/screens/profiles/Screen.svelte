@@ -24,6 +24,7 @@
     type UserMessage,
   } from '../../lib/api';
   import { app as shared, type AppState } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { describe, t } from '../../i18n';
   import LoadFailed from '../../shell/LoadFailed.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
@@ -326,6 +327,17 @@
     });
   }
 
+  /** What the buttons start: a double click starts it once. */
+  const press = {
+    select: once(select, (name) => name),
+    apply: once(applySelected),
+    rename: once(saveRename, () => renaming?.value ?? ''),
+    duplicate: once(duplicate),
+    export: once(exportProfile),
+    import: once(importProfile),
+    create: once(createProfile),
+  };
+
   function importWithout(imported: ProfileImported): void {
     dialog = null;
     app.toast({
@@ -367,7 +379,7 @@
       {/if}
     </div>
     <div class="buttons">
-      <Button icon={FileInput} label={t('profiles-import')} title={t('profiles-import-title')} onclick={() => void importProfile()} />
+      <Button icon={FileInput} label={t('profiles-import')} title={t('profiles-import-title')} onclick={() => void press.import()} />
       <Button icon={Plus} label={t('profiles-new')} aria-haspopup="dialog" onclick={() => ((refused = null), (dialog = { kind: 'new' }))} />
     </div>
   </div>
@@ -385,9 +397,9 @@
         {#snippet actions()}
           {#if holder}
             {@const keep = holder.name}
-            <Button variant="ghost" size="sm" label={t('profiles-keep', { name: keep })} onclick={() => void select(keep)} />
+            <Button variant="ghost" size="sm" label={t('profiles-keep', { name: keep })} onclick={() => void press.select(keep)} />
           {/if}
-          <Button variant="primary" size="sm" label={t('profiles-apply', { name: selected.name })} onclick={() => void applySelected()} />
+          <Button variant="primary" size="sm" label={t('profiles-apply', { name: selected.name })} onclick={() => void press.apply()} />
         {/snippet}
       </Banner>
     </div>
@@ -418,13 +430,13 @@
             {now}
             deletable={current.profiles.length > 1}
             renaming={renaming?.name === profile.name ? { value: renaming.value, error: renaming.error } : null}
-            onselect={() => void select(profile.name)}
+            onselect={() => void press.select(profile.name)}
             onrename={() => startRename(profile)}
             onrenameinput={(value) => renaming && (renaming = { ...renaming, value, error: null })}
-            onrenamesave={() => void saveRename()}
+            onrenamesave={() => void press.rename()}
             onrenamecancel={() => (renaming = null)}
-            onduplicate={() => void duplicate(profile)}
-            onexport={() => void exportProfile(profile)}
+            onduplicate={() => void press.duplicate(profile)}
+            onexport={() => void press.export(profile)}
             oninstallation={() => (dialog = { kind: 'installation', profile })}
             ondelete={() => remove(profile)}
           />
@@ -441,7 +453,7 @@
     {selected}
     root={selectedRoot}
     {refused}
-    oncreate={(name, copy) => void createProfile(name, copy)}
+    oncreate={(name, copy) => void press.create(name, copy)}
     oncancel={() => (dialog = null)}
   />
 {:else if view && dialog?.kind === 'delete'}
@@ -450,7 +462,7 @@
     {profile}
     root={rootOf(profile, view.installations)}
     next={view.selected === profile.name ? nextSelected(names, profile.name) : null}
-    onexport={() => void exportProfile(profile)}
+    onexport={() => void press.export(profile)}
     ondelete={() => void deleteNow(profile)}
     oncancel={() => (dialog = null)}
   />

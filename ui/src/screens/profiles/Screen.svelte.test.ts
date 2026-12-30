@@ -17,7 +17,7 @@ vi.mock('@tauri-apps/api/core', async () => {
 const { AppState } = await import('../../lib/app.svelte');
 const { resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, fire, keydown, one, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, fire, keydown, one, render } = await import('../../lib/test/render');
 
 const plain = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
@@ -258,5 +258,52 @@ describe('the Profiles screen (S5)', () => {
     await vi.waitFor(() => expect(calls.find((c) => c.command === 'delete_profile')?.args).toEqual({ name: 'Max ranked' }));
     await vi.waitFor(() => expect(calls.find((c) => c.command === 'select_profile')?.args).toEqual({ name: 'Default' }));
     flushSync();
+  });
+
+  describe('a double click runs it once', () => {
+    const count = (command: string) => calls.filter((c) => c.command === command).length;
+
+    it('Select and Apply', async () => {
+      const { target } = await start();
+      await doubleClick(() => row(target, 'Evening').querySelector('button.select'));
+      await vi.waitFor(() => expect(one(target, '.pending')).toBeTruthy());
+      expect(count('select_profile')).toBe(1);
+      await doubleClick(() => all(target, '.pending button').find((b) => b.textContent?.includes('Apply')));
+      await vi.waitFor(() => expect(count('apply')).toBe(1));
+    });
+
+    it('Duplicate and Export', async () => {
+      const { target } = await start();
+      const duplicate = menuItem(target, 'Evening', 'Duplicate');
+      duplicate.click();
+      duplicate.click();
+      await vi.waitFor(() => expect(count('duplicate_profile')).toBe(1));
+      const save = menuItem(target, 'Ranked', 'Export as file…');
+      save.click();
+      save.click();
+      await vi.waitFor(() => expect(count('export_profile_dialog')).toBe(1));
+    });
+
+    it('Import', async () => {
+      const { target } = await start();
+      const button = all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement;
+      button.click();
+      button.click();
+      await vi.waitFor(() => expect(count('import_profile_dialog')).toBe(1));
+    });
+
+    it('Create', async () => {
+      const { target } = await start();
+      click(all(target, '.header button').find((b) => b.textContent?.includes('New')) as HTMLElement);
+      const dialog = one(target, '[role="dialog"]');
+      const input = one<HTMLInputElement>(dialog, 'input:not([type="checkbox"]):not([type="radio"])');
+      input.value = 'Practice';
+      fire(input, 'input');
+      const create = all(dialog, 'button').at(-1) as HTMLElement;
+      create.click();
+      create.click();
+      await vi.waitFor(() => expect(() => row(target, 'Practice')).not.toThrow());
+      expect(count('duplicate_profile') + count('create_profile')).toBe(1);
+    });
   });
 });

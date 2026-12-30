@@ -1,5 +1,5 @@
 import { flushSync } from 'svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The screen talks to the mock core, the same one `pnpm dev:mock` uses; calls are recorded.
 const calls: { command: string; args: Record<string, unknown> }[] = [];
@@ -17,7 +17,7 @@ vi.mock('@tauri-apps/api/core', async () => {
 const { AppState } = await import('../../lib/app.svelte');
 const { resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, one, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, laterPress, one, render } = await import('../../lib/test/render');
 
 async function start(scenario: string | null) {
   history.replaceState(null, '', scenario ? `/?scenario=${scenario}` : '/');
@@ -41,6 +41,10 @@ function rowNamed(target: HTMLElement, name: string): HTMLElement {
 
 beforeEach(() => {
   calls.length = 0;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('the Downloads screen (S6)', () => {
@@ -154,6 +158,8 @@ describe('the Downloads screen (S6)', () => {
     const { target } = render(Screen, { app });
     for (const name of ['Abrams — Brass Knight', 'Wraith — Ashen Veil']) {
       click(one(rowNamed(target, name), 'button[aria-label^="Cancel download of"]'));
+      laterPress();
+      await vi.waitFor(() => expect(app.tasks.some((task) => task.meta.mod_name === name)).toBe(false));
     }
     await vi.waitFor(() => expect(calls.filter((c) => c.args.action === 'cancel')).toHaveLength(2));
     await vi.waitFor(() => expect(app.tasks.some((t) => ['verifying', 'installing'].includes(t.state.state))).toBe(false));
@@ -207,5 +213,42 @@ describe('the Downloads screen (S6)', () => {
     expect(one<HTMLAnchorElement>(banner, 'a').getAttribute('href')).toBe('#/library');
     click(one(banner, 'button'));
     await vi.waitFor(() => expect(calls.filter((c) => c.args.action === 'retry').length).toBeGreaterThan(0));
+  });
+
+  describe('a double click runs it once', () => {
+    it('Cancel takes away one download, not the next one that moved under the pointer', async () => {
+      const app = await start('downloads');
+      const { target } = render(Screen, { app });
+      const cancels = () => all(target, '.queue button').filter((b) => /^(Cancel|Remove)/.test(b.getAttribute('aria-label') ?? ''));
+      const before = cancels().length;
+      expect(before).toBeGreaterThan(2);
+      await doubleClick(() => cancels()[1]);
+      expect(calls.filter((c) => c.args.action === 'cancel')).toHaveLength(1);
+    });
+
+    it('Pause doesn’t pause and resume', async () => {
+      const app = await start('downloads');
+      const { target } = render(Screen, { app });
+      await doubleClick(() => all(target, '.buttons button')[0]);
+      expect(new Set(calls.filter((c) => c.command === 'download_control').map((c) => c.args.action))).toEqual(new Set(['pause']));
+    });
+
+    it('Download again downloads the file once', async () => {
+      const app = await start(null);
+      app.remember({
+        key: 'task-1',
+        name: 'Haze',
+        file: 'haze.zip',
+        outcome: 'cancelled',
+        at: Date.now(),
+        again: { section: 'mod', modId: 1, fileId: 2, author: null },
+      });
+      const { target } = render(Screen, { app });
+      const again = one(target, 'button[aria-label*="haze.zip"]');
+      again.click();
+      again.click();
+      await vi.waitFor(() => expect(app.history).toHaveLength(0));
+      expect(calls.filter((c) => c.command === 'download_install')).toHaveLength(1);
+    });
   });
 });
