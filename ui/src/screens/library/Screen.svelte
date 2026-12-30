@@ -46,7 +46,7 @@
   import TakeDialog from './TakeDialog.svelte';
   import UpdateDialog from './UpdateDialog.svelte';
   import { progressFiles, progressLeft, progressStep, progressValue } from './progress';
-  import { FILTERS, counts, fileLabel, hasUpdate, matches, updateOf, type Context, type FilterId, type Pair } from './model';
+  import { FILTERS, counts, fileLabel, hasUpdate, matches, undoPart, updateOf, type Context, type FilterId, type Pair } from './model';
 
   let filter = $state<FilterId>('all');
   let query = $state('');
@@ -377,6 +377,17 @@
     });
   }
 
+  function part(mod: ModView, file: string, on: boolean): void {
+    const back = undoPart(mod, file, on);
+    void edit(mod.id, () => api.switchPart(mod.id, file, on), {
+      title: t(on ? 'library-toast-enabled' : 'library-toast-disabled', { name: fileLabel(mod, file) }),
+      undo: () =>
+        void edit(mod.id, () =>
+          'part' in back ? api.switchPart(mod.id, file, back.part) : api.setEnabled(mod.id, back.enabled),
+        ),
+    });
+  }
+
   /** ADR 0010: a repaired copy of `file` becomes the version in use. The details show it with the way back, so a notice
    *  comes only when they were closed meanwhile or the repaired file still waits for the game to close. */
   async function repairCamera(mod: ModView, file: string): Promise<void> {
@@ -700,6 +711,7 @@
           onmove={move}
           onopen={open}
           onvariant={variant}
+          onpart={part}
           onremovefile={(mod, file) => void askDelete(mod, [file])}
         />
       {/if}

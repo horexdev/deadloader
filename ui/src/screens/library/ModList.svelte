@@ -57,6 +57,8 @@
     onmove: (mod: ModView, index: number) => void;
     onopen: (mod: ModView) => void;
     onvariant: (mod: ModView, file: string) => void;
+    /** Switches one part of the mod on or off. */
+    onpart: (mod: ModView, file: string, on: boolean) => void;
     onremovefile: (mod: ModView, file: string) => void;
   }
 
@@ -72,6 +74,7 @@
     onmove,
     onopen,
     onvariant,
+    onpart,
     onremovefile,
   }: Props = $props();
 
@@ -257,7 +260,7 @@
     ];
     const version = modVersion(mod);
     const variant = variantName(mod);
-    const addOns = splitParts(mod).addOns.length;
+    const addOns = splitParts(mod).addOns.filter(([, on]) => on).length;
     const tail = [version, variant, addOns > 0 ? t('library-addons-sub', { count: addOns }) : null].filter(
       (p): p is string => p !== null,
     );
@@ -404,6 +407,24 @@
   }
 </script>
 
+{#snippet addOnRows(mod: ModView)}
+  {#each splitParts(mod).addOns as [id, on] (id)}
+    {@const size = formatSize(file(mod, id)?.len ?? 0)}
+    <RowAddon
+      icon={Plus}
+      name={fileLabel(mod, id)}
+      file={`· ${file(mod, id)?.inner_path ?? ''} · ${t('library-from', { archive: file(mod, id)?.archive_name ?? '' })}`}
+      state={on ? t('library-on-with-mod', { size }) : `${t('library-off')} · ${size}`}
+      {on}
+      toggleLabel={t('library-toggle', { name: fileLabel(mod, id) })}
+      {toggleDisabled}
+      ontoggle={(next) => onpart(mod, id, next)}
+      removeLabel={t('library-remove-addon')}
+      onremove={() => onremovefile(mod, id)}
+    />
+  {/each}
+{/snippet}
+
 <div class="list">
   <div class="dl-list__note note">
     <ArrowUp class="dl-icon" /><span>{t('library-higher-wins')}</span><span class="hint">{t('library-reorder-hint')}</span>
@@ -505,6 +526,9 @@
                     {/each}
                   </RowParts>
                 {/each}
+                {#if splitParts(mod).addOns.length > 0}
+                  <RowParts label={t('library-parts')}>{@render addOnRows(mod)}</RowParts>
+                {/if}
               {:else if kind === 'addons'}
                 {@const split = splitParts(mod)}
                 <RowParts label={t('library-parts')}>
@@ -516,16 +540,7 @@
                       state={formatSize(file(mod, id)?.len ?? 0)}
                     />
                   {/each}
-                  {#each split.addOns as [id] (id)}
-                    <RowAddon
-                      icon={Plus}
-                      name={fileLabel(mod, id)}
-                      file={`· ${file(mod, id)?.inner_path ?? ''} · ${t('library-from', { archive: file(mod, id)?.archive_name ?? '' })}`}
-                      state={t('library-on-with-mod', { size: formatSize(file(mod, id)?.len ?? 0) })}
-                      removeLabel={t('library-remove-addon')}
-                      onremove={() => onremovefile(mod, id)}
-                    />
-                  {/each}
+                  {@render addOnRows(mod)}
                 </RowParts>
               {/if}
             {/snippet}

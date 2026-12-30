@@ -247,6 +247,7 @@
     return names;
   });
 
+  /** The title and what to do. The cause is in the log, not here. */
   const errorText = $derived.by(() => {
     const error = browser.error;
     if (!error) {
@@ -259,9 +260,9 @@
       return describe(error.message);
     }
     if (error.kind === 'offline') {
-      return { what: t('catalog-offline-empty-title'), why: t('catalog-offline-empty-text'), todo: null, detail: null };
+      return { what: t('catalog-offline-empty-title'), todo: t('catalog-offline-empty-text') };
     }
-    return { what: t('catalog-error-title'), why: null, todo: null, detail: null };
+    return { what: t('catalog-error-title'), todo: null };
   });
 
   const apiMessage = $derived.by(() => {
@@ -452,7 +453,7 @@
       </div>
     {:else if browser.error && errorText}
       <div class="state" role="alert">
-        <EmptyState icon={offline ? WifiOff : CircleX} title={errorText.what} text={errorText.why ?? undefined} error level={2}>
+        <EmptyState icon={offline ? WifiOff : CircleX} title={errorText.what} text={errorText.todo ?? undefined} error level={2}>
           {#snippet actions()}
             <Button label={t('catalog-try-again')} variant="primary" icon={RefreshCw} onclick={() => void retry()} />
           {/snippet}

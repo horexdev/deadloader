@@ -120,6 +120,9 @@ describe.skipIf(path === undefined && !process.env.CI)('the strip of notices', {
           await page.run(screen.prepare);
           await page.until(screen.prepared);
         }
+        // What the start found is not what is measured.
+        await page.run(`document.querySelectorAll('.dl-toast__close').forEach((close) => close.click())`);
+        await page.until(`document.querySelectorAll('.dl-toast').length === 0`);
         // Zoomed so far, the panel has to end above the strip: its footer goes up with it.
         const fixed = size === ZOOMED ? ['main h1'] : [...screen.fixed];
         const scroller = JSON.stringify(screen.scroller);

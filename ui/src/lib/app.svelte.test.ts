@@ -51,6 +51,23 @@ describe('the app state', () => {
     expect(app.updates).toEqual(report);
   });
 
+  it('says how many updates the check at start found, once', () => {
+    const report = (available: number, stopped: import('./api').CatalogError | null = null) => ({ checks: [], available, stopped });
+    app.toasts = [];
+    app.handle({ event: 'updates', data: report(0) });
+    app.handle({ event: 'updates', data: report(2, { kind: 'offline', since_unix_ms: 5 }) });
+    app.handle({ event: 'updates_changed', data: report(2) });
+    expect(app.toasts).toEqual([]);
+    app.handle({ event: 'updates', data: report(2) });
+    expect(app.toasts.map((toast) => [toast.kind, toast.title])).toEqual([['info', '2 mod updates available']]);
+    // The Library counts them itself.
+    app.toasts = [];
+    router.go('library');
+    app.handle({ event: 'updates', data: report(2) });
+    expect(app.toasts).toEqual([]);
+    router.go('catalog');
+  });
+
   it('takes the report again when the library changed, without calling it a new check', () => {
     const check = (kind: 'up_to_date' | 'not_checked') => ({ checks: [{ mod_id: 'gb-700003', status: { kind } }], available: 0, stopped: null });
     app.handle({ event: 'updates', data: check('not_checked') });
