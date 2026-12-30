@@ -81,7 +81,16 @@
     }
     trapTab(event, dialog);
   }
+
+  /** Alt+Left and Alt+Right are the browser's own keys: they would show another page under the dialog. */
+  function stay(event: KeyboardEvent) {
+    if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+    }
+  }
 </script>
+
+<svelte:window onkeydown={stay} />
 
 <div class="dl-scrim"></div>
 <div class="layer">

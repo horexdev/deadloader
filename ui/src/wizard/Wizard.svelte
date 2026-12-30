@@ -29,6 +29,7 @@
   import { maintenance, type CatalogChoice } from '../lib/api';
   import type { AppState } from '../lib/app.svelte';
   import { openLink } from '../lib/links';
+  import { guardDoubleClick, once } from '../lib/once';
   import { NOTICE, STEPS, type NoticeMode, type Step } from '../lib/notice.svelte';
   import { LANGS, LANGUAGE_NAMES, formatDate, language, setLanguage, t } from '../i18n';
   import { saveSettings } from '../screens/settings/save';
@@ -161,6 +162,10 @@
     }
     await finish();
   }
+
+  /** A double click goes one step: the button of the next step stands in the same place. */
+  const pressNext = once(next);
+  const pressBack = once(() => go(index - 1));
 
   async function finish(): Promise<void> {
     // Saving the acknowledgement replaces the wizard with the app at once, and `mode` with it (the parent's view has
@@ -453,11 +458,12 @@
           </div>
         </div>
 
-        <footer class="wz-foot">
+        <!-- After its last button the app stands where the wizard was. -->
+        <footer class="wz-foot" role="presentation" onclickcapture={guardDoubleClick}>
           {#if mode.kind === 'catalog'}
             <Button size="lg" label={t('wizard-cancel')} onclick={() => ondone(null)} />
           {:else if index > 0}
-            <Button size="lg" icon={ChevronLeft} label={t('wizard-back')} onclick={() => go(index - 1)} />
+            <Button size="lg" icon={ChevronLeft} label={t('wizard-back')} onclick={() => void pressBack()} />
           {/if}
           {#if mode.kind === 'changed'}
             <span class="wz-foot__note"
@@ -479,7 +485,7 @@
             aria-disabled={gate ? 'true' : undefined}
             aria-describedby={gate ? 'wz-next-reason' : undefined}
             label={nextLabel}
-            onclick={() => void next()}
+            onclick={() => void pressNext()}
           >
             {#if last && !gate && !review}<ArrowRight class="dl-icon" />{:else}<ChevronRight class="dl-icon" />{/if}
           </Button>

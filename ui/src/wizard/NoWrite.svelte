@@ -9,6 +9,7 @@
   import Button from '../lib/components/Button.svelte';
   import PathTooltip from '../lib/components/PathTooltip.svelte';
   import { shell, startup } from '../lib/api';
+  import { once } from '../lib/once';
   import { t } from '../i18n';
   import TitleBar from '../shell/TitleBar.svelte';
   import './wizard.css';
@@ -30,12 +31,12 @@
       .catch(() => undefined);
   }
 
-  function open(): void {
+  const pressOpen = once(() =>
     startup
       .openFolder()
       .then(() => (opened = true))
-      .catch(() => undefined);
-  }
+      .catch(() => undefined),
+  );
 </script>
 
 <div class="wz-window dl-root">
@@ -75,7 +76,7 @@
       <div class="wz-nw-actions">
         {#if opened}<span class="wz-ack" role="status"><Check class="dl-icon" />{t('wizard-opened')}</span>{/if}
         <span class="wz-grow"></span>
-        <Button size="lg" icon={FolderOpen} label={t('wizard-open-folder')} onclick={open} />
+        <Button size="lg" icon={FolderOpen} label={t('wizard-open-folder')} onclick={() => void pressOpen()} />
         <Button variant="primary" size="lg" icon={LogOut} label={t('wizard-exit')} onclick={() => void shell.close()} />
       </div>
     </div>

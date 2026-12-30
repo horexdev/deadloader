@@ -1,5 +1,5 @@
 import { flushSync, tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import wizardCss from './wizard.css?raw';
 
 // The wizard talks to the mock core, the same one `pnpm dev:mock` uses.
@@ -8,10 +8,10 @@ vi.mock('@tauri-apps/api/core', () => import('../mock/core'));
 const { default: Wizard } = await import('./Wizard.svelte');
 const { default: NoWrite } = await import('./NoWrite.svelte');
 const { app } = await import('../lib/app.svelte');
-const { shell } = await import('../lib/api');
+const { maintenance, shell, startup } = await import('../lib/api');
 const { invoke, resetMock } = await import('../mock/core');
 const { NOTICE } = await import('../lib/notice.svelte');
-const { render, click, all, one } = await import('../lib/test/render');
+const { render, click, doubleClick, laterPress, all, one } = await import('../lib/test/render');
 const { setLanguage } = await import('../i18n');
 
 async function settle(): Promise<void> {
@@ -48,17 +48,28 @@ function rule(css: string, selector: string): string {
 
 const text = () => document.body.textContent ?? '';
 
+/** Presses a button of the foot, a while after the last press. */
+async function press(label: string): Promise<void> {
+  laterPress();
+  click(button(label));
+  await settle();
+}
+
 /** Walks a first start to the step titled `last`, choosing `choice` on the network step. */
 async function walkTo(last: string, choice: 'catalog' | 'local' = 'catalog'): Promise<void> {
-  click(button('Next'));
+  await press('Next');
   click(one(document.body, '.wz-consent input'));
-  click(button('Next'));
+  await press('Next');
   click(one(document.body, `input[value="${choice}"]`));
   while (title() !== last) {
-    click(button('Next'));
-    await settle();
+    await press('Next');
   }
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('the first-run wizard', () => {
   it('needs the acknowledgement and a choice, then saves the notice and opens the library in local mode', async () => {
@@ -66,33 +77,29 @@ describe('the first-run wizard', () => {
     const ondone = vi.fn();
     render(Wizard, { app, mode: { kind: 'first' }, ondone });
     expect(title()).toBe('Welcome to deadloader');
-    click(button('Next'));
+    await press('Next');
     expect(title()).toBe('Mods are at your own risk');
     // Next explains why it waits, and says it again under the box when pressed.
     expect(text()).toContain('Tick the box first.');
-    click(button('Next'));
-    await settle();
+    await press('Next');
     expect(text()).toContain('Tick this box to continue.');
     expect(title()).toBe('Mods are at your own risk');
     click(one(document.body, '.wz-consent input'));
-    click(button('Next'));
+    await press('Next');
     expect(title()).toBe('Network and GameBanana');
-    click(button('Next'));
-    await settle();
+    await press('Next');
     expect(text()).toContain('Choose one of the two options.');
     click(one(document.body, 'input[value="local"]'));
-    click(button('Next'));
+    await press('Next');
     expect(text()).toContain('You chose local mode, so deadloader doesn’t go online.');
-    click(button('Next'));
+    await press('Next');
     // 157: no update check in local mode.
     expect(one<HTMLInputElement>(document.body, 'input[role="switch"]').disabled).toBe(true);
-    click(button('Next'));
-    await settle();
+    await press('Next');
     expect(title()).toBe('Setup');
     expect(text()).toContain('Deadlock found');
     expect(text()).toContain('Opens your library next (local mode).');
-    click(button('Finish setup'));
-    await settle();
+    await press('Finish setup');
     expect(ondone).toHaveBeenCalledWith('library');
     const notice = (app.settings?.acknowledgements as { notice: { version: number; catalog: string } }).notice;
     expect(notice).toMatchObject({ version: NOTICE.version, catalog: 'local_mode' });
@@ -108,14 +115,52 @@ describe('the first-run wizard', () => {
     expect(one(document.body, '#wz-upd-state').textContent).toBe('Off (default)');
     click(updates);
     expect(one(document.body, '#wz-upd-state').textContent).toBe('On');
-    click(button('Next'));
-    await settle();
+    await press('Next');
     expect(text()).toContain('Opens the catalog next.');
-    click(button('Finish setup'));
-    await settle();
+    await press('Finish setup');
     expect(ondone).toHaveBeenCalledWith('catalog');
     expect(app.settings?.catalog?.enabled).toBe(true);
     expect(app.settings?.general?.check_app_updates).toBe(true);
+  });
+
+  it('goes one step on a double click on Next or Back', async () => {
+    await start('wizard');
+    render(Wizard, { app, mode: { kind: 'first' }, ondone: vi.fn() });
+    await walkTo('Your privacy');
+    laterPress();
+    await doubleClick(() => button('Next'));
+    expect(title()).toBe('deadloader updates');
+    laterPress();
+    await doubleClick(() => button('Back'));
+    expect(title()).toBe('Your privacy');
+  });
+
+  it('finishes without the second click of a double click reaching what comes after it', async () => {
+    await start('wizard');
+    const ondone = vi.fn();
+    render(Wizard, { app, mode: { kind: 'first' }, ondone });
+    await walkTo('Setup');
+    const clickAt = (at: Element, detail: number) =>
+      at.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: 900, clientY: 600 }));
+    laterPress();
+    clickAt(button('Finish setup'), 1);
+    await settle();
+    expect(ondone).toHaveBeenCalledOnce();
+    const under = document.createElement('button');
+    const pressed = vi.fn();
+    under.addEventListener('click', pressed);
+    document.body.append(under);
+    clickAt(under, 2);
+    expect(pressed).not.toHaveBeenCalled();
+  });
+
+  it('opens the folder of the program once on a double click', async () => {
+    await start('wizard-setup-issues');
+    render(Wizard, { app, mode: { kind: 'first' }, ondone: vi.fn() });
+    await walkTo('Setup');
+    const opened = vi.spyOn(maintenance, 'openFolder');
+    await doubleClick(() => button('Open folder'));
+    expect(opened).toHaveBeenCalledOnce();
   });
 
   it('lets finished steps be revisited but not later ones', async () => {
@@ -124,7 +169,7 @@ describe('the first-run wizard', () => {
     const steps = all<HTMLButtonElement>(document.body, '.wz-step');
     click(steps[3] as HTMLButtonElement);
     expect(title()).toBe('Welcome to deadloader');
-    click(button('Next'));
+    await press('Next');
     click(steps[0] as HTMLButtonElement);
     expect(title()).toBe('Welcome to deadloader');
   });
@@ -191,8 +236,7 @@ describe('the first-run wizard', () => {
       ['filecacheNN.gamebanana.com', 'New'],
     ]);
     click(one(document.body, 'input[value="catalog"]'));
-    click(button('Continue'));
-    await settle();
+    await press('Continue');
     expect(ondone).toHaveBeenCalledWith(null);
     const notice = (app.settings?.acknowledgements as { notice: { version: number } }).notice;
     expect(notice.version).toBe(2);
@@ -204,8 +248,7 @@ describe('the first-run wizard', () => {
     render(Wizard, { app, mode: { kind: 'catalog' }, ondone });
     expect(all(document.body, '.wz-step')).toHaveLength(6);
     click(one(document.body, 'input[value="catalog"]'));
-    click(button('Continue'));
-    await settle();
+    await press('Continue');
     expect(ondone).toHaveBeenCalledWith('catalog');
     expect(app.settings?.catalog?.enabled).toBe(true);
   });
@@ -220,8 +263,7 @@ describe('the first-run wizard', () => {
     const declined = vi.fn();
     render(Wizard, { app, mode: { kind: 'catalog' }, ondone: declined });
     click(one(document.body, 'input[value="local"]'));
-    click(button('Continue'));
-    await settle();
+    await press('Continue');
     expect(declined).toHaveBeenCalledWith(null);
     expect(app.settings?.catalog?.enabled).toBe(false);
   });
@@ -277,8 +319,10 @@ describe('E1, no write permission', () => {
     await settle();
     expect(writeText).toHaveBeenCalledWith(props.detail);
     expect(target.textContent).toContain('Copied');
-    click(button('Open folder'));
+    const opened = vi.spyOn(startup, 'openFolder');
+    await doubleClick(() => button('Open folder'));
     await settle();
+    expect(opened, 'one window on a double click').toHaveBeenCalledOnce();
     expect(target.textContent).toContain('Opened in Explorer');
     click(button('Exit'));
     expect(close).toHaveBeenCalled();

@@ -129,9 +129,10 @@
   const pressAdd = once(addManually);
   const pressRemove = once(remove);
 
-  function openGame(root: string): void {
-    maintenance.openFolder({ place: 'game', root }).catch((error: unknown) => app.fail(error));
-  }
+  const pressOpen = once(
+    (root: string) => maintenance.openFolder({ place: 'game', root }).catch((error: unknown) => app.fail(error)),
+    (root) => root,
+  );
 
   async function rolledBack(done: RolledBack): Promise<void> {
     dialog = null;
@@ -188,7 +189,7 @@
           icon={FolderOpen}
           label={t('settings-open-folder-at', { path: install.game_root })}
           title={t('settings-open-folder')}
-          onclick={() => openGame(install.game_root)}
+          onclick={() => void pressOpen(install.game_root)}
         />
         {#if install.source === 'manual'}
           <Button

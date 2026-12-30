@@ -1,5 +1,5 @@
 import { flushSync, tick } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The whole app against the mock core, the same one `pnpm dev:mock` uses.
 vi.mock('@tauri-apps/api/core', () => import('./mock/core'));
@@ -16,7 +16,7 @@ const { app } = await import('./lib/app.svelte');
 const { resetMock } = await import('./mock/core');
 const { t } = await import('./i18n');
 const { default: App } = await import('./App.svelte');
-const { all, click, one, openDialog, render } = await import('./lib/test/render');
+const { all, click, laterPress, one, openDialog, render } = await import('./lib/test/render');
 
 /** Lets the start and the commands it sends finish. */
 async function settle(): Promise<void> {
@@ -45,6 +45,10 @@ async function shown(target: HTMLElement, selector: string): Promise<Element> {
 function heading(target: HTMLElement): string {
   return one(target, 'h1').textContent?.trim() ?? '';
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('the app', () => {
   it('loads a screen when its area is opened and shows it at once when it comes back', async () => {
@@ -124,20 +128,22 @@ describe('the app', () => {
       }
       return found;
     };
-    click(button('Next'));
+    const press = async (text: string) => {
+      laterPress();
+      click(button(text));
+      await settle();
+    };
+    await press('Next');
     click(one(target, '.wz-consent input'));
-    click(button('Next'));
+    await press('Next');
     click(one(target, 'input[value="catalog"]'));
     while (target.querySelector('input[role="switch"]') === null) {
-      click(button('Next'));
-      await settle();
+      await press('Next');
     }
     // The update check on, as in the report.
     click(one(target, 'input[role="switch"]'));
-    click(button('Next'));
-    await settle();
-    click(button('Finish setup'));
-    await settle();
+    await press('Next');
+    await press('Finish setup');
     await vi.waitFor(() => {
       flushSync();
       expect(target.querySelector('.wz-window')).toBeNull();

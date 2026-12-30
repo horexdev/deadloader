@@ -26,6 +26,8 @@
     label: string;
     /** The item that holds the tab stop. */
     activeIndex?: number;
+    /** Read it with `bind:`: the width inside, without the scrollbar. */
+    width?: number;
     /** Renders one item; `active` tells whether it holds the tab stop. */
     item: Snippet<[T, number, { active: boolean }]>;
     /** The rendered item range changed (start inclusive, end exclusive), e.g. to fetch the next page early. */
@@ -46,6 +48,7 @@
     padding = 0,
     label,
     activeIndex = $bindable(0),
+    width = $bindable(0),
     item,
     onrangechange,
     initialScrollTop = 0,
@@ -53,7 +56,6 @@
   }: Props = $props();
 
   let viewport: HTMLElement | undefined = $state();
-  let width = $state(0);
   let height = $state(0);
   let scrollTop = $state(0);
   let hasFocus = $state(false);

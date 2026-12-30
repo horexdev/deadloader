@@ -374,6 +374,15 @@ describe('the mod page (S3)', () => {
     expect(location.hash).toBe('#/catalog');
   });
 
+  it('stays under an open dialog when Alt+Left is pressed', async () => {
+    await open('#/catalog/mod/700000');
+    const inDialog = r.openDialog();
+    r.keydown(inDialog, 'ArrowLeft', { altKey: true });
+    await settle();
+    expect(location.hash).toBe('#/catalog/mod/700000');
+    expect(document.activeElement).toBe(inDialog);
+  });
+
   it('installs a file and switches a variant once on a double click', async () => {
     const { target } = await open('#/catalog/mod/700000');
     const rows = () => [...target.querySelectorAll<HTMLElement>('.file')];

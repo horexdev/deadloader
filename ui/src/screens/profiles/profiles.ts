@@ -1,6 +1,7 @@
 // The Profiles screen's (S5) logic: names, game installations (153), times, and what D9 can download.
 
 import type { Missing, MissingDownload, ProfileOverview, ProfilesView } from '../../lib/api';
+import { t } from '../../i18n';
 
 const same = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
@@ -110,6 +111,12 @@ export function stateOf(profile: ProfileOverview, waits: boolean | null, install
     return { kind: 'now', drive };
   }
   return { kind: profile.last_applied_unix_ms === null ? 'waiting' : 'was', drive };
+}
+
+/** The state in words, here and in the sidebar's menu; `when` is the time of `was`. */
+export function stateText(game: GameState, when = ''): string {
+  // In some languages the line starts with the time ("3 gün önce oyundaydı").
+  return capitalize(t(`profiles-state-${game.kind}${game.drive ? '-on' : ''}`, { drive: game.drive ?? '', when }));
 }
 
 /** How many of a profile's mods a row shows with their pictures. */

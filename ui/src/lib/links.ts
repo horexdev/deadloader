@@ -3,6 +3,7 @@
 
 import { api } from './api';
 import { app } from './app.svelte';
+import { once } from './once';
 import { prompts, saveCatalogSetting } from './prompts.svelte';
 
 /** Shows D1 for `url` (or opens it at once when the setting says so), then hands it to the browser. */
@@ -16,12 +17,14 @@ export async function openLink(url: string): Promise<void> {
       await saveCatalogSetting({ external_links: 'open_immediately' });
     }
   }
-  try {
-    await api.openLink(url);
-  } catch (error) {
-    app.fail(error);
-  }
+  await open(url);
 }
+
+/** A double click opens one tab. */
+const open = once(
+  (url: string) => api.openLink(url).catch((error: unknown) => app.fail(error)),
+  (url) => url,
+);
 
 /** The address split for D1: the host is highlighted, so a look-alike address stands out. */
 export function splitUrl(url: string): { before: string; host: string; after: string } {

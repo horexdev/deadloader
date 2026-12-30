@@ -24,6 +24,7 @@
   import Banner from '../../lib/components/Banner.svelte';
   import Button from '../../lib/components/Button.svelte';
   import EmptyState from '../../lib/components/EmptyState.svelte';
+  import { layerOpen } from '../../lib/components/focus';
   import Spinner from '../../lib/components/Spinner.svelte';
   import {
     api,
@@ -132,7 +133,9 @@
   function handleWindowKeydown(event: KeyboardEvent): void {
     if (event.altKey && event.key === 'ArrowLeft') {
       event.preventDefault();
-      back();
+      if (!layerOpen()) {
+        back();
+      }
     }
   }
 

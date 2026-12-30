@@ -54,6 +54,7 @@
   });
 
   const pressChoose = once(chooseGame);
+  const pressOpen = once(openExe);
 
   async function chooseGame(): Promise<void> {
     try {
@@ -156,7 +157,7 @@
         {/if}
       </div>
       <div class="wz-row__actions">
-        {#if exeWarn}<Button icon={FolderOpen} label={t('wizard-open-folder')} onclick={() => void openExe()} />{/if}
+        {#if exeWarn}<Button icon={FolderOpen} label={t('wizard-open-folder')} onclick={() => void pressOpen()} />{/if}
       </div>
     </div>
 

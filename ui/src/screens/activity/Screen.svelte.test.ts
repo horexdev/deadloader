@@ -10,7 +10,7 @@ const { default: Screen } = await import('./Screen.svelte');
 const { app } = await import('../../lib/app.svelte');
 const { activity } = await import('../../lib/api');
 const { devtools, resetMock } = await import('../../mock/core');
-const { all, click, hoverTooltip, keydown, one, openDialog, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, hoverTooltip, keydown, one, openDialog, render } = await import('../../lib/test/render');
 
 // happy-dom has no layout: give the list a size so the virtual list renders rows.
 beforeEach(() => {
@@ -176,9 +176,9 @@ describe('the Activity screen', () => {
     const opened = vi.spyOn(activity, 'openFolder');
     const root = await open();
     app.toasts = []; // what the start found
-    click(all(root, 'button').find((b) => b.textContent?.includes('Open logs folder')) as HTMLElement);
+    await doubleClick(() => all(root, 'button').find((b) => b.textContent?.includes('Open logs folder')));
     await settle();
-    expect(opened).toHaveBeenCalledOnce();
+    expect(opened, 'one window on a double click').toHaveBeenCalledOnce();
     expect(app.toasts).toEqual([]);
   });
 

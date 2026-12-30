@@ -15,7 +15,7 @@
   import { tooltip } from '../../lib/components/tooltip';
   import { imageUrl, type ImageId, type ProfileOverview } from '../../lib/api';
   import { formatDate, formatTime, language, t } from '../../i18n';
-  import { PICTURES, capitalize, modList, rootOf, since, stateOf } from './profiles';
+  import { PICTURES, modList, rootOf, since, stateOf, stateText } from './profiles';
 
   interface Props {
     profile: ProfileOverview;
@@ -67,11 +67,8 @@
 
   const game = $derived(stateOf(profile, waits, installations));
   const line = $derived.by(() => {
-    const id = `profiles-state-${game.kind}${game.drive ? '-on' : ''}`;
     const at = profile.last_applied_unix_ms ?? now;
-    const when = since(at, now, language()) ?? t('profiles-just-now');
-    // In some languages the line starts with the time ("3 gün önce oyundaydı").
-    return capitalize(t(id, { drive: game.drive ?? '', when }));
+    return stateText(game, since(at, now, language()) ?? t('profiles-just-now'));
   });
   /** The whole path matters only when there is a choice. */
   const folder = $derived(installations.length > 1 ? rootOf(profile, installations) : null);

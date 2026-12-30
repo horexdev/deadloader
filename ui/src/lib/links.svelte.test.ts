@@ -19,7 +19,7 @@ const { resetMock } = await import('../mock/core');
 const { openLink } = await import('./links');
 const { prompts } = await import('./prompts.svelte');
 const { default: Prompts } = await import('./dialogs/Prompts.svelte');
-const { click, one, render } = await import('./test/render');
+const { click, laterPress, one, render } = await import('./test/render');
 
 const URL = 'https://gamebanana.com/mods/655767';
 
@@ -36,6 +36,8 @@ async function settle(): Promise<void> {
 
 beforeEach(async () => {
   resetMock();
+  // Two tests are no double click.
+  laterPress();
   calls.length = 0;
   app.settings = await import('../mock/core').then((core) => core.invoke('settings'));
   app.toasts = [];
@@ -80,6 +82,15 @@ describe('openLink and D1 (decision 31)', () => {
     await openLink('https://gamebanana.com/');
     expect(prompts.link).toBeNull();
     expect(opened()).toEqual([{ url: 'https://gamebanana.com/' }]);
+  });
+
+  it('opens a link once on a double click when nothing is asked', async () => {
+    const settings = app.settings as NonNullable<typeof app.settings>;
+    app.settings = { ...settings, catalog: { ...settings.catalog, external_links: 'open_immediately' } };
+    await Promise.all([openLink('https://gamebanana.com/mods/1'), openLink('https://gamebanana.com/mods/1')]);
+    await openLink('https://gamebanana.com/mods/1');
+    await openLink('https://gamebanana.com/mods/2');
+    expect(opened()).toEqual([{ url: 'https://gamebanana.com/mods/1' }, { url: 'https://gamebanana.com/mods/2' }]);
   });
 
   it('shows why a link could not be opened', async () => {

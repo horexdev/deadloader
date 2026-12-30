@@ -215,6 +215,38 @@ describe('the Settings screen', () => {
     expect(toast?.action?.label).toBe('Undo');
   });
 
+  it('can’t be cancelled while the reset runs, and can again when it failed', async () => {
+    const { maintenance } = await import('../../lib/api');
+    const target = await open('general');
+    let fail: (error: unknown) => void = () => undefined;
+    vi.spyOn(maintenance, 'reset').mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    click(button(target, 'Reset all settings…'));
+    await settle();
+    const dialog = one(document.body, '[role="alertdialog"]');
+    const cancel = button(dialog, 'Cancel');
+    expect(cancel.disabled).toBe(false);
+    click(button(dialog, 'Reset settings'));
+    expect(cancel.disabled).toBe(true);
+    fail({ id: 'E23', args: {} });
+    await settle();
+    expect(cancel.disabled).toBe(false);
+    click(cancel);
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
+  it.each([
+    ['about', 'Open folder', { place: 'data' }],
+    ['game', 'Open folder', { place: 'game' }],
+    ['logs', 'Open logs folder', { place: 'logs' }],
+  ])('opens one window on a double click: %s', async (section, label, place) => {
+    const { maintenance } = await import('../../lib/api');
+    const target = await open(section);
+    const opened = vi.spyOn(maintenance, 'openFolder');
+    await doubleClick(() => all(target, 'button').find((b) => (b.getAttribute('aria-label') ?? b.textContent)?.trim().startsWith(label)));
+    expect(opened).toHaveBeenCalledOnce();
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining(place));
+  });
+
   it('asks for a game folder once on a double click', async () => {
     const { maintenance } = await import('../../lib/api');
     const target = await open('game');
@@ -245,6 +277,21 @@ describe('the Settings screen', () => {
       click(confirm);
       expect(rollback).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(confirm);
+    });
+
+    it('Reset all settings', async () => {
+      const { maintenance } = await import('../../lib/api');
+      const target = await open('general');
+      vi.spyOn(maintenance, 'reset').mockReturnValue(new Promise(() => undefined));
+      click(button(target, 'Reset all settings…'));
+      await settle();
+      const confirm = button(one(document.body, '[role="alertdialog"]'), 'Reset settings');
+      expect(working(), 'its room is kept before the work starts').toBe('');
+      vi.useFakeTimers();
+      click(confirm);
+      await vi.advanceTimersByTimeAsync(1500);
+      flushSync();
+      expect(working()).toBe('Still working. This closes by itself when it’s done.');
     });
 
     it('Delete all data', async () => {

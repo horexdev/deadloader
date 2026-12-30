@@ -182,6 +182,17 @@ describe('CatalogCard', () => {
     expect(onopen).toHaveBeenCalledOnce();
   });
 
+  it('opens from the likes and the date too, which lie over its link to have their tooltips', () => {
+    const onopen = vi.fn((event: MouseEvent) => event.preventDefault());
+    const { card } = setup({ onopen });
+    for (const selector of ['.dl-card__likes', '.dl-card__status']) {
+      one(card, selector).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
+      expect(onopen, selector).toHaveBeenCalledOnce();
+      expect(onopen.mock.calls[0]?.[0]).toMatchObject({ ctrlKey: true, target: one(card, '.dl-card__link') });
+      onopen.mockClear();
+    }
+  });
+
   it('takes its controls out of the tab order when it does not hold the grid tab stop', () => {
     const { card } = setup({ tabindex: -1, favourite: false, favouriteLabel: 'Fav', quickInstall: { label: 'Install' } });
     const tabbable = [one(card, '.dl-card__link'), one(card, '.dl-card__fav'), one(card, '.dl-card__quick')];
