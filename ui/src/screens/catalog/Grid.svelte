@@ -3,7 +3,6 @@
 <script lang="ts">
   import { tooltip } from '../../lib/components/tooltip';
   import { notice } from '../../lib/notice.svelte';
-  import Check from '@lucide/svelte/icons/check';
   import CircleArrowUp from '@lucide/svelte/icons/circle-arrow-up';
   import CircleX from '@lucide/svelte/icons/circle-x';
   import Copy from '@lucide/svelte/icons/copy';
@@ -16,7 +15,7 @@
   import Banner from '../../lib/components/Banner.svelte';
   import Button from '../../lib/components/Button.svelte';
   import CardSkeleton from '../../lib/components/CardSkeleton.svelte';
-  import CatalogCard, { type CardBadge } from '../../lib/components/CatalogCard.svelte';
+  import CatalogCard, { type CardStatus } from '../../lib/components/CatalogCard.svelte';
   import EmptyState from '../../lib/components/EmptyState.svelte';
   import SearchField from '../../lib/components/SearchField.svelte';
   import SegmentedControl from '../../lib/components/SegmentedControl.svelte';
@@ -37,7 +36,6 @@
     byline,
     clampSearch,
     exactTime,
-    installedVersion,
     libraryModOf,
     relativeTime,
     updateAvailable,
@@ -194,18 +192,19 @@
     notice.open({ mode: 'catalog' });
   }
 
-  function badges(card: Card): CardBadge[] {
+  /** What the library knows about the mod: the most telling thing only. */
+  function statusOf(card: Card): CardStatus | undefined {
+    const busy = progressOf(card);
+    if (busy) {
+      return { kind: 'busy', label: busy };
+    }
     const mod = libraryModOf(app.library, card.section, card.id);
     if (!mod) {
-      return [];
+      return undefined;
     }
-    const list: CardBadge[] = [
-      { icon: Check, label: installedVersion(mod) ?? t('catalog-badge-installed'), variant: 'active' },
-    ];
-    if (updateAvailable(app.updates, mod.id)) {
-      list.push({ icon: CircleArrowUp, label: t('catalog-badge-update'), variant: 'strong' });
-    }
-    return list;
+    return updateAvailable(app.updates, mod.id)
+      ? { kind: 'update', label: t('catalog-card-update') }
+      : { kind: 'installed', label: t('catalog-installed') };
   }
 
   function progressOf(card: Card): string | undefined {
@@ -525,10 +524,9 @@
               likesLabel={t('catalog-likes', { count: card.likes })}
               date={date === null ? '' : relativeTime(date)}
               dateTitle={date === null ? '' : exactTime(date)}
-              badges={badges(card)}
+              status={statusOf(card)}
               {favourite}
               favouriteLabel={favourite ? t('catalog-favourite-remove') : t('catalog-favourite-add')}
-              progressText={progressOf(card)}
               nsfw={blurred && card.thumbnail
                 ? {
                     blurredThumb: imageUrl(card.thumbnail.small),

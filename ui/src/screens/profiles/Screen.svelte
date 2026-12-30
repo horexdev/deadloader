@@ -1,16 +1,13 @@
-<!-- S5 Profiles (boards Profiles, ProfilesNew, ProfilesRename, ProfilesDelete, ProfilesImportError, ProfilesD9 and the
-     German ones): every profile with selected / applied markers, game installation, mods and last apply; select,
-     apply, new, rename, duplicate, export, import (D9), change installation (153), delete. -->
+<!-- S5 Profiles (board Profiles): every profile with its mods and whether it is in the game; select, new, rename,
+     duplicate, export, import (D9), change the game folder (153), delete. Apply is in the sidebar. -->
 <script lang="ts">
   import Download from '@lucide/svelte/icons/download';
   import FileInput from '@lucide/svelte/icons/file-input';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Gamepad from '@lucide/svelte/icons/gamepad-2';
-  import Info from '@lucide/svelte/icons/info';
-  import ListTodo from '@lucide/svelte/icons/list-todo';
   import Plus from '@lucide/svelte/icons/plus';
   import Undo from '@lucide/svelte/icons/undo-2';
-  import { onMount } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import Banner from '../../lib/components/Banner.svelte';
   import Button from '../../lib/components/Button.svelte';
   import {
@@ -18,6 +15,7 @@
     isUserMessage,
     library,
     shell,
+    type ImageId,
     type ProfileImported,
     type ProfileOverview,
     type ProfilesView,
@@ -32,7 +30,7 @@
   import MissingDialog from './MissingDialog.svelte';
   import NewProfileDialog from './NewProfileDialog.svelte';
   import ProfileRow from './ProfileRow.svelte';
-  import { copyName, downloadsFor, driveOf, folderHolder, inGame, nameProblem, nextSelected, rootOf } from './profiles';
+  import { copyName, downloadsFor, driveOf, nameProblem, nextSelected, picturesFor, rootOf } from './profiles';
   import './profiles.css';
 
   interface Props {
@@ -49,6 +47,9 @@
     | { kind: 'missing'; imported: ProfileImported; previous: string };
 
   let view = $state<ProfilesView | null>(null);
+  /** The mods' pictures by mod id; null until the core has answered. */
+  let pictures = $state<Record<string, ImageId> | null>(null);
+  let list: HTMLElement | undefined = $state();
   let now = $state(Date.now());
   let dialog = $state<Dialog | null>(null);
   let renaming = $state<{ name: string; value: string; error: string | null } | null>(null);
@@ -57,26 +58,32 @@
   const names = $derived(view?.profiles.map((p) => p.name) ?? []);
   const selected = $derived(view?.profiles.find((p) => p.name === view?.selected));
   const selectedRoot = $derived(selected && view ? rootOf(selected, view.installations) : null);
-  const holder = $derived(view ? folderHolder(view) : null);
-  const pending = $derived(selected !== undefined && !selected.applied);
+  /** As in the sidebar; unknown for the moment in which the list doesn't have its new selected profile yet. */
+  const waits = $derived(app.library && app.library.selected_profile === view?.selected ? app.library.pending_count > 0 : null);
   const first = $derived(view?.installations[0] ?? null);
   const elsewhere = $derived(view !== null && view.installations.length > 1 && selectedRoot !== null && selectedRoot !== first);
   const firstHolder = $derived(view?.profiles.find((p) => p.applied && view && rootOf(p, view.installations) === first));
   const catalogOn = $derived(app.settings?.catalog?.enabled === true);
-  const summary = $derived.by(() => {
-    if (!view) {
-      return '';
-    }
-    const playing = inGame(view).map((g) => t('profiles-in-game-item', { name: g.name, drive: g.drive }));
-    return [
-      t('profiles-count', { count: view.profiles.length }),
-      playing.length > 0 ? t('profiles-in-game', { list: playing.join(', ') }) : t('profiles-in-game-none'),
-    ];
-  });
   const dialogText = $derived({ title: t('profiles-import-dialog'), filter: t('profiles-file-filter') });
 
   onMount(() => {
     void load();
+  });
+
+  /** What the sidebar's switch, Apply and Play change, and a download that ends: the rows follow. */
+  const outside = $derived(
+    [
+      app.library?.selected_profile,
+      app.library?.applied_profile,
+      app.library?.pending_count,
+      app.library?.mods.filter((m) => m.enabled).length,
+    ].join('\n'),
+  );
+  $effect(() => {
+    void outside;
+    if (untrack(() => view !== null)) {
+      void load();
+    }
   });
 
   /** Why the list could not be read; shown in its place with "Try again". */
@@ -87,12 +94,31 @@
       view = await api.profilesOverview();
       now = Date.now();
       failed = null;
+      void loadPictures(view);
     } catch (error) {
       if (view === null) {
         failed = app.message(error);
       } else {
         app.fail(error);
       }
+    }
+  }
+
+  /** The rows don't wait for the pictures, and do without them when they can't be found out. */
+  async function loadPictures(of: ProfilesView): Promise<void> {
+    const found = await library.pictures(picturesFor(of)).catch(() => ({}));
+    pictures = { ...pictures, ...found };
+  }
+
+  /**
+   * The button that was pressed may be gone now (Select, a field of the row): the keyboard goes on from the
+   * profile's menu instead of from the top of the window.
+   */
+  async function keepFocus(name: string | undefined): Promise<void> {
+    await tick();
+    const at = view?.profiles.findIndex((p) => p.name === name) ?? -1;
+    if (document.activeElement === null || document.activeElement === document.body) {
+      list?.children[at]?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus({ preventScroll: true });
     }
   }
 
@@ -114,46 +140,17 @@
     return run(async () => {
       app.library = await api.selectProfile(name);
       await refresh();
-    });
-  }
-
-  /** Apply the selected profile (F6); N8 says what changed, Undo puts the previous one back. */
-  function applySelected(): Promise<void> {
-    return run(async () => {
-      if (!selected) {
-        return;
-      }
-      const name = selected.name;
-      const previous = holder?.name ?? null;
-      const preview = await shell.applyPreview().catch(() => null);
-      const result = await api.apply();
-      app.library = result.library;
-      await refresh();
-      const enabled = view?.profiles.find((p) => p.name === name)?.mods ?? 0;
-      const parts = [
-        preview && preview.turned_off.length > 0 ? t('profiles-turned-off', { count: preview.turned_off.length }) : '',
-        preview && preview.turned_on.length > 0 ? t('profiles-turned-on', { count: preview.turned_on.length }) : '',
-      ].filter(Boolean);
-      app.toast({
-        kind: 'success',
-        event: 'applied',
-        title: describe({ id: 'N8', args: { name, count: enabled } }).what,
-        text: parts.length > 0 ? `${parts.join(', ')}. ${t('profiles-differ')}` : t('profiles-same'),
-        ...(previous
-          ? {
-              action: {
-                label: t('profiles-undo'),
-                icon: Undo,
-                onclick: () => void select(previous).then(() => applySelected()),
-              },
-            }
-          : {}),
-      });
+      await keepFocus(name);
     });
   }
 
   function startRename(profile: ProfileOverview): void {
     renaming = { name: profile.name, value: profile.name, error: null };
+  }
+
+  function endRename(name: string): void {
+    renaming = null;
+    void keepFocus(name);
   }
 
   function saveRename(): Promise<void> {
@@ -172,7 +169,7 @@
     }
     const next = edit.value.trim();
     if (next === edit.name) {
-      renaming = null;
+      endRename(next);
       return Promise.resolve();
     }
     return api
@@ -181,6 +178,7 @@
         renaming = null;
         // "Profile at start" may name this profile; the core has moved it to the new name.
         await Promise.all([refresh(), app.reloadSettings()]);
+        await keepFocus(next);
       })
       .catch((error: unknown) => {
         const text = describe(isUserMessage(error) ? error : { id: 'Internal', args: {} });
@@ -237,6 +235,7 @@
       const copy = profile.applied ? null : await api.exportProfile(profile.name);
       await api.deleteProfile(profile.name);
       await refresh();
+      await keepFocus(view?.selected);
       const undo = async () => {
         if (!copy) {
           return;
@@ -332,7 +331,6 @@
   /** What the buttons start: a double click starts it once. */
   const press = {
     select: once(select, (name) => name),
-    apply: once(applySelected),
     rename: once(saveRename, () => renaming?.value ?? ''),
     duplicate: once(duplicate),
     export: once(exportProfile),
@@ -368,59 +366,27 @@
   <div class="header">
     <div class="heading">
       <h1>{t('profiles-title')}</h1>
-      {#if view}
-        <div class="summary"><span>{summary[0]}</span><span class="pf-sep">·</span><span>{summary[1]}</span></div>
-      {/if}
+      <p class="lead">{t('profiles-lead')}</p>
     </div>
     <div class="buttons">
-      <Button icon={FileInput} label={t('profiles-import')} title={t('profiles-import-title')} onclick={() => void press.import()} />
+      <Button icon={FolderOpen} label={t('profiles-import')} title={t('profiles-import-title')} onclick={() => void press.import()} />
       <Button icon={Plus} label={t('profiles-new')} aria-haspopup="dialog" onclick={() => ((refused = null), (dialog = { kind: 'new' }))} />
     </div>
   </div>
 
-  {#if pending && selected}
-    <div class="pending">
-      <Banner
-        kind="info"
-        icon={ListTodo}
-        title={t('profiles-pending-what', { name: selected.name })}
-        text={holder
-          ? t('profiles-pending-why-other', { drive: driveOf(selectedRoot), other: holder.name })
-          : t('profiles-pending-why-empty', { drive: driveOf(selectedRoot) })}
-      >
-        {#snippet actions()}
-          {#if holder}
-            {@const keep = holder.name}
-            <Button variant="ghost" size="sm" label={t('profiles-keep', { name: keep })} onclick={() => void press.select(keep)} />
-          {/if}
-          <Button variant="primary" size="sm" label={t('profiles-apply', { name: selected.name })} onclick={() => void press.apply()} />
-        {/snippet}
-      </Banner>
-    </div>
-  {/if}
-
-  {#if elsewhere && selected && selectedRoot && first}
-    <Banner
-      kind="neutral"
-      icon={Gamepad}
-      title={t('profiles-other-what', { name: selected.name })}
-      text={firstHolder
-        ? t('profiles-other-why', { path: selectedRoot, drive: driveOf(first), other: firstHolder.name })
-        : t('profiles-other-why-empty', { path: selectedRoot, drive: driveOf(first) })}
-    />
-  {/if}
-
-  <div class="scroll">
+  <div class="scroll" aria-busy={view || failed ? undefined : 'true'}>
     {#if failed && !view}
       <div class="pf-failed"><LoadFailed {app} error={failed} onretry={() => void load()} /></div>
     {:else if view}
       {@const current = view}
-      <div class="pf-list" role="list" aria-label={t('profiles-title')}>
+      <div class="pf-list" role="list" aria-label={t('profiles-title')} bind:this={list}>
         {#each current.profiles as profile (profile.name)}
           <ProfileRow
             {profile}
             selected={profile.name === current.selected}
-            root={rootOf(profile, current.installations)}
+            waits={profile.name === current.selected ? waits : null}
+            installations={current.installations}
+            {pictures}
             {now}
             deletable={current.profiles.length > 1}
             renaming={renaming?.name === profile.name ? { value: renaming.value, error: renaming.error } : null}
@@ -428,7 +394,7 @@
             onrename={() => startRename(profile)}
             onrenameinput={(value) => renaming && (renaming = { ...renaming, value, error: null })}
             onrenamesave={() => void press.rename()}
-            onrenamecancel={() => (renaming = null)}
+            onrenamecancel={() => endRename(profile.name)}
             onduplicate={() => void press.duplicate(profile)}
             onexport={() => void press.export(profile)}
             oninstallation={() => (dialog = { kind: 'installation', profile })}
@@ -436,9 +402,22 @@
           />
         {/each}
       </div>
-      <p class="pf-note footnote"><Info class="dl-icon" /><span>{t('profiles-footnote')}</span></p>
     {/if}
   </div>
+
+  <!-- Apply is in the sidebar; which game folder it uses is said only here. -->
+  {#if elsewhere && selected && selectedRoot && first}
+    <div class="bar folder">
+      <Banner
+        kind="neutral"
+        icon={Gamepad}
+        title={t('profiles-other-what', { name: selected.name })}
+        text={firstHolder
+          ? t('profiles-other-why', { path: selectedRoot, drive: driveOf(first), other: firstHolder.name })
+          : t('profiles-other-why-empty', { path: selectedRoot, drive: driveOf(first) })}
+      />
+    </div>
+  {/if}
 </div>
 
 {#if view && dialog?.kind === 'new'}
@@ -482,29 +461,27 @@
 {/if}
 
 <style>
-  /* From ProfilesScreen.dc.html: the page layout. */
+  /* Board Profiles: the head over a line, then the rows. */
   .screen {
     display: flex;
     flex-direction: column;
-    gap: 12px;
     height: 100%;
-    box-sizing: border-box;
     min-width: 0;
-    padding: 20px 24px 0;
     overflow: hidden;
   }
 
   .header {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px 16px;
+    align-items: center;
+    gap: 8px 16px;
     flex: none;
+    min-height: 77px;
+    padding: 16px 24px 12px;
+    border-bottom: 1px solid var(--line);
   }
 
   .heading {
-    display: grid;
-    gap: 4px;
     flex: 1 1 320px;
     min-width: 0;
   }
@@ -515,17 +492,10 @@
     color: var(--ink);
   }
 
-  .summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 8px;
+  .lead {
+    margin: 0;
     font: var(--type-body-sm);
     color: var(--ink-muted);
-  }
-
-  .pf-sep {
-    color: var(--ink-disabled);
   }
 
   .buttons {
@@ -535,31 +505,28 @@
     gap: 8px;
   }
 
-  .pending,
-  .screen > :global(.dl-banner) {
-    flex: none;
-  }
-
   .pf-failed {
     display: grid;
     padding-top: 56px;
   }
+
   .scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
-    margin: 0 -4px;
-    padding: 2px 4px 24px;
+    padding: 0 24px;
   }
 
+  /* The rows share these columns: name, mods, Select, menu. The pictures start at the same place in every row. */
   .pf-list {
     display: grid;
-    gap: 8px;
-    align-content: start;
+    grid-template-columns: fit-content(280px) minmax(0, 1fr) auto auto;
+    column-gap: 16px;
   }
 
-  .footnote {
-    margin: 16px 0 0;
-    max-width: 720px;
+  .bar {
+    flex: none;
+    padding: 12px 24px;
+    border-top: 1px solid var(--line);
   }
 </style>

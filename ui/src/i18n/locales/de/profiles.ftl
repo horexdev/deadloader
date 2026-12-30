@@ -1,25 +1,14 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profile
-profiles-count =
-    { $count ->
-        [one] { $count } Profil
-       *[other] { $count } Profile
-    }
-profiles-in-game = Gerade im Spiel: { $list }
-profiles-in-game-item = „{ $name }“ auf { $drive }
-profiles-in-game-none = Gerade ist kein Profil im Spiel.
-profiles-import = Importieren…
+profiles-lead = Ein Profil merkt sich, welche Mods eingeschaltet sind und in welcher Reihenfolge
+profiles-import = Aus Datei
 profiles-import-title = Profil aus einer .json-Datei importieren
 profiles-import-dialog = Profil importieren
 profiles-export-dialog = Profil exportieren
 profiles-file-filter = deadloader-Profile
 profiles-new = Neues Profil
 profiles-selected = Ausgewählt
-profiles-applied = Angewendet
-profiles-not-applied = Noch nicht angewendet
 profiles-selected-title = Das Profil, das du in der Bibliothek bearbeitest und spielst
-profiles-pending-title = Anwenden oder Spielen bringt es in den Spielordner
-profiles-applied-title = Seine Dateien sind gerade im Spielordner auf { $drive }
 profiles-select = Auswählen
 profiles-select-of = „{ $name }“ auswählen
 profiles-more-of = Weitere Aktionen für „{ $name }“
@@ -41,12 +30,21 @@ profiles-mods =
        *[other] { $count } Mods aktiviert
     }
 profiles-mods-none = Keine Mods aktiviert
-profiles-applied-when = { $when } angewendet
-profiles-last-applied = Zuletzt { $when } angewendet
-profiles-never-applied = Noch nie angewendet
+profiles-mod-count =
+    { $count ->
+        [one] { $count } Mod
+       *[other] { $count } Mods
+    }
+profiles-mod-count-none = Noch keine Mods
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = Im Spiel
+profiles-state-now-on = Im Spiel auf { $drive }
+profiles-state-waiting = Noch nicht im Spiel
+profiles-state-waiting-on = Noch nicht im Spiel auf { $drive }
+profiles-state-was = War { $when } im Spiel
+profiles-state-was-on = War { $when } im Spiel auf { $drive }
+profiles-applied-at = Angewendet: { $when }
 profiles-just-now = gerade eben
-profiles-preview-empty = Wähle dieses Profil aus und aktiviere dann Mods dafür in der Bibliothek.
-profiles-footnote = Ein Profil ist eine Liste aktivierter Mods mit Reihenfolge, Varianten und Versionen. Auswählen lädt nichts herunter und löscht nichts. Anwenden ändert nur die Dateien, die sich unterscheiden.
 profiles-copy-name = { $name } (Kopie)
 profiles-copy-name-n = { $name } (Kopie { $number })
 profiles-new-title = Neues Profil
@@ -59,11 +57,6 @@ profiles-installation = Spielordner
 profiles-installation-hint = Wie bei „{ $name }“. Du kannst sie später im Menü des Profils ändern.
 profiles-new-note = Ein neues Profil wird weder ausgewählt noch angewendet. Am Spiel ändert sich nichts.
 profiles-create = Profil erstellen
-profiles-pending-what = Profil „{ $name }“ ist noch nicht im Spiel
-profiles-pending-why-other = Im Spielordner auf { $drive } ist noch „{ $other }“. Wende dieses Profil jetzt an oder drücke Spielen, um es anzuwenden und das Spiel zu starten.
-profiles-pending-why-empty = Im Spielordner auf { $drive } sind gerade keine Mods von deadloader. Wende dieses Profil jetzt an oder drücke Spielen, um es anzuwenden und das Spiel zu starten.
-profiles-keep = „{ $name }“ behalten
-profiles-apply = „{ $name }“ anwenden
 profiles-other-what = „{ $name }“ verwendet einen anderen Spielordner
 profiles-other-why = Anwenden und Spielen nutzen { $path }. Das Spiel auf { $drive } behält „{ $other }“.
 profiles-other-why-empty = Anwenden und Spielen nutzen { $path }. Das Spiel auf { $drive } bleibt unverändert.
@@ -112,18 +105,6 @@ profiles-d9-local-mode = Der Katalog ist aus (lokaler Modus), daher kann deadloa
 profiles-d9-after = So oder so wird „{ $name }“ dein ausgewähltes Profil, aber nicht angewendet. Der Spielordner ändert sich erst, wenn du Anwenden oder Spielen drückst.
 profiles-import-without = Ohne sie importieren
 profiles-download-missing = Fehlende herunterladen ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } Mod deaktiviert
-       *[other] { $count } Mods deaktiviert
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } Mod aktiviert
-       *[other] { $count } Mods aktiviert
-    }
-profiles-differ = Nur Dateien, die sich unterscheiden, wurden geändert.
-profiles-same = Dieselben Mods waren schon im Spiel. Nur Reihenfolge und Varianten wurden geprüft.
 profiles-deleted = Profil „{ $name }“ gelöscht
 profiles-deleted-not-applied = Es war nicht angewendet, der Spielordner bleibt unverändert.
 profiles-deleted-applied =

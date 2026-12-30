@@ -547,9 +547,9 @@ where
             .find(|f| f.id == file_id)
     }
 
-    /// The picture a download of this mod shows in its row: the first picture of its saved page at card size
-    /// (220 px), under the same id as the card's own. Nothing is requested; `None` when the page isn't saved, has no
-    /// pictures, or the mod is NSFW and NSFW isn't shown (a row has no blur).
+    /// The picture of this mod in a row (downloads, lists of installed mods): the first picture of its saved page at
+    /// card size (220 px), under the same id as the card's own. Nothing is requested; `None` when the page isn't
+    /// saved, has no pictures, or the mod is NSFW and NSFW isn't shown (a row has no blur).
     pub fn download_thumbnail(&self, section: Section, mod_id: u64) -> Option<ImageId> {
         let card = self.saved_details(section, mod_id)?;
         let d = &card.value;

@@ -42,6 +42,19 @@ describe('the sidebar’s profile switcher', () => {
     expect(document.activeElement).toBe(options[0]);
   });
 
+  it('says which profile is in the game, and that the selected one isn’t yet, in the words of the rest', async () => {
+    const { app, target } = await open();
+    const states = () => all(target, '[role="option"]').map((o) => o.querySelector('.state')?.textContent ?? '');
+    expect(states()).toEqual(['In the game', '', '', '']);
+    app.library = { ...(app.library as NonNullable<typeof app.library>), selected_profile: 'Evening', pending: true, pending_count: 1 };
+    flushSync();
+    expect(states()).toEqual(['In the game', 'Not in the game yet', '', '']);
+    // Edits of the profile that is in the game wait too: the same words as under its name in the sidebar.
+    app.library = { ...app.library, selected_profile: 'Default', pending_count: 2 };
+    flushSync();
+    expect(states()).toEqual(['Not in the game yet', '', '', '']);
+  });
+
   it('selects another profile without applying it (F6)', async () => {
     const { app, target, onclose } = await open();
     click(all(target, '[role="option"]')[1] as HTMLElement);

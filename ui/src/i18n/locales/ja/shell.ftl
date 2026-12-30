@@ -14,6 +14,8 @@ sidebar-close = サイドバーを閉じる
 profile-applied = ゲームに反映済み
 profile-not-applied = ゲームに未反映
 profile-button = プロファイル「{ $name }」 · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = 変更を見る
 profile-see-changes = { $count }件の変更を見る
 game-found = Deadlockが見つかりました
 game-running = Deadlockを実行中

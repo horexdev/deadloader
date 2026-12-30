@@ -88,10 +88,10 @@ export function fileAction({ fileId, modId, mod, updates, tasks }: FileQuery): F
   return { kind: 'install' };
 }
 
-/** "author · Skins → Haze" (design: CatalogCard). */
+/** "author, Skins → Haze" (board Catalog); the categories are GameBanana's own names. */
 export function byline(card: Pick<Card, 'author' | 'root_category' | 'subcategory'>): string {
   const category = [card.root_category?.name, card.subcategory?.name].filter(Boolean).join(' → ');
-  return [card.author, category].filter(Boolean).join(' · ');
+  return [card.author, category].filter(Boolean).join(', ');
 }
 
 /** GameBanana's search takes 2–100 bytes of UTF-8 after trimming. */

@@ -14,6 +14,8 @@ sidebar-close = 사이드바 닫기
 profile-applied = 게임에 적용됨
 profile-not-applied = 아직 게임에 적용 안 됨
 profile-button = 프로필 { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = 변경 사항 보기
 profile-see-changes = 변경 사항 { $count }개 보기
 game-found = Deadlock 찾음
 game-running = Deadlock 실행 중

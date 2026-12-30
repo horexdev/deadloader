@@ -29,9 +29,9 @@
 
   /** What waits to go into the game. */
   export interface SidebarWaiting {
-    /** Locale-formatted number, for the rail. */
-    count: string;
-    /** "See 4 changes". */
+    /** Locale-formatted number, for the rail; none when the whole profile changes. */
+    count?: string | undefined;
+    /** "See 4 changes", or "See changes" for another profile. */
     see: string;
     /** The panel with the changes is open. */
     open?: boolean;
@@ -346,7 +346,7 @@
             aria-haspopup="dialog"
             aria-expanded={waiting.open ? 'true' : 'false'}
             {@attach tip(waiting.see)}
-            onclick={onpending}><ListTodo class="dl-icon" /><Count value={waiting.count} /></button
+            onclick={onpending}><ListTodo class="dl-icon" />{#if waiting.count}<Count value={waiting.count} />{/if}</button
           >
         {:else}
           <Button

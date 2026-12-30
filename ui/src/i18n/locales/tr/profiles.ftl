@@ -1,25 +1,14 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profiller
-profiles-count =
-    { $count ->
-        [one] { $count } profil
-       *[other] { $count } profil
-    }
-profiles-in-game = Şu an oyunda: { $list }
-profiles-in-game-item = { $drive } üzerinde “{ $name }”
-profiles-in-game-none = Şu an oyunda hiçbir profil yok.
-profiles-import = İçe aktar…
+profiles-lead = Profil, hangi modların etkin olduğunu ve sırasını hatırlar
+profiles-import = Dosyadan
 profiles-import-title = .json dosyasından profil içe aktar
 profiles-import-dialog = Profil içe aktar
 profiles-export-dialog = Profili dışa aktar
 profiles-file-filter = deadloader profilleri
 profiles-new = Yeni profil
 profiles-selected = Seçili
-profiles-applied = Uygulandı
-profiles-not-applied = Henüz uygulanmadı
 profiles-selected-title = Kütüphane’de düzenlediğiniz ve oynadığınız profil
-profiles-pending-title = Uygula veya Oyna onu oyun klasörüne koyar
-profiles-applied-title = Dosyaları şu an { $drive } üzerindeki oyun klasöründe
 profiles-select = Seç
 profiles-select-of = “{ $name }” profilini seç
 profiles-more-of = “{ $name }” için diğer işlemler
@@ -41,12 +30,21 @@ profiles-mods =
        *[other] { $count } mod etkin
     }
 profiles-mods-none = Etkin mod yok
-profiles-applied-when = { $when } uygulandı
-profiles-last-applied = En son { $when } uygulandı
-profiles-never-applied = Hiç uygulanmadı
+profiles-mod-count =
+    { $count ->
+        [one] { $count } mod
+       *[other] { $count } mod
+    }
+profiles-mod-count-none = Henüz mod yok
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = Oyunda
+profiles-state-now-on = { $drive } üzerindeki oyunda
+profiles-state-waiting = Henüz oyunda değil
+profiles-state-waiting-on = Henüz { $drive } üzerindeki oyunda değil
+profiles-state-was = { $when } oyundaydı
+profiles-state-was-on = { $when } { $drive } üzerindeki oyundaydı
+profiles-applied-at = Uygulandı: { $when }
 profiles-just-now = az önce
-profiles-preview-empty = Bu profili seçin, ardından Kütüphane’de onun için modları etkinleştirin.
-profiles-footnote = Profil, etkin modların sırası, varyantları ve sürümleriyle birlikte bir listesidir. Seçmek hiçbir şey indirmez veya silmez. Uygula yalnızca farklı olan dosyaları değiştirir.
 profiles-copy-name = { $name } (kopya)
 profiles-copy-name-n = { $name } (kopya { $number })
 profiles-new-title = Yeni profil
@@ -59,11 +57,6 @@ profiles-installation = Oyun klasörü
 profiles-installation-hint = “{ $name }” ile aynı. Daha sonra profilin menüsünden değiştirebilirsiniz.
 profiles-new-note = Profil oluşturmak onu seçmez veya uygulamaz. Oyun değişmez.
 profiles-create = Profil oluştur
-profiles-pending-what = “{ $name }” profili henüz oyunda değil
-profiles-pending-why-other = { $drive } üzerindeki oyun klasöründe hâlâ “{ $other }” var. Bu profili şimdi uygulayın ya da uygulayıp oyunu başlatmak için Oyna’ya basın.
-profiles-pending-why-empty = { $drive } üzerindeki oyun klasöründe şu an deadloader modu yok. Bu profili şimdi uygulayın ya da uygulayıp oyunu başlatmak için Oyna’ya basın.
-profiles-keep = “{ $name }” kalsın
-profiles-apply = “{ $name }” uygula
 profiles-other-what = “{ $name }” başka bir oyun klasörü kullanıyor
 profiles-other-why = Uygula ve Oyna { $path } kullanır. { $drive } üzerindeki oyun “{ $other }” ile kalır.
 profiles-other-why-empty = Uygula ve Oyna { $path } kullanır. { $drive } üzerindeki oyun değişmez.
@@ -112,18 +105,6 @@ profiles-d9-local-mode = Katalog kapalı (yerel mod), bu yüzden deadloader mod 
 profiles-d9-after = Her iki durumda da “{ $name }” seçili profiliniz olur ama uygulanmaz. Oyun klasörü ancak Uygula veya Oyna’ya bastığınızda değişir.
 profiles-import-without = Onlarsız içe aktar
 profiles-download-missing = Eksikleri indir ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } mod devre dışı bırakıldı
-       *[other] { $count } mod devre dışı bırakıldı
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } mod etkinleştirildi
-       *[other] { $count } mod etkinleştirildi
-    }
-profiles-differ = Yalnızca farklı olan dosyalar değiştirildi.
-profiles-same = Aynı modlar zaten oyundaydı. Yalnızca sıra ve varyantlar denetlendi.
 profiles-deleted = “{ $name }” profili silindi
 profiles-deleted-not-applied = Uygulanmamıştı, bu yüzden oyun klasörü değişmedi.
 profiles-deleted-applied =

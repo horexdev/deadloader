@@ -1,27 +1,14 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profily
-profiles-count =
-    { $count ->
-        [one] { $count } profil
-        [few] { $count } profily
-        [many] { $count } profilu
-       *[other] { $count } profilů
-    }
-profiles-in-game = Teď ve hře: { $list }
-profiles-in-game-item = „{ $name }“ na { $drive }
-profiles-in-game-none = Teď ve hře není žádný profil.
-profiles-import = Importovat…
+profiles-lead = Profil si pamatuje, které mody jsou zapnuté a v jakém pořadí
+profiles-import = Ze souboru
 profiles-import-title = Importovat profil ze souboru .json
 profiles-import-dialog = Importovat profil
 profiles-export-dialog = Exportovat profil
 profiles-file-filter = Profily programu deadloader
 profiles-new = Nový profil
 profiles-selected = Vybraný
-profiles-applied = Použitý
-profiles-not-applied = Zatím nepoužitý
 profiles-selected-title = Profil, který upravujete v Knihovně a se kterým hrajete
-profiles-pending-title = Použít nebo Hrát ho vloží do složky hry
-profiles-applied-title = Jeho soubory jsou teď ve složce hry na { $drive }
 profiles-select = Vybrat
 profiles-select-of = Vybrat „{ $name }“
 profiles-more-of = Další akce pro „{ $name }“
@@ -45,12 +32,23 @@ profiles-mods =
        *[other] { $count } zapnutých modů
     }
 profiles-mods-none = Žádný zapnutý mod
-profiles-applied-when = Použito { $when }
-profiles-last-applied = Naposledy použito { $when }
-profiles-never-applied = Nikdy nepoužito
+profiles-mod-count =
+    { $count ->
+        [one] { $count } mod
+        [few] { $count } mody
+        [many] { $count } modu
+       *[other] { $count } modů
+    }
+profiles-mod-count-none = Zatím žádné mody
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = Ve hře
+profiles-state-now-on = Ve hře na { $drive }
+profiles-state-waiting = Zatím není ve hře
+profiles-state-waiting-on = Zatím není ve hře na { $drive }
+profiles-state-was = Byl ve hře { $when }
+profiles-state-was-on = Byl ve hře na { $drive } { $when }
+profiles-applied-at = Použito: { $when }
 profiles-just-now = právě teď
-profiles-preview-empty = Vyberte tento profil a pak pro něj zapněte mody v Knihovně.
-profiles-footnote = Profil je seznam zapnutých modů s jejich pořadím, variantami a verzemi. Výběr nic nestahuje ani nemaže. Použít mění jen soubory, které se liší.
 profiles-copy-name = { $name } (kopie)
 profiles-copy-name-n = { $name } (kopie { $number })
 profiles-new-title = Nový profil
@@ -63,11 +61,6 @@ profiles-installation = Složka hry
 profiles-installation-hint = Stejná jako u „{ $name }“. Později ji můžete změnit v nabídce profilu.
 profiles-new-note = Vytvoření profilu ho nevybere ani nepoužije. Hra se nezmění.
 profiles-create = Vytvořit profil
-profiles-pending-what = Profil „{ $name }“ zatím není ve hře
-profiles-pending-why-other = Složka hry na { $drive } stále obsahuje „{ $other }“. Použijte tento profil teď, nebo stiskněte Hrát. Profil se použije a hra se spustí.
-profiles-pending-why-empty = Složka hry na { $drive } teď nemá žádné mody z programu deadloader. Použijte tento profil teď, nebo stiskněte Hrát. Profil se použije a hra se spustí.
-profiles-keep = Ponechat „{ $name }“
-profiles-apply = Použít „{ $name }“
 profiles-other-what = „{ $name }“ používá jinou složku hry
 profiles-other-why = Použít a Hrát používají { $path }. Hra na { $drive } si ponechá „{ $other }“.
 profiles-other-why-empty = Použít a Hrát používají { $path }. Hra na { $drive } se nezmění.
@@ -122,22 +115,6 @@ profiles-d9-local-mode = Katalog je vypnutý (místní režim), takže deadloade
 profiles-d9-after = V obou případech se „{ $name }“ stane vaším vybraným profilem, ale nepoužije se. Složka hry se změní až po stisknutí Použít nebo Hrát.
 profiles-import-without = Importovat bez nich
 profiles-download-missing = Stáhnout chybějící ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } mod vypnut
-        [few] { $count } mody vypnuty
-        [many] { $count } modu vypnuto
-       *[other] { $count } modů vypnuto
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } mod zapnut
-        [few] { $count } mody zapnuty
-        [many] { $count } modu zapnuto
-       *[other] { $count } modů zapnuto
-    }
-profiles-differ = Změnily se jen soubory, které se liší.
-profiles-same = Stejné mody už ve hře byly. Zkontrolovalo se jen pořadí a varianty.
 profiles-deleted = Profil „{ $name }“ smazán
 profiles-deleted-not-applied = Nebyl použitý, takže se složka hry nezměnila.
 profiles-deleted-applied =

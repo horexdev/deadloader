@@ -91,6 +91,32 @@ pub async fn mod_link_files(
     .await
 }
 
+/// The pictures the lists show for these mods, by mod id: each one's first picture at card size, for the image
+/// protocol. Nothing is requested for the answer; a mod without a saved GameBanana page is left out.
+#[tauri::command]
+pub async fn mod_pictures(
+    slot: Slot<'_>,
+    backend: Shared<'_>,
+    mod_ids: Vec<String>,
+) -> Reply<std::collections::HashMap<String, String>> {
+    let backend = Arc::clone(backend.inner());
+    let reporter = Arc::clone(&backend);
+    let reply = on_catalog(slot, move |c| {
+        let catalog = c.wait()?;
+        Ok(backend
+            .gamebanana_mods(&mod_ids)?
+            .into_iter()
+            .filter_map(|(id, section, mod_id)| {
+                let section = super::updates::catalog_section(section);
+                let picture = catalog.download_thumbnail(section, mod_id)?;
+                Some((id, picture.to_string()))
+            })
+            .collect())
+    })
+    .await;
+    reported(&reporter, reply)
+}
+
 /// F10: rename a mod.
 #[tauri::command]
 pub async fn mod_rename(backend: Shared<'_>, mod_id: String, name: String) -> Reply<LibraryView> {

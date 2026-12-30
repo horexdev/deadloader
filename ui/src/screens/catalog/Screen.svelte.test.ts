@@ -93,9 +93,9 @@ describe('the catalog (S2)', () => {
     expect(cards.length).toBeGreaterThan(3);
     const first = cards[0] as HTMLElement;
     expect(first.querySelector('a.dl-card__link')?.getAttribute('href')).toBe('#/catalog/mod/700000');
-    expect(first.querySelector('.dl-card__author')?.textContent).toBe('lumen · Skins → Haze');
-    // Installed in the library: its version on the thumbnail.
-    expect(first.querySelector('.dl-card__badges')?.textContent).toContain('v1.2');
+    expect(first.querySelector('.dl-card__author')?.textContent).toBe('lumen, Skins → Haze');
+    // In the library: said in words where the others have their date.
+    expect(first.querySelector('.dl-card__status')?.textContent).toBe('Installed');
     expect(target.textContent).toContain('NSFW hidden');
   });
 

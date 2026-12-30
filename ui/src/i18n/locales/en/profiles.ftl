@@ -1,25 +1,14 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profiles
-profiles-count =
-    { $count ->
-        [one] { $count } profile
-       *[other] { $count } profiles
-    }
-profiles-in-game = In the game now: { $list }
-profiles-in-game-item = “{ $name }” on { $drive }
-profiles-in-game-none = No profile is in the game right now.
-profiles-import = Import…
+profiles-lead = A profile remembers which mods are on and in what order
+profiles-import = From a file
 profiles-import-title = Import a profile from a .json file
 profiles-import-dialog = Import a profile
 profiles-export-dialog = Export the profile
 profiles-file-filter = deadloader profiles
 profiles-new = New profile
 profiles-selected = Selected
-profiles-applied = Applied
-profiles-not-applied = Not applied yet
 profiles-selected-title = The profile you edit in Library and play
-profiles-pending-title = Apply or Play puts it into the game folder
-profiles-applied-title = Its files are in the game folder on { $drive } now
 profiles-select = Select
 profiles-select-of = Select “{ $name }”
 profiles-more-of = More actions for “{ $name }”
@@ -41,12 +30,21 @@ profiles-mods =
        *[other] { $count } mods enabled
     }
 profiles-mods-none = No mods enabled
-profiles-applied-when = Applied { $when }
-profiles-last-applied = Last applied { $when }
-profiles-never-applied = Never applied
+profiles-mod-count =
+    { $count ->
+        [one] { $count } mod
+       *[other] { $count } mods
+    }
+profiles-mod-count-none = No mods yet
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = In the game
+profiles-state-now-on = In the game on { $drive }
+profiles-state-waiting = Not in the game yet
+profiles-state-waiting-on = Not in the game on { $drive } yet
+profiles-state-was = Was in the game { $when }
+profiles-state-was-on = Was in the game on { $drive } { $when }
+profiles-applied-at = Applied: { $when }
 profiles-just-now = just now
-profiles-preview-empty = Select this profile, then enable mods for it in Library.
-profiles-footnote = A profile is a list of enabled mods with their order, variants and versions. Selecting one doesn’t download or delete anything. Apply changes only the files that differ.
 profiles-copy-name = { $name } (copy)
 profiles-copy-name-n = { $name } (copy { $number })
 profiles-new-title = New profile
@@ -59,11 +57,6 @@ profiles-installation = Game folder
 profiles-installation-hint = Same as “{ $name }”. You can change it later from the profile’s menu.
 profiles-new-note = Creating a profile doesn’t select or apply it. The game doesn’t change.
 profiles-create = Create profile
-profiles-pending-what = Profile “{ $name }” isn’t in the game yet
-profiles-pending-why-other = The game folder on { $drive } still has “{ $other }”. Apply this profile now, or press Play to apply it and start the game.
-profiles-pending-why-empty = The game folder on { $drive } has no mods from deadloader right now. Apply this profile now, or press Play to apply it and start the game.
-profiles-keep = Keep “{ $name }”
-profiles-apply = Apply “{ $name }”
 profiles-other-what = “{ $name }” uses another game folder
 profiles-other-why = Apply and Play use { $path }. The game on { $drive } keeps “{ $other }”.
 profiles-other-why-empty = Apply and Play use { $path }. The game on { $drive } isn’t changed.
@@ -112,18 +105,6 @@ profiles-d9-local-mode = The catalog is off (local mode), so deadloader can’t 
 profiles-d9-after = Either way, “{ $name }” becomes your selected profile but isn’t applied. The game folder doesn’t change until you press Apply or Play.
 profiles-import-without = Import without them
 profiles-download-missing = Download missing ({ $count })
-profiles-turned-off =
-    { $count ->
-        [one] { $count } mod disabled
-       *[other] { $count } mods disabled
-    }
-profiles-turned-on =
-    { $count ->
-        [one] { $count } mod enabled
-       *[other] { $count } mods enabled
-    }
-profiles-differ = Only the files that differ were changed.
-profiles-same = The same mods were already in the game. Only order and variants were checked.
 profiles-deleted = Profile “{ $name }” deleted
 profiles-deleted-not-applied = It wasn’t applied, so the game folder didn’t change.
 profiles-deleted-applied =

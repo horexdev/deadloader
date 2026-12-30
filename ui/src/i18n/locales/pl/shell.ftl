@@ -14,6 +14,8 @@ sidebar-close = Zamknij pasek boczny
 profile-applied = W grze
 profile-not-applied = Jeszcze nie w grze
 profile-button = Profil { $name } · { $state }
+# Another profile is in the game: all the mods change, so no number.
+profile-see-switch = Zobacz zmiany
 profile-see-changes =
     { $count ->
         [one] Zobacz { $count } zmianę
