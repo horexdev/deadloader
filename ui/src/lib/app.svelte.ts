@@ -110,7 +110,7 @@ export class AppState {
   updatesAt: number | null = $state(null);
   /** "Check for updates" is running. */
   checking = $state(false);
-  /** S9 is open (the sidebar's pending-changes item). */
+  /** S9 is open (from the sidebar's "See N changes"). */
   pendingOpen = $state(false);
   /** Apply (S9) is putting the selected profile into the game folder. */
   applying = $state(false);
