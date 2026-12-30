@@ -78,6 +78,7 @@ describe('the app', () => {
   it('shows an error that happens while the first-run wizard is on screen', async () => {
     history.replaceState(null, '', '/?scenario=wizard#/catalog');
     resetMock();
+    app.toasts = []; // the app is shared: a test before may have left one
     const { target } = render(App, {});
     await settle();
     await shown(target, '.wz-window');

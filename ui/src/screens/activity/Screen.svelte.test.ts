@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +9,7 @@ vi.mock('@tauri-apps/api/core', () => import('../../mock/core'));
 const { default: Screen } = await import('./Screen.svelte');
 const { app } = await import('../../lib/app.svelte');
 const { devtools, resetMock } = await import('../../mock/core');
-const { all, click, keydown, one, openDialog, render } = await import('../../lib/test/render');
+const { all, click, hoverTooltip, keydown, one, openDialog, render } = await import('../../lib/test/render');
 
 // happy-dom has no layout: give the list a size so the virtual list renders rows.
 beforeEach(() => {
@@ -70,6 +72,24 @@ describe('the Activity screen', () => {
     expect(tabs.map((t) => t.textContent?.split(' ')[0])).toEqual(['Network', 'Files', 'App']);
     expect(text(tabs[0] as HTMLElement)).toMatch(/errors?/);
     expect(all(root, '.act-row').length).toBeGreaterThan(5);
+  });
+
+  it('shortens the names of columns that don’t fit, and shows the whole name under the pointer', async () => {
+    const css = readFileSync(join(process.cwd(), 'src/screens/activity/activity.css'), 'utf8');
+    expect(/\.act-c \{([^}]*)\}/.exec(css)?.[1]).toMatch(/min-width: 0;.*overflow: hidden;.*text-overflow: ellipsis;/);
+    const target = await open();
+    for (const tab of ['Network', 'Files', 'App']) {
+      const button = all(target, '[role="tab"]').find((x) => x.textContent?.includes(tab));
+      click(button as HTMLElement);
+      await settle();
+      const cells = all(target, '.act-head > span');
+      expect(cells.length, tab).toBeGreaterThan(2);
+      expect(cells.filter((cell) => !cell.classList.contains('act-c')).map((cell) => cell.textContent), tab).toEqual([]);
+    }
+    click(all(target, '[role="tab"]')[0] as HTMLElement);
+    await settle();
+    const duration = all(target, '.act-head > span').find((cell) => cell.textContent === 'Duration');
+    expect(hoverTooltip(duration as HTMLElement)).toBe('Duration');
   });
 
   it('opens an entry’s details, copies it and closes with Esc', async () => {

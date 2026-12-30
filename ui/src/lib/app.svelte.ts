@@ -177,6 +177,7 @@ export class AppState {
         // A check that stopped before asking GameBanana is not a check: the header keeps the earlier time.
         if (event.data.stopped === null) {
           this.updatesAt = Date.now();
+          this.updatesFound(event.data.available);
         }
         break;
       case 'updates_changed':
@@ -541,13 +542,18 @@ export class AppState {
         return;
       }
       this.updatesAt = Date.now();
-      if (this.updates.available > 0) {
-        this.toast({ kind: 'info', title: describe({ id: 'N3', args: { count: this.updates.available } }).what });
-      }
+      this.updatesFound(this.updates.available);
     } catch (error) {
       this.fail(error);
     } finally {
       this.checking = false;
+    }
+  }
+
+  /** N3, after a check at start as after one the user asked for. */
+  private updatesFound(count: number): void {
+    if (count > 0) {
+      this.toast({ kind: 'info', title: describe({ id: 'N3', args: { count } }).what });
     }
   }
 
