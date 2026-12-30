@@ -52,6 +52,9 @@ describe('the changes applied after the game closed (N12)', () => {
   it('names each change in a few words, as the board does', () => {
     expect(changePhrase(change('wraith', { kind: 'enable' }), MODS)).toBe('Formal Wraith on');
     expect(changePhrase(change('gordon', { kind: 'disable' }), MODS)).toBe('Gordon Freeman off');
+    expect(changePhrase(change('faun', { kind: 'variant_order', files: ['faun-c', 'faun-b'] }), MODS)).toBe(
+      'Faun Celeste: order of the variants changed',
+    );
     expect(changePhrase(change('remodel', { kind: 'order', above: 'redesign', below: null }), MODS)).toBe(
       'Yamato remodel moved above Yamato redesign',
     );

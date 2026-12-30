@@ -35,7 +35,7 @@ import * as downloadsPreview from './downloads';
 import * as profilesPreview from './profiles';
 import * as activity from './activity';
 import { settingsHandlers } from './settings';
-import { LibraryMock, libraryConflicts, libraryMods } from './library';
+import { LibraryMock, libraryConflicts, libraryMods, switchVariants } from './library';
 
 /** Tauri's `Channel`: the UI sets `onmessage`; the mock calls it. */
 export class Channel<T> {
@@ -616,9 +616,7 @@ function swapFile(m: ModView, from: string, to: string): void {
   m.add_ons = m.add_ons.map(([f, on]) => [f === from ? to : f, on]);
   for (const group of m.variant_groups) {
     group.files = group.files.map((f) => (f === from ? to : f));
-    if (group.active === from) {
-      group.active = to;
-    }
+    group.active = group.active.map((f) => (f === from ? to : f));
   }
 }
 
@@ -675,9 +673,13 @@ const handlers: Record<string, (args: Args) => unknown> = {
     const m = mod(args.modId);
     for (const group of m.variant_groups) {
       if (group.files.includes(String(args.file))) {
-        group.active = String(args.file);
+        group.active = [String(args.file)];
       }
     }
+    return changed();
+  },
+  switch_variants: (args) => {
+    switchVariants(mod(args.modId), args.files as string[]);
     return changed();
   },
   apply: () => {
@@ -775,9 +777,9 @@ const handlers: Record<string, (args: Args) => unknown> = {
     const m = mod(args.modId);
     const files = (args.files as string[]) ?? [];
     for (const group of m.variant_groups) {
-      const pick = files.find((f) => group.files.includes(f));
-      if (pick) {
-        group.active = pick;
+      const picked = files.filter((f) => group.files.includes(f));
+      if (picked.length > 0) {
+        group.active = picked;
       }
     }
     m.enabled = true;

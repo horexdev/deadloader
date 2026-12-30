@@ -74,7 +74,6 @@ library-live-drag = Pusťte a { $name } se umístí nad { $above }, na pozici { 
 library-unknown-author = Neznámý autor
 library-gamebanana = GameBanana
 library-variants = Varianty
-library-active = Aktivní
 library-from = z { $archive }
 library-toast-enabled = { $name } zapnut
 library-toast-disabled = { $name } vypnut

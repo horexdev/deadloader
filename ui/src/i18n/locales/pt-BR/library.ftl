@@ -91,7 +91,6 @@ library-live-drag = Solte para colocar { $name } acima de { $above }, na posi√ß√
 library-unknown-author = Autor desconhecido
 library-gamebanana = GameBanana
 library-variants = Variantes
-library-active = Ativa
 library-from = de { $archive }
 library-toast-enabled = { $name } ativado
 library-toast-disabled = { $name } desativado

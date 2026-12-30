@@ -50,7 +50,7 @@
   // svelte-ignore state_referenced_locally
   let mapped: Record<string, string> = $state(Object.fromEntries((step?.proposals ?? []).map((p) => [p.old, proposed(p.proposed)])));
 
-  const installedBytes = $derived(mod.files.filter((f) => mod.add_ons.some(([id, on]) => on && id === f.id) || mod.variant_groups.some((g) => g.active === f.id)).reduce((s, f) => s + f.len, 0));
+  const installedBytes = $derived(mod.files.filter((f) => mod.add_ons.some(([id, on]) => on && id === f.id) || mod.variant_groups.some((g) => g.active.includes(f.id))).reduce((s, f) => s + f.len, 0));
   const downloadBytes = $derived(
     listed.filter((f) => Object.values(picks).includes(String(f.id))).reduce((s, f) => s + f.size_bytes, 0),
   );

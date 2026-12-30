@@ -217,7 +217,9 @@ describe('the mock core (pnpm dev:mock)', () => {
       expect((await invoke<TaskSnapshot[]>('downloads')).map((t) => t.id)).not.toContain(first.id);
       const changed = await invoke<Changed>('choose', { modId: 'gb-700042', files: ['gb-700042-1-3'] });
       expect(changed.library.mods[0]?.id).toBe('gb-700042');
-      expect(changed.library.mods[0]?.variant_groups[0]?.active).toBe('gb-700042-1-3');
+      expect(changed.library.mods[0]?.variant_groups[0]?.active).toEqual(['gb-700042-1-3']);
+      const both = await invoke<Changed>('choose', { modId: 'gb-700042', files: ['gb-700042-1-2', 'gb-700042-1-0'] });
+      expect(both.library.mods[0]?.variant_groups[0]?.active).toEqual(['gb-700042-1-2', 'gb-700042-1-0']);
     });
   });
 });

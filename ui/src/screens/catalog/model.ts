@@ -11,10 +11,10 @@ export function libraryModOf(library: LibraryView | null, section: Section, id: 
   );
 }
 
-/** Whether a library file is in use: the active variant of its group, or an enabled add-on. */
+/** Whether a library file is in use: an active variant of its group, or an enabled add-on. */
 export function isActive(mod: ModView, fileId: string): boolean {
   return (
-    mod.variant_groups.some((group) => group.active === fileId) ||
+    mod.variant_groups.some((group) => group.active.includes(fileId)) ||
     mod.add_ons.some(([id, enabled]) => id === fileId && enabled)
   );
 }

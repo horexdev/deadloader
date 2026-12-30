@@ -3,7 +3,6 @@ import { createRawSnippet, flushSync, type ComponentProps } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { all, click, hoverTooltip, keydown, one, render } from '../test/render';
 import LibraryRow from './LibraryRow.svelte';
-import RowVariant from './RowVariant.svelte';
 
 type RowProps = ComponentProps<typeof LibraryRow>;
 
@@ -179,35 +178,5 @@ describe('LibraryRow', () => {
     flushSync();
     keydown(row, ' ');
     expect(ontoggle).toHaveBeenCalledOnce();
-  });
-});
-
-describe('RowVariant', () => {
-  it('switches variants with native radios and shows remote ones as links to the mod page', () => {
-    const onselect = vi.fn();
-    const { target } = render(RowVariant, {
-      name: 'Crimson',
-      size: '2.2 MB',
-      hint: 'Select to switch',
-      group: 'faun',
-      checked: false,
-      onselect,
-    });
-    const radio = one<HTMLInputElement>(target, 'label.dl-variant input.dl-variant__radio');
-    expect(radio.type).toBe('radio');
-    expect(radio.name).toBe('faun');
-    click(radio);
-    expect(onselect).toHaveBeenCalledOnce();
-    const active = render(RowVariant, { name: 'Bubblegum', size: '8 MB', group: 'faun', checked: true, activeLabel: 'Active' });
-    expect(one(active.target, '.dl-badge--active').textContent).toBe('Active');
-    const remote = render(RowVariant, {
-      name: 'Base · Leather',
-      size: 'On GameBanana',
-      group: 'faun',
-      remote: { label: 'Mod page', href: '#/mod/652300' },
-    });
-    const row = one(remote.target, '.dl-variant--remote');
-    expect(row.querySelector('input')).toBeNull();
-    expect(one<HTMLAnchorElement>(row, 'a.dl-btn.dl-btn--sm').getAttribute('href')).toBe('#/mod/652300');
   });
 });

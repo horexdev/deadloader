@@ -4,7 +4,8 @@
 // `game-missing`, `running` (four pending changes), `waiting` (the same without the game running), `applied` (the game
 // closes once the UI listens: N12 and S9's result), `applying` (an apply reports its progress once the UI listens;
 // Apply is slow and reports too) and `checking` (slow answers), `foreign`, `gameinfo-foreign` (D10), `updates` (D5 with
-// a file mapping), `profile-empty` (nothing is on), `overlaps` (mods with several), `many` (300 mods), `switch` (Evening applied, Weekend selected: S9's switch with its file list). The shared `switched`
+// a file mapping), `profile-empty` (nothing is on), `overlaps` (mods with several), `many` (300 mods), `parts` (mods of
+// several files), `versions` (Celeste, `#/library/gb-710003`, with two of its four variants on), `switch` (Evening applied, Weekend selected: S9's switch with its file list). The shared `switched`
 // scenario shows the profile switch.
 
 import type {
@@ -80,7 +81,7 @@ export function libraryMods(): ModView[] {
     vpkFile('gb-710003-pink', 'celeste_coral_pink_f5f81.rar', 'pak01_dir.vpk', '1', 8 * MB),
     vpkFile('gb-710003-crimson', 'celeste_coral_crimson_5027e.rar', 'pak01_dir.vpk', '1', 2.2 * MB),
   ];
-  celeste.variant_groups = [{ files: ['gb-710003-pink', 'gb-710003-crimson'], active: 'gb-710003-pink' }];
+  celeste.variant_groups = [{ files: ['gb-710003-pink', 'gb-710003-crimson'], active: ['gb-710003-pink'] }];
   celeste.add_ons = [];
   celeste.bytes = 10.2 * MB;
   const mcginnis = gb(4, 'McGinnis — Brass Knight', 'orbit', '1', 4.1);
@@ -262,10 +263,17 @@ interface Snapshot {
 }
 
 function activeFiles(m: ModView): string[] {
-  return [
-    ...m.variant_groups.map((g) => g.active ?? g.files[0] ?? '').filter(Boolean),
-    ...m.add_ons.filter(([, on]) => on).map(([f]) => f),
-  ];
+  return [...m.variant_groups.flatMap((g) => g.active), ...m.add_ons.filter(([, on]) => on).map(([f]) => f)];
+}
+
+/** Of each group with a file in `files`, exactly these are on, in this order. */
+export function switchVariants(m: ModView, files: string[]): void {
+  for (const group of m.variant_groups) {
+    const picked = files.filter((f) => group.files.includes(f));
+    if (picked.length > 0) {
+      group.active = picked;
+    }
+  }
 }
 
 function snapshotOf(mods: ModView[]): Snapshot {
@@ -336,6 +344,12 @@ export function changesOf(mods: ModView[], game: Snapshot): PendingChange[] {
     const to = now.filter((f) => !inGame.includes(f));
     if (from.length > 0 || to.length > 0) {
       out.push({ mod_id: m.id, name: m.name, kind: 'variant', from, to });
+    }
+    for (const group of m.variant_groups) {
+      const stay = group.active.filter((f) => inGame.includes(f));
+      if (stay.join() !== inGame.filter((f) => stay.includes(f)).join()) {
+        out.push({ mod_id: m.id, name: m.name, kind: 'variant_order', files: [...group.active] });
+      }
     }
   }
   for (const id of game.order) {
@@ -461,7 +475,7 @@ export class LibraryMock {
         const celeste = byId('gb-710003');
         const group = celeste.variant_groups[0];
         if (group) {
-          group.active = 'gb-710003-crimson';
+          group.active = ['gb-710003-crimson'];
         }
         const porcelain = byId('gb-710005');
         lib.mods = [mods[0] as ModView, porcelain, ...mods.slice(1).filter((m) => m !== porcelain)];
@@ -537,6 +551,22 @@ export class LibraryMock {
           } else if (m) {
             m.add_ons = m.add_ons.map(([f], i) => [f, i === 0]);
           }
+        }
+        this.game = snapshotOf(lib.mods);
+        break;
+      }
+      case 'library-versions': {
+        // Four colours, two of them on: the crimson one is on top.
+        const m = lib.mods.find((x) => x.id === 'gb-710003');
+        const group = m?.variant_groups[0];
+        if (m && group) {
+          for (const colour of ['greyscale', 'skyblue']) {
+            const f = vpkFile(`${m.id}-${colour}`, `celeste_coral_${colour}.rar`, 'pak01_dir.vpk', '1', 5 * MB);
+            m.files.push(f);
+            group.files.push(f.id);
+            m.bytes += f.len;
+          }
+          group.active = ['gb-710003-crimson', 'gb-710003-pink'];
         }
         this.game = snapshotOf(lib.mods);
         break;
@@ -628,7 +658,7 @@ export class LibraryMock {
       return;
     }
     for (const group of m.variant_groups) {
-      group.active = group.files.find((f) => files.includes(f)) ?? group.active;
+      group.active = files.filter((f) => group.files.includes(f));
     }
     m.add_ons = m.add_ons.map(([f]) => [f, files.includes(f)]);
   }
@@ -666,26 +696,36 @@ export class LibraryMock {
         const m = this.mod(args.modId);
         for (const group of m.variant_groups) {
           if (group.files.includes(String(args.file))) {
-            group.active = String(args.file);
+            group.active = [String(args.file)];
           }
         }
         m.add_ons = m.add_ons.map(([f, on]) => [f, f === args.file ? true : on]);
         return this.changed();
       },
+      switch_variants: (args) => {
+        const m = this.mod(args.modId);
+        m.enabled ||= activeFiles(m).length === 0;
+        switchVariants(m, args.files as string[]);
+        return this.changed();
+      },
       switch_part: (args) => {
         const m = this.mod(args.modId);
-        const used = m.variant_groups.some((g) => g.active) || m.add_ons.some(([, on]) => on);
+        const used = m.variant_groups.some((g) => g.active.length > 0) || m.add_ons.some(([, on]) => on);
         if (args.on && !used) {
           // A mod the profile doesn't use comes as a whole.
           m.enabled = true;
           for (const group of m.variant_groups) {
-            group.active = group.files[0] ?? null;
+            group.active = group.files.slice(0, 1);
           }
           m.add_ons = m.add_ons.map(([f]) => [f, true]);
         } else if (!args.on && activeFiles(m).every((f) => f === args.file)) {
           // The last file goes off with the mod, which remembers it.
           m.enabled = false;
         } else {
+          for (const group of m.variant_groups.filter((g) => g.files.includes(String(args.file)))) {
+            const others = group.active.filter((f) => f !== args.file);
+            group.active = !args.on ? others : others.length > 1 ? [String(args.file), ...others] : [String(args.file)];
+          }
           m.add_ons = m.add_ons.map(([f, on]) => [f, f === args.file ? Boolean(args.on) : on]);
         }
         return this.changed();
@@ -734,7 +774,7 @@ export class LibraryMock {
           m.enabled = false;
         } else if (change?.kind === 'disable') {
           m.enabled = true;
-        } else if (change?.kind === 'variant') {
+        } else if (change?.kind === 'variant' || change?.kind === 'variant_order') {
           this.takeFilesFromGame(m);
         } else if (change?.kind === 'order') {
           const target = this.game.order.indexOf(m.id);

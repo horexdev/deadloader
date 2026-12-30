@@ -131,7 +131,7 @@ export function variantMod(): ModView {
     source: { kind: 'gamebanana', section: 'mod', mod_id: 700_042 },
     enabled: false,
     files,
-    variant_groups: [{ files: files.map((f) => f.id), active: null }],
+    variant_groups: [{ files: files.map((f) => f.id), active: [] }],
     add_ons: [],
     bytes: files.reduce((sum, f) => sum + f.len, 0),
     pending: false,

@@ -80,7 +80,6 @@ library-live-drag = Отпустите, чтобы положить { $name } н
 library-unknown-author = Автор неизвестен
 library-gamebanana = GameBanana
 library-variants = Варианты
-library-active = Активен
 library-from = из { $archive }
 library-toast-enabled = { $name } включён
 library-toast-disabled = { $name } выключен

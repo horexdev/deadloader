@@ -172,10 +172,11 @@ describe('the Downloads screen (S6)', () => {
     const { target } = render(Screen, { app });
     click(one(rowNamed(target, 'Pocket — Four Outfits'), 'button.dl-btn--primary'));
     const dialog = one(document.body, '.dl-dialog');
-    expect(one(dialog, '.dl-dialog__title').textContent).toBe('Choose a variant');
+    expect(one(dialog, '.dl-dialog__title').textContent).toBe('Which variant to turn on?');
+    expect(plain(dialog.textContent)).toContain('The archive has 4 variants of Pocket — Four Outfits.');
     const options = all<HTMLInputElement>(dialog, 'input[type="radio"]');
     expect(options).toHaveLength(4);
-    expect(plain(dialog.querySelector('.dl-variant')?.textContent)).toContain('Tracksuit');
+    expect(plain(dialog.querySelector('.versions .row')?.textContent)).toContain('Tracksuit');
     click(options[2] as HTMLElement);
     click(one(dialog, '.dl-dialog__foot .dl-btn--primary'));
     await vi.waitFor(() => expect(app.choices).toEqual([]));
@@ -183,6 +184,42 @@ describe('the Downloads screen (S6)', () => {
     expect(app.history[0]?.variant).toBe('Racing silks');
     // "Finished this session" says it; a notice would say it twice (236).
     expect(app.toasts.filter((toast) => toast.title.includes('Pocket'))).toEqual([]);
+  });
+
+  it('turns on several variants at once in D4, in their order', async () => {
+    const app = await start('downloads-choice');
+    const { target } = render(Screen, { app });
+    click(one(rowNamed(target, 'Pocket — Four Outfits'), 'button.dl-btn--primary'));
+    const dialog = one(document.body, '.dl-dialog');
+    const ok = () => one(dialog, '.dl-dialog__foot .dl-btn--primary');
+    const link = () => click(one(dialog, 'button.dl-link'));
+    const boxes = () => all<HTMLInputElement>(dialog, 'input[type="checkbox"]');
+    link();
+    flushSync();
+    expect(one(dialog, '.dl-dialog__title').textContent).toBe('What to turn on?');
+    expect(plain(dialog.textContent)).toContain('Where they overlap, the higher one shows.');
+    expect(ok().textContent).toContain('Turn on 1 file');
+    click(boxes()[0] as HTMLElement);
+    flushSync();
+    expect(boxes().some((b) => b.checked)).toBe(false);
+    expect(ok().getAttribute('aria-disabled')).toBe('true');
+    click(ok());
+    expect(calls.some((c) => c.command === 'choose')).toBe(false);
+    // One again: there is always one chosen.
+    link();
+    flushSync();
+    expect(all<HTMLInputElement>(dialog, 'input[type="radio"]').map((r) => r.checked)).toEqual([true, false, false, false]);
+    link();
+    flushSync();
+    click(boxes()[2] as HTMLElement);
+    flushSync();
+    expect(ok().textContent).toContain('Turn on 2 files');
+    click(one(dialog, '[aria-label="Move down"]'));
+    flushSync();
+    click(ok());
+    await vi.waitFor(() => expect(app.choices).toEqual([]));
+    expect(calls.find((c) => c.command === 'choose')?.args).toEqual({ modId: 'gb-700042', files: ['gb-700042-1-2', 'gb-700042-1-0'] });
+    expect(app.history[0]?.variant).toBe('Racing silks and Tracksuit');
   });
 
   it('remembers what finished this session, and clears it', async () => {

@@ -46,7 +46,7 @@
   import TakeDialog from './TakeDialog.svelte';
   import UpdateDialog from './UpdateDialog.svelte';
   import { progressFiles, progressLeft, progressStep, progressValue } from './progress';
-  import { FILTERS, contextOf, counts, fileLabel, hasUpdate, matches, undoPart, updateOf, variantName, type FilterId, type Pair } from './model';
+  import { FILTERS, contextOf, counts, fileLabel, hasUpdate, matches, undoPart, updateOf, variantNames, type FilterId, type Pair } from './model';
   import { joined, origin } from './text';
 
   let filter = $state<FilterId>('all');
@@ -82,7 +82,7 @@
   const order = $derived(mods.map((m) => m.id));
   const ctx = $derived(contextOf(view?.conflicts ?? [], app.updates));
   const tally = $derived(counts(mods, ctx));
-  const shows = (mod: ModView): boolean => matches(mod, filter, query, ctx, joined([origin(mod), variantName(mod)]));
+  const shows = (mod: ModView): boolean => matches(mod, filter, query, ctx, joined([origin(mod), ...variantNames(mod)]));
   const profile = $derived(view?.selected_profile ?? '');
   const running = $derived(app.game?.running === true);
   const missing = $derived(app.game !== null && !app.game.root);
@@ -364,7 +364,7 @@
 
   /** An edit: the library comes back; with `said`, a notice says what changed and can take it back (138), unless the
    *  mod itself still shows it, with the same control to take it back. */
-  async function edit(id: string, call: () => Promise<Changed>, said?: { title: string; undo: () => void }) {
+  async function edit(id: string, call: () => Promise<Changed>, said?: { title: string; undo: () => void }): Promise<void> {
     busy = [...busy, id];
     try {
       const changed = await call();
@@ -396,25 +396,42 @@
   }
 
   function variant(mod: ModView, file: string): void {
-    const before = mod.variant_groups.find((g) => g.files.includes(file))?.active;
+    const before = mod.variant_groups.find((g) => g.files.includes(file))?.active ?? [];
     void edit(mod.id, () => api.switchVariant(mod.id, file), {
       title: t('library-toast-variant', { name: mod.name, variant: fileLabel(mod, file) }),
       undo: () => {
-        if (before) {
-          void edit(mod.id, () => api.switchVariant(mod.id, before));
+        if (before.length > 0) {
+          void edit(mod.id, () => api.switchVariants(mod.id, before));
         }
       },
     });
   }
 
-  function part(mod: ModView, file: string, on: boolean): void {
+  /** Takes back switching a file of `mod` (as it was before) on or off. */
+  function unpart(mod: ModView, file: string, on: boolean): void {
     const back = undoPart(mod, file, on);
-    void edit(mod.id, () => api.switchPart(mod.id, file, on), {
+    void edit(mod.id, () =>
+      'part' in back ? api.switchPart(mod.id, file, back.part) : api.setEnabled(mod.id, back.enabled),
+    );
+  }
+
+  /** Of a group of variants exactly these are on, the first one on top. */
+  function variants(mod: ModView, files: string[]): Promise<void> {
+    const [top = ''] = files;
+    const before = mod.variant_groups.find((g) => g.files.includes(top))?.active ?? [];
+    return edit(mod.id, () => api.switchVariants(mod.id, files), {
+      title:
+        files.length > 1
+          ? t('library-n12-files', { name: mod.name })
+          : t('library-toast-variant', { name: mod.name, variant: fileLabel(mod, top) }),
+      undo: () => (before.length > 0 ? void edit(mod.id, () => api.switchVariants(mod.id, before)) : unpart(mod, top, true)),
+    });
+  }
+
+  function part(mod: ModView, file: string, on: boolean): Promise<void> {
+    return edit(mod.id, () => api.switchPart(mod.id, file, on), {
       title: t(on ? 'library-toast-enabled' : 'library-toast-disabled', { name: fileLabel(mod, file) }),
-      undo: () =>
-        void edit(mod.id, () =>
-          'part' in back ? api.switchPart(mod.id, file, back.part) : api.setEnabled(mod.id, back.enabled),
-        ),
+      undo: () => unpart(mod, file, on),
     });
   }
 
@@ -624,6 +641,7 @@
     foreignFolder: once(foreignFolder, (item) => item.name),
     gameinfoFile: once(gameinfoFile, String),
     variant: once(variant, (mod, file) => `${mod.id}/${file}`),
+    variants: once(variants, (mod, files) => `${mod.id}/${files.join('/')}`),
     // Undo appears where the button of the change was: together they are one press.
     conflict: once((work: () => void) => work()),
   };
@@ -831,6 +849,7 @@
         toggleDisabled={missing}
         ontoggle={(on) => toggle(details, on)}
         onvariant={(file) => void press.variant(details, file)}
+        onvariants={(files) => press.variants(details, files)}
         onpart={(file, on) => part(details, file, on)}
         onclose={closeDetails}
         back={() => rowOf(id)}

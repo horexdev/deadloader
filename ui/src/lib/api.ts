@@ -35,7 +35,8 @@ export type CameraState = 'old' | 'current' | 'unknown' | 'no_hero_body';
 
 export interface VariantGroupView {
   files: string[];
-  active: string | null;
+  /** The files that are on; the first one wins what they share. */
+  active: string[];
 }
 
 export interface ModView {
@@ -703,6 +704,8 @@ export type Change =
   | { kind: 'order'; above: string | null; below: string | null }
   /** Library file ids leaving the game and coming in. */
   | { kind: 'variant'; from: string[]; to: string[] }
+  /** The variants that are on have another order: these, the winning one first. */
+  | { kind: 'variant_order'; files: string[] }
   | { kind: 'version'; from: string; to: string };
 
 export type PendingChange = { mod_id: string; name: string } & Change;
@@ -891,7 +894,9 @@ export const api = {
   setEnabled: (modId: string, enabled: boolean) => call<Changed>('set_enabled', { modId, enabled }),
   moveMod: (modId: string, index: number) => call<Changed>('move_mod', { modId, index }),
   switchVariant: (modId: string, file: string) => call<Changed>('switch_variant', { modId, file }),
-  /** Switches one of a mod's parts (`add_ons`) on or off. */
+  /** Exactly these files of a variant group are on, the winning one first. */
+  switchVariants: (modId: string, files: string[]) => call<Changed>('switch_variants', { modId, files }),
+  /** Switches one of a mod's files on or off; the last one goes off with the mod. */
   switchPart: (modId: string, file: string, on: boolean) => call<Changed>('switch_part', { modId, file, on }),
   /** Makes a repaired copy of a file with the old camera and puts it to use; the original is kept. */
   cameraRepair: (file: string) => call<Changed>('camera_repair', { file }),

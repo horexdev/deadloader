@@ -68,7 +68,6 @@ library-live-drag = 놓으면 { $name }이(가) { $above } 위, { $total }개 �
 library-unknown-author = 작성자 알 수 없음
 library-gamebanana = GameBanana
 library-variants = 변형
-library-active = 사용 중
 library-from = { $archive }에서
 library-toast-enabled = { $name }을(를) 켰습니다
 library-toast-disabled = { $name }을(를) 껐습니다
