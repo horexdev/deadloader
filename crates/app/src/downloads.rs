@@ -558,6 +558,44 @@ mod tests {
     }
 
     #[test]
+    fn an_install_that_fails_in_the_game_folder_no_longer_asks_for_a_cancel() {
+        // The queue takes a task away as cancelled when its hook heard of the cancel and failed: past the library
+        // that would hide a mod that is there.
+        let f = Fixture::new("hooklate");
+        let game = FakeGame {
+            installs: vec![f.game()],
+            ..FakeGame::default()
+        };
+        let backend = Arc::new(f.backend(&game));
+        backend
+            .import_paths(&[f.mod_file("other.vpk", "models/other/body.vmdl_c")])
+            .expect("imported");
+        backend.apply().expect("applied");
+        std::fs::remove_dir_all(f.dir.join("Deadlock")).expect("the game folder is gone");
+        let hook = Install {
+            backend: Arc::downgrade(&backend),
+            outbox: Arc::new(Outbox::new()),
+        };
+        let task = info(&task_for(&haze_file(), &haze()));
+        let archive = f.mod_file("17.bin", "models/haze/body.vmdl_c");
+        // Cancel pressed the moment the mod is in the library.
+        let manifest = f.dir.join("deadloader-data").join("manifest.json");
+        let told = AtomicBool::new(false);
+        let asked = || {
+            let there =
+                std::fs::read_to_string(&manifest).is_ok_and(|text| text.contains("gb-655209"));
+            told.fetch_or(there, Ordering::Relaxed);
+            there
+        };
+        let failed = hook
+            .downloaded(&archive, &task, &Cancel::new(&asked))
+            .expect_err("no game folder to put it in");
+        assert_ne!(failed.id, MessageId::Internal, "{failed:?}");
+        assert_eq!(backend.library().expect("library").mods.len(), 2);
+        assert!(!told.load(Ordering::Relaxed), "asked after the commit");
+    }
+
+    #[test]
     fn a_cancelled_install_leaves_the_library_and_the_game_as_they_were() {
         let f = Fixture::new("hookcancel");
         let game = FakeGame {
