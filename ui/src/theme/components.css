@@ -716,4 +716,5 @@
 .dl-addon > .dl-icon { color: var(--ink-subtle); }
 .dl-addon__file { font: var(--type-mono-sm); color: var(--ink-subtle); }
 .dl-addon__state { font: var(--type-caption); color: var(--ink-muted); }
-.dl-row-block.is-off .dl-addon { opacity: var(--opacity-row-disabled); }
+/* A mod that is off: quieter text, like its row. The switch and the remove button work, so they keep their colours. */
+.dl-row-block.is-off .dl-addon { color: var(--ink-muted); }

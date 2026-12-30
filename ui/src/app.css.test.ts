@@ -42,6 +42,12 @@ describe('a mod that is off in the profile', () => {
     const name = /\.dl-row\.is-off \.dl-row__name\s*\{([^}]*)\}/.exec(components)?.[1] ?? '';
     expect(name).toMatch(/color:\s*var\(--ink-muted\)/);
   });
+
+  it('does the same for its files: their switches still work, so they must not look unusable', () => {
+    const rules = [...components.matchAll(/\.dl-row-block\.is-off \.dl-addon[^{]*\{([^}]*)\}/g)].map((match) => match[1] ?? '').join();
+    expect(rules).toMatch(/color:\s*var\(--ink-muted\)/);
+    expect(rules).not.toContain('opacity');
+  });
 });
 
 // Decision 217: at 200 % zoom the smallest window is 480 x 300 CSS px. A screen's header then scrolls away with its
