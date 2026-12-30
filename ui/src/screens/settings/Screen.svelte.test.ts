@@ -1,5 +1,5 @@
 import { flushSync, tick } from 'svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The screen talks to the mock core, the same one `pnpm dev:mock` uses.
 vi.mock('@tauri-apps/api/core', () => import('../../mock/core'));
@@ -7,7 +7,7 @@ vi.mock('@tauri-apps/api/core', () => import('../../mock/core'));
 const { default: Screen } = await import('./Screen.svelte');
 const { app } = await import('../../lib/app.svelte');
 const { invoke, resetMock } = await import('../../mock/core');
-const { render, click, all, one } = await import('../../lib/test/render');
+const { render, click, doubleClick, laterPress, all, one } = await import('../../lib/test/render');
 
 /** Lets the mock core answer and the screen render what came back. */
 async function settle(): Promise<void> {
@@ -36,6 +36,11 @@ async function open(section: string, scenario?: string): Promise<HTMLElement> {
   await settle();
   return target;
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('the Settings screen', () => {
   it('offers no control for what deadloader does not do: GIF autoplay, downloading updates ahead', async () => {
@@ -164,6 +169,7 @@ describe('the Settings screen', () => {
     expect(target.textContent).toContain('Enter the host name only');
     input.value = 'files.example.com';
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    laterPress();
     click(button(target, 'Add'));
     await settle();
     expect((await invoke<{ advanced: { extra_allowed_domains: string[] } }>('settings')).advanced.extra_allowed_domains).toEqual([
@@ -207,5 +213,64 @@ describe('the Settings screen', () => {
     const toast = app.toasts.at(-1);
     expect(toast?.title).toBe('All settings reset to their defaults');
     expect(toast?.action?.label).toBe('Undo');
+  });
+
+  it('asks for a game folder once on a double click', async () => {
+    const { maintenance } = await import('../../lib/api');
+    const target = await open('game');
+    const ask = vi.spyOn(maintenance, 'gameFolderDialog').mockResolvedValue(null);
+    await doubleClick(() => button(target, 'Add manually…'));
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  describe('work that takes long says that it goes on', () => {
+    const working = () => document.body.querySelector('[role="alertdialog"] [role="status"]')?.textContent?.trim() ?? null;
+
+    it('Roll back', async () => {
+      const { maintenance } = await import('../../lib/api');
+      const target = await open('game');
+      const rollback = vi.spyOn(maintenance, 'rollback').mockReturnValue(new Promise(() => undefined));
+      click(button(target, 'Roll back…'));
+      await settle();
+      const confirm = button(one(document.body, '[role="alertdialog"]'), 'Roll back');
+      expect(working(), 'its room is kept before the work starts').toBe('');
+      vi.useFakeTimers();
+      confirm.focus();
+      click(confirm);
+      // Work that is over in a moment says nothing.
+      expect(working()).toBe('');
+      await vi.advanceTimersByTimeAsync(1500);
+      flushSync();
+      expect(working()).toBe('Still working. This closes by itself when it’s done.');
+      click(confirm);
+      expect(rollback).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(confirm);
+    });
+
+    it('Delete all data', async () => {
+      const { maintenance } = await import('../../lib/api');
+      const target = await open('game');
+      const wipe = vi.spyOn(maintenance, 'deleteAllData').mockReturnValue(new Promise(() => undefined));
+      click(button(target, 'Delete all data…'));
+      await settle();
+      const dialog = one(document.body, '[role="alertdialog"]');
+      const input = one<HTMLInputElement>(dialog, '#d8-word');
+      input.value = 'delete';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      flushSync();
+      const confirm = button(dialog, 'Roll back, delete and close');
+      expect(working(), 'its room is kept before the work starts').toBe('');
+      vi.useFakeTimers();
+      confirm.focus();
+      click(confirm);
+      await vi.advanceTimersByTimeAsync(1500);
+      flushSync();
+      expect(working()).toBe('Still working. This closes by itself when it’s done.');
+      // The button is busy, not gone: the focus stays in the dialog.
+      expect(confirm.disabled).toBe(false);
+      expect(document.activeElement).toBe(confirm);
+      click(confirm);
+      expect(wipe).toHaveBeenCalledTimes(1);
+    });
   });
 });

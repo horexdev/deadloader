@@ -393,6 +393,7 @@ settings-d8-hint = Il pulsante di eliminazione si sblocca quando la parola corri
 settings-d8-hint-ok = Confermato. Non si può annullare.
 settings-d8-type-first = Scrivi prima «{ $word }»
 settings-d8-deleting = Eliminazione…
+settings-still-working = Ancora in corso. La finestra si chiude da sola quando ha finito.
 settings-d8-confirm = Elimina e chiudi
 settings-d8-confirm-rollback = Ripristina, elimina e chiudi
 

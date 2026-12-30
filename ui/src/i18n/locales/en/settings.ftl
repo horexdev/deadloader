@@ -393,6 +393,7 @@ settings-d8-hint = The delete button unlocks when the word matches.
 settings-d8-hint-ok = Confirmed. This can’t be undone.
 settings-d8-type-first = Type “{ $word }” first
 settings-d8-deleting = Deleting…
+settings-still-working = Still working. This closes by itself when it’s done.
 settings-d8-confirm = Delete and close
 settings-d8-confirm-rollback = Roll back, delete and close
 

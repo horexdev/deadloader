@@ -1658,7 +1658,8 @@ impl Session {
     }
 
     /// Removes a mod or some of its files (decision 42), through `deleter` (permanently or to the recycle bin), and
-    /// drops them from every profile. Files still in a game folder are refused: apply without them first.
+    /// drops them from every profile; a profile that used a newer version uses the one before it again. Files still
+    /// in a game folder are refused: apply without them first. Nothing changes on error.
     pub fn remove(
         &mut self,
         target: &Target,
@@ -1669,19 +1670,32 @@ impl Session {
             log: &*self.log,
         };
         let manifest_path = self.manifest_path();
+        let dir = self.profiles_dir();
+        let plan = self.removal_plan(target)?;
+        let mut profiles = self.profiles.clone();
+        if let Some(m) = self.manifest.mods.iter().find(|m| m.id == plan.mod_id) {
+            let left = self.group_files(m.files.iter().filter(|f| !plan.files.contains(&f.id)));
+            for profile in &mut profiles {
+                removal::use_older(profile, m, &plan.files, &left);
+            }
+        }
+        let current = &self.profiles;
         let removed = removal::remove(&self.data_dir, &mut self.manifest, target, &logged, |m| {
-            save_io(&manifest_path, m)
+            for profile in &mut profiles {
+                forget_missing(profile, m);
+            }
+            // The profiles first: a crash in between leaves them on an older version the library still has, not on a
+            // file that is gone.
+            save_changed_profiles(&dir, current, &profiles)?;
+            save_io(&manifest_path, m).inspect_err(|_| {
+                let _ = save_changed_profiles(&dir, &profiles, current);
+            })
         })
         .map_err(SessionError::Remove)?;
+        self.profiles = profiles;
         for id in &removed.files {
             self.indexes.remove(id);
             self.damaged.remove(id);
-        }
-        let dir = self.profiles_dir();
-        for profile in &mut self.profiles {
-            if forget_missing(profile, &self.manifest) {
-                profiles::save(&dir, profile)?;
-            }
         }
         Ok(removed)
     }
@@ -2459,9 +2473,14 @@ impl Session {
             .iter()
             .find(|m| m.id == mod_id)
             .ok_or_else(|| SessionError::UnknownMod(mod_id.to_owned()))?;
-        let indexes: Vec<FileIndex> = m
-            .files
-            .iter()
+        Ok(self.group_files(m.files.iter()))
+    }
+
+    fn group_files<'a>(
+        &self,
+        files: impl Iterator<Item = &'a crate::library::ModFile>,
+    ) -> Grouping {
+        let indexes: Vec<FileIndex> = files
             .map(|f| {
                 self.indexes.get(&f.id).cloned().unwrap_or(FileIndex {
                     id: f.id.clone(),
@@ -2469,7 +2488,7 @@ impl Session {
                 })
             })
             .collect();
-        Ok(group(&indexes))
+        group(&indexes)
     }
 
     fn mod_view(&self, mod_id: &str, entry: Option<&ProfileEntry>) -> Option<ModView> {
@@ -2758,6 +2777,24 @@ fn library_path(data_dir: &Path, relative: &str) -> PathBuf {
     relative
         .split('/')
         .fold(data_dir.to_path_buf(), |p, c| p.join(c))
+}
+
+/// Saves the profiles of `to` that differ from `from` (the same profiles, in the same order). When one can't be
+/// saved, the ones before it are put back; one that can't be put back still names files the library has.
+fn save_changed_profiles(dir: &Path, from: &[Profile], to: &[Profile]) -> io::Result<()> {
+    let changed: Vec<_> = from.iter().zip(to).filter(|(a, b)| a != b).collect();
+    for (i, (_, profile)) in changed.iter().enumerate() {
+        if let Err(e) = profiles::save(dir, profile) {
+            for (before, _) in &changed[..i] {
+                let _ = profiles::save(dir, before);
+            }
+            return Err(match e {
+                profiles::ProfileError::Io(e) => e,
+                other => io::Error::other(other.to_string()),
+            });
+        }
+    }
+    Ok(())
 }
 
 fn save_io(path: &Path, manifest: &Manifest) -> io::Result<()> {
@@ -4492,6 +4529,298 @@ mod tests {
             SessionError::Remove(RemoveError::StillInGame(_))
         ));
         assert_eq!(s.library().mods.len(), 1);
+    }
+
+    /// The next version of Haze arrives as an update of `old` and is confirmed (137).
+    fn haze_updates(f: &Fixture, s: &mut Session, n: u64, old: &[&str], path: &str) -> String {
+        let new = s
+            .import_update_file(
+                &f.source(&format!("{n}.bin"), &[(path, n as u32)]),
+                &haze_download(n, "haze.vpk"),
+            )
+            .expect("the next version")
+            .new_files
+            .remove(0);
+        s.apply_update(&ConfirmedUpdate {
+            mod_id: "gb-655209".to_owned(),
+            added: Vec::new(),
+            mappings: old
+                .iter()
+                .map(|old| Mapping {
+                    old: (*old).to_owned(),
+                    new: Some(new.clone()),
+                })
+                .collect(),
+            version: Some(format!("{n}.0")),
+        })
+        .expect("updated");
+        new
+    }
+
+    const HAZE_BODY: &str = "models/haze/body.vmdl_c";
+
+    /// Haze after two updates, all three versions kept; the profile uses the third.
+    fn three_versions_of_haze(f: &Fixture) -> (Session, [String; 3]) {
+        let mut s = open(f);
+        s.import_download(
+            &f.source("1.bin", &[(HAZE_BODY, 1)]),
+            &haze_download(1, "haze.vpk"),
+        )
+        .expect("v1");
+        let v1 = s.manifest.mods[0].files[0].id.clone();
+        let v2 = haze_updates(f, &mut s, 2, &[&v1], HAZE_BODY);
+        let v3 = haze_updates(f, &mut s, 3, &[&v2], HAZE_BODY);
+        (s, [v1, v2, v3])
+    }
+
+    fn delete(s: &mut Session, files: &[&String]) -> Result<Removed, SessionError> {
+        let files = files.iter().map(|id| (*id).clone()).collect();
+        s.remove(&Target::Files(files), &Permanently)
+    }
+
+    /// Every file of the first mod with the one that replaced it.
+    fn replaced_by(s: &Session) -> Vec<(String, Option<crate::library::Successor>)> {
+        s.manifest.mods[0]
+            .files
+            .iter()
+            .map(|f| (f.id.clone(), f.successor.clone()))
+            .collect()
+    }
+
+    /// The files `profile` uses of its first mod.
+    fn used(s: &Session, profile: &str) -> Vec<String> {
+        let entry = &s
+            .profiles
+            .iter()
+            .find(|p| p.name == profile)
+            .expect("profile")
+            .entries[0];
+        entry
+            .variants
+            .iter()
+            .chain(&entry.add_ons)
+            .cloned()
+            .collect()
+    }
+
+    /// `save` of the JSON file at `path` fails from now on.
+    fn block_saving(path: &Path) {
+        let mut name = path.file_name().expect("a file").to_os_string();
+        name.push(".tmp");
+        std::fs::create_dir(path.with_file_name(name)).expect("in the way");
+    }
+
+    #[test]
+    fn deleting_the_newer_version_brings_the_old_one_back() {
+        let f = Fixture::new("deletenew");
+        let (mut s, v1, _) = haze_v1_and_its_update(&f, HAZE_BODY);
+        let v2 = s.manifest.mods[0].files[1].id.clone();
+        s.apply_update(&ConfirmedUpdate {
+            mod_id: "gb-655209".to_owned(),
+            added: Vec::new(),
+            mappings: vec![Mapping {
+                old: v1.clone(),
+                new: Some(v2.clone()),
+            }],
+            version: None,
+        })
+        .expect("updated");
+        s.duplicate_profile(crate::profiles::DEFAULT_NAME, "Evening")
+            .expect("a second profile");
+        s.select_profile("Evening").expect("selected");
+        s.set_enabled("gb-655209", false).expect("off there");
+
+        delete(&mut s, &[&v2]).expect("deleted");
+
+        for s in [&s, &open(&f)] {
+            assert_eq!(replaced_by(s), [(v1.clone(), None)]);
+            assert_eq!(used(s, crate::profiles::DEFAULT_NAME), [v1.as_str()]);
+            assert_eq!(used(s, "Evening"), [v1.as_str()]);
+            let on = |name: &str| {
+                let p = s.profiles.iter().find(|p| p.name == name);
+                p.expect("profile").entries[0].enabled
+            };
+            assert!(on(crate::profiles::DEFAULT_NAME));
+            assert!(!on("Evening"), "a mod switched off stays off");
+            assert_eq!(s.library().mods[0].files[0].newer_in_library, None);
+        }
+        let old = &s.manifest.mods[0].files[0].library_path;
+        assert!(library_path(&f.data(), old).exists());
+    }
+
+    #[test]
+    fn deleting_the_version_in_the_middle_joins_its_neighbours() {
+        let f = Fixture::new("deletemiddle");
+        let (mut s, [v1, v2, v3]) = three_versions_of_haze(&f);
+        s.duplicate_profile(crate::profiles::DEFAULT_NAME, "Evening")
+            .expect("a second profile");
+        s.select_profile("Evening").expect("selected");
+        s.switch_variant("gb-655209", &v2)
+            .expect("back to v2 there");
+
+        delete(&mut s, &[&v2]).expect("deleted");
+
+        for s in [&s, &open(&f)] {
+            assert_eq!(
+                replaced_by(s),
+                [
+                    (
+                        v1.clone(),
+                        Some(crate::library::Successor::File(v3.clone()))
+                    ),
+                    (v3.clone(), None)
+                ]
+            );
+            assert_eq!(used(s, crate::profiles::DEFAULT_NAME), [v3.as_str()]);
+            assert_eq!(used(s, "Evening"), [v1.as_str()], "the version before it");
+        }
+    }
+
+    #[test]
+    fn deleting_the_last_versions_goes_back_to_the_newest_one_left() {
+        let f = Fixture::new("deletelast");
+        let (mut s, [v1, v2, v3]) = three_versions_of_haze(&f);
+        delete(&mut s, &[&v3]).expect("deleted");
+        let again = open(&f);
+        assert_eq!(
+            replaced_by(&again),
+            [
+                (
+                    v1.clone(),
+                    Some(crate::library::Successor::File(v2.clone()))
+                ),
+                (v2.clone(), None)
+            ]
+        );
+        assert_eq!(used(&again, crate::profiles::DEFAULT_NAME), [v2]);
+
+        // Two of three at once.
+        let f = Fixture::new("deletelasttwo");
+        let (mut s, [v1, v2, v3]) = three_versions_of_haze(&f);
+        delete(&mut s, &[&v2, &v3]).expect("deleted");
+        let again = open(&f);
+        assert_eq!(replaced_by(&again), [(v1.clone(), None)]);
+        assert_eq!(used(&again, crate::profiles::DEFAULT_NAME), [v1]);
+    }
+
+    /// Two files of Haze, both in use, that one new file replaced.
+    fn two_files_became_one(f: &Fixture, second: &str) -> (Session, [String; 3]) {
+        let mut s = open(f);
+        for (n, path) in [(1, HAZE_BODY), (2, second)] {
+            s.import_download(
+                &f.source(&format!("{n}.bin"), &[(path, n)]),
+                &haze_download(u64::from(n), &format!("haze{n}.vpk")),
+            )
+            .expect("imported");
+        }
+        let [a, b] = [0, 1].map(|i| s.manifest.mods[0].files[i].id.clone());
+        let new = haze_updates(f, &mut s, 3, &[&a, &b], HAZE_BODY);
+        assert_eq!(used(&s, crate::profiles::DEFAULT_NAME), [new.as_str()]);
+        (s, [a, b, new])
+    }
+
+    #[test]
+    fn deleting_a_file_that_replaced_two_brings_both_back() {
+        let f = Fixture::new("deletemerged");
+        let (mut s, [body, legs, new]) = two_files_became_one(&f, "models/haze/legs.vmdl_c");
+        delete(&mut s, &[&new]).expect("deleted");
+        let again = open(&f);
+        assert_eq!(
+            replaced_by(&again),
+            [(body.clone(), None), (legs.clone(), None)]
+        );
+        assert_eq!(used(&again, crate::profiles::DEFAULT_NAME), [body, legs]);
+    }
+
+    #[test]
+    fn parts_that_share_a_texture_both_come_back() {
+        let f = Fixture::new("deletemergedparts");
+        let mut s = open(&f);
+        let costume = download_part(&mut s, &f, 1, COSTUME);
+        let helpers = download_part(&mut s, &f, 2, HELPERS);
+        let new = haze_updates(
+            &f,
+            &mut s,
+            3,
+            &[&costume, &helpers],
+            "models/heroes/rem/rem.vmdl_c",
+        );
+        delete(&mut s, &[&new]).expect("deleted");
+        assert_eq!(
+            used(&open(&f), crate::profiles::DEFAULT_NAME),
+            [costume, helpers]
+        );
+    }
+
+    #[test]
+    fn two_old_files_that_change_the_same_things_are_not_both_put_in_use() {
+        let f = Fixture::new("deletemergedvariants");
+        let (mut s, [first, second, new]) = two_files_became_one(&f, HAZE_BODY);
+        delete(&mut s, &[&new]).expect("deleted");
+        let again = open(&f);
+        assert_eq!(replaced_by(&again), [(first.clone(), None), (second, None)]);
+        assert_eq!(
+            used(&again, crate::profiles::DEFAULT_NAME),
+            [first],
+            "one file per variant group"
+        );
+    }
+
+    #[test]
+    fn a_deletion_that_cannot_be_saved_changes_nothing() {
+        for blocked in ["profiles/Evening.json", "manifest.json"] {
+            let f = Fixture::new("deletehalfway");
+            let (mut s, [_, _, v3]) = three_versions_of_haze(&f);
+            s.duplicate_profile(crate::profiles::DEFAULT_NAME, "Evening")
+                .expect("a second profile");
+            let (manifest, profiles) = (s.manifest.clone(), s.profiles.clone());
+            let path = library_path(&f.data(), &manifest.mods[0].files[2].library_path);
+            block_saving(&library_path(&f.data(), blocked));
+
+            delete(&mut s, &[&v3]).expect_err("can't be saved");
+
+            for s in [&s, &open(&f)] {
+                assert_eq!(s.manifest, manifest, "{blocked}");
+                assert_eq!(s.profiles, profiles, "{blocked}");
+            }
+            assert!(path.exists(), "{blocked}");
+        }
+    }
+
+    #[test]
+    fn a_newer_version_that_cannot_be_deleted_from_the_disk_goes_at_the_next_start() {
+        struct Refusing;
+        impl Delete for Refusing {
+            fn delete(&self, _: &Path) -> std::io::Result<()> {
+                Err(std::io::ErrorKind::PermissionDenied.into())
+            }
+        }
+        let f = Fixture::new("deleterefused");
+        let (mut s, [_, v2, v3]) = three_versions_of_haze(&f);
+        let removed = s
+            .remove(&Target::Files(vec![v3]), &Refusing)
+            .expect("out of the library");
+        let [left] = removed.leftovers.as_slice() else {
+            panic!("{removed:?}");
+        };
+        assert!(left.exists());
+        let again = open(&f);
+        assert!(!left.exists());
+        assert_eq!(used(&again, crate::profiles::DEFAULT_NAME), [v2]);
+    }
+
+    #[test]
+    fn a_newer_version_still_in_the_game_is_not_deleted() {
+        let f = Fixture::new("deletenewapplied");
+        let (mut s, [_, _, v3]) = three_versions_of_haze(&f);
+        s.apply(&f.game(), false).expect("applied");
+        let (manifest, profiles) = (s.manifest.clone(), s.profiles.clone());
+        let err = delete(&mut s, &[&v3]).expect_err("refused");
+        assert!(matches!(
+            err,
+            SessionError::Remove(RemoveError::StillInGame(_))
+        ));
+        assert_eq!((s.manifest, s.profiles), (manifest, profiles));
     }
 
     #[test]

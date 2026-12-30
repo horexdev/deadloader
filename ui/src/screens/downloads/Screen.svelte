@@ -21,6 +21,7 @@
   import type { ErrorAction } from '../../lib/components/ErrorDialog.svelte';
   import { api, catalog, downloads, type DownloadAction, type TaskSnapshot } from '../../lib/api';
   import { app as shared, type AppState, type FinishedDownload, type PendingChoice } from '../../lib/app.svelte';
+  import { once } from '../../lib/once';
   import { describe, formatNumber, formatSize, t } from '../../i18n';
   import History from './History.svelte';
   import TaskRow from './TaskRow.svelte';
@@ -85,22 +86,25 @@
     return () => clearInterval(timer);
   });
 
-  function control(task: TaskSnapshot, action: DownloadAction): void {
-    downloads.control(task.id, action).catch((error: unknown) => app.fail(error));
+  /** One press starts the work once. Buttons that take each other's place share a `key`: Pause and Resume of one
+   *  download, and Cancel of all of them, because the next row moves under the pointer. */
+  const press = once(
+    (_key: string, work: () => unknown) => work(),
+    (key) => key,
+  );
+  const pressAgain = once(again);
+
+  function control(task: TaskSnapshot, action: DownloadAction): Promise<unknown> {
+    return downloads.control(task.id, action).catch((error: unknown) => app.fail(error));
   }
 
-  function pauseAll(): void {
-    for (const task of app.tasks) {
-      if (['downloading', 'queued', 'waiting'].includes(task.state.state)) {
-        control(task, 'pause');
-      }
-    }
+  function pauseAll(): Promise<unknown> {
+    const active = app.tasks.filter((x) => ['downloading', 'queued', 'waiting'].includes(x.state.state));
+    return Promise.all(active.map((task) => control(task, 'pause')));
   }
 
-  function resumeAll(): void {
-    for (const task of app.tasks.filter((x) => x.state.state === 'paused')) {
-      control(task, 'resume');
-    }
+  function resumeAll(): Promise<unknown> {
+    return Promise.all(app.tasks.filter((x) => x.state.state === 'paused').map((task) => control(task, 'resume')));
   }
 
   /** D12 for a failed task, with what fits its error (155: only on "Show details"). */
@@ -113,7 +117,7 @@
       label: t('downloads-remove-task'),
       place: 'start',
       icon: Trash,
-      run: () => control(task, 'cancel'),
+      run: () => void control(task, 'cancel'),
     };
     const href = modHref(task);
     let primary: ErrorAction;
@@ -122,7 +126,7 @@
     } else if ((message.id === 'E24' || message.id === 'E27') && href) {
       primary = { label: t('downloads-open-mod-page'), place: 'primary', href };
     } else {
-      primary = { label: t('downloads-retry'), place: 'primary', icon: RefreshCw, run: () => control(task, 'retry') };
+      primary = { label: t('downloads-retry'), place: 'primary', icon: RefreshCw, run: () => void control(task, 'retry') };
     }
     app.showError(message, [remove, primary]);
   }
@@ -142,7 +146,7 @@
     for (const task of app.tasks) {
       const state = task.state;
       if ((state.state === 'waiting' || state.state === 'failed') && state.message.id === 'E12') {
-        control(task, 'retry');
+        void control(task, 'retry');
       }
     }
   }
@@ -219,9 +223,9 @@
     {#if !allEmpty}
       <div class="buttons">
         {#if running || !userPaused}
-          <Button icon={Pause} label={t('downloads-pause-all')} unavailable={!running} onclick={pauseAll} />
+          <Button icon={Pause} label={t('downloads-pause-all')} unavailable={!running} onclick={() => void press('all', pauseAll)} />
         {:else}
-          <Button icon={CirclePlay} label={t('downloads-resume-all')} onclick={resumeAll} />
+          <Button icon={CirclePlay} label={t('downloads-resume-all')} onclick={() => void press('all', resumeAll)} />
         {/if}
         <Button icon={FolderPlus} label={t('downloads-add-disk')} busy={adding} onclick={() => void addFromDisk()} />
       </div>
@@ -246,7 +250,7 @@
     <Banner kind="error" title={diskText.what} text={[diskText.why, diskText.todo].filter(Boolean).join(' ')}>
       {#snippet actions()}
         <a class="dl-btn dl-btn--sm link" href="#/library"><LibraryBig class="dl-icon" />{t('downloads-open-library')}</a>
-        <Button size="sm" icon={RefreshCw} label={t('downloads-try-again')} onclick={retryDisk} />
+        <Button size="sm" icon={RefreshCw} label={t('downloads-try-again')} onclick={() => void press('disk', retryDisk)} />
       {/snippet}
     </Banner>
   {/if}
@@ -278,10 +282,13 @@
                 position={queuePosition(rows, row)}
                 {parallel}
                 {offline}
-                onpause={() => row.kind === 'task' && control(row.task, 'pause')}
-                onresume={() => row.kind === 'task' && control(row.task, 'resume')}
-                oncancel={() => (row.kind === 'task' ? control(row.task, 'cancel') : app.putChoiceAside(row.choice.key))}
-                onretry={() => row.kind === 'task' && control(row.task, 'retry')}
+                onpause={() => row.kind === 'task' && void press(`task-${row.task.id}`, () => control(row.task, 'pause'))}
+                onresume={() => row.kind === 'task' && void press(`task-${row.task.id}`, () => control(row.task, 'resume'))}
+                oncancel={() =>
+                  void press('cancel', () =>
+                    row.kind === 'task' ? control(row.task, 'cancel') : app.putChoiceAside(row.choice.key),
+                  )}
+                onretry={() => row.kind === 'task' && void press(`task-${row.task.id}`, () => control(row.task, 'retry'))}
                 ondetails={() => row.kind === 'task' && details(row.task)}
                 onchoose={() => (choosing = row.kind === 'choice' ? row.choice : null)}
                 onopenfolder={() => (row.kind === 'task' ? showArchive(row.task) : Promise.resolve(false))}
@@ -294,7 +301,7 @@
           {now}
           freshAfter={mountedAt}
           onclear={() => app.clearHistory()}
-          onagain={(entry) => void again(entry)}
+          onagain={(entry) => void pressAgain(entry)}
         />
       </div>
     {/if}

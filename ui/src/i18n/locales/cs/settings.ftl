@@ -400,6 +400,7 @@ settings-d8-hint = Tlačítko pro smazání se odemkne, až slovo bude souhlasit
 settings-d8-hint-ok = Potvrzeno. Tuto akci nelze vrátit.
 settings-d8-type-first = Nejprve napište „{ $word }“
 settings-d8-deleting = Mazání…
+settings-still-working = Ještě to běží. Okno se zavře samo, až bude hotovo.
 settings-d8-confirm = Smazat a zavřít
 settings-d8-confirm-rollback = Vrátit, smazat a zavřít
 

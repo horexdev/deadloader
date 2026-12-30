@@ -16,7 +16,7 @@ const { app } = await import('../../lib/app.svelte');
 const { router } = await import('../../lib/router.svelte');
 const { devtools, invoke, resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, fire, keydown, one, openDialog, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, fire, keydown, laterPress, one, openDialog, render } = await import('../../lib/test/render');
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 6; i += 1) {
@@ -59,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   devtools.setGameRunning(false);
 });
 
@@ -317,6 +318,7 @@ describe('the Library screen', () => {
     await settle();
     expect(panel.textContent).toContain('Done. Yamato — Porcelain now wins');
     expect(all(panel, 'button').some((b) => b.textContent?.includes('Move'))).toBe(false);
+    laterPress();
     click(button(panel, 'Undo'));
     await settle();
     expect(app.library?.conflicts[0]?.winner_mod).toBe('gb-710002');
@@ -560,6 +562,42 @@ describe('the Library screen', () => {
     expect(names(target).slice(0, 3)).toEqual([first[2], first[0], first[1]]);
     expect(button(details(), 'Move to the top').getAttribute('aria-disabled')).toBe('true');
     expect(button(details(), 'Move up').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  describe('a double click runs it once', () => {
+    it('Add from your PC, Check for updates and Fix now', async () => {
+      const { api, library, updates } = await import('../../lib/api');
+      const add = vi.spyOn(api, 'addFromDisk').mockResolvedValue([]);
+      const check = vi.spyOn(updates, 'check');
+      const fix = vi.spyOn(library, 'gameinfo');
+      const target = await start();
+      await doubleClick(() => button(target, 'Add from your PC'));
+      expect(add).toHaveBeenCalledTimes(1);
+      await doubleClick(() => button(target, 'Check for updates'));
+      expect(check).toHaveBeenCalledTimes(1);
+      app.gameinfoReset = true;
+      flushSync();
+      const fixNow = button(target, 'Fix now');
+      fixNow.click();
+      fixNow.click();
+      await settle();
+      expect(fix.mock.calls.filter(([now]) => now)).toHaveLength(1);
+    });
+
+    it('Apply, and undoing one waiting change leaves the next one alone', async () => {
+      const { api, library } = await import('../../lib/api');
+      const target = await start();
+      devtools.setGameRunning(true);
+      await settle();
+      for (const mod of app.library?.mods.slice(0, 3) ?? []) {
+        app.library = (await api.setEnabled(mod.id, !mod.enabled)).library;
+      }
+      app.pendingOpen = true;
+      await settle();
+      const revert = vi.spyOn(library, 'revert');
+      await doubleClick(() => target.querySelector('.panel button[aria-label="Undo this change"]'));
+      expect(revert).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('takes / to the search field, but not from under an open dialog', async () => {

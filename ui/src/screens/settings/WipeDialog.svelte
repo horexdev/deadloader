@@ -8,6 +8,7 @@
   import Button from '../../lib/components/Button.svelte';
   import Dialog from '../../lib/components/Dialog.svelte';
   import PathTooltip from '../../lib/components/PathTooltip.svelte';
+  import StillWorking from './StillWorking.svelte';
   import { maintenance, type WipeSummary } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { formatDate, formatList, formatSize, t } from '../../i18n';
@@ -122,13 +123,16 @@
     </span>
     <span class="dl-field__hint" id="d8-hint">{matches ? t('settings-d8-hint-ok') : t('settings-d8-hint')}</span>
   </div>
+  {#snippet footerStart()}
+    <StillWorking busy={deleting} />
+  {/snippet}
   {#snippet footer()}
     <Button label={t('settings-cancel')} disabled={deleting} data-autofocus onclick={oncancel} />
     <Button
       variant="danger"
       icon={Trash2}
       busy={deleting}
-      disabled={!matches || deleting}
+      disabled={!matches}
       title={matches ? undefined : t('settings-d8-type-first', { word })}
       label={deleting
         ? t('settings-d8-deleting')

@@ -6,6 +6,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { api, shell } from '../lib/api';
   import type { AppState } from '../lib/app.svelte';
+  import { once } from '../lib/once';
   import { t } from '../i18n';
 
   interface Props {
@@ -75,6 +76,8 @@
     return list ? [...list.querySelectorAll<HTMLElement>('[role="option"], .manage')] : [];
   }
 
+  const pressChoose = once(choose);
+
   async function choose(name: string) {
     if (name !== selected) {
       try {
@@ -122,11 +125,11 @@
         role="option"
         tabindex="-1"
         aria-selected={name === selected ? 'true' : 'false'}
-        onclick={() => void choose(name)}
+        onclick={() => void pressChoose(name)}
         onkeydown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            void choose(name);
+            void pressChoose(name);
           }
         }}
       >
