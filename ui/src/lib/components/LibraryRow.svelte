@@ -4,9 +4,9 @@
      one step without picking up. The list owns the order and announces each step in its live region. -->
 <script lang="ts">
   import GripVertical from '@lucide/svelte/icons/grip-vertical';
-  import HardDrive from '@lucide/svelte/icons/hard-drive';
   import type { Snippet } from 'svelte';
   import Badge, { type BadgeVariant } from './Badge.svelte';
+  import ModThumb from './ModThumb.svelte';
   import ProgressBar from './ProgressBar.svelte';
   import Toggle from './Toggle.svelte';
   import type { IconComponent } from './types';
@@ -176,11 +176,7 @@
       {tabindex}
       onchange={(next) => ontoggle?.(next)}
     />
-    {#if thumb}
-      <img class="dl-row__thumb thumb" src={thumb} alt="" />
-    {:else}
-      <div class="dl-row__thumb local"><HardDrive class="dl-icon" /></div>
-    {/if}
+    <ModThumb src={thumb} local />
     <div class="dl-row__main">
       <span class="dl-row__name" id={nameId}>{name}</span>
       <span class="dl-row__sub">
@@ -200,16 +196,3 @@
     {/if}
   </div>
 {/snippet}
-
-<style>
-  /* Thumbnail anchoring and the local-mod placeholder, from the design's library screens. */
-  .thumb {
-    object-position: 50% 30%;
-  }
-
-  .local {
-    display: grid;
-    place-items: center;
-    color: var(--ink-subtle);
-  }
-</style>

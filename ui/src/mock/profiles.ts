@@ -9,6 +9,7 @@ import type {
   ProfileOverview,
   ProfilesView,
 } from '../lib/api';
+import { pictureId } from './fixtures';
 
 export const D = String.raw`D:\SteamLibrary\steamapps\common\Deadlock`;
 export const E = String.raw`E:\SteamLibrary\steamapps\common\Deadlock`;
@@ -16,10 +17,14 @@ export const E = String.raw`E:\SteamLibrary\steamapps\common\Deadlock`;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+/** `?scenario=profiles-many`: more profiles than fit, a very long name, new and empty ones, and more mods in each. */
+export const LONG_NAME = 'Weekend with friends and every skin we ever wanted to try together';
+export const MANY = [LONG_NAME, 'Ranked 2', 'Fresh', 'Streaming', 'Tournament', 'Screenshots', 'Testing'];
+
 interface Info {
   root: string | null;
   last: number | null;
-  /** Enabled mods of a profile that isn't the selected one (the selected one's come from the library). */
+  /** The ids of the enabled mods of a profile that isn't the selected one (the selected one's come from the library). */
   mods: string[];
 }
 
@@ -32,13 +37,17 @@ export interface ProfilesMock {
 /** The profiles the mock starts with; `names` are the core's (`profile_names`). */
 export function fresh(names: string[], library: LibraryView): ProfilesMock {
   const now = Date.now();
-  const all = library.mods.map((m) => m.name);
+  const all = library.mods.map((m) => m.id);
   const info: Record<string, Info> = {
     Default: { root: D, last: now - 2 * HOUR, mods: [] },
     Evening: { root: D, last: now - 3 * DAY, mods: all.slice(0, 4) },
     Ranked: { root: D, last: now - 21 * DAY, mods: all.slice(1, 3) },
     Sasha: { root: E, last: now - 26 * HOUR, mods: all.slice(3, 4) },
   };
+  if (names.includes(LONG_NAME)) {
+    info[LONG_NAME] = { root: E, last: now - 40 * DAY, mods: all };
+    info['Ranked 2'] = { root: D, last: now - 400 * DAY, mods: all.slice(2, 9) };
+  }
   for (const name of names) {
     info[name] ??= { root: null, last: null, mods: [] };
   }
@@ -62,18 +71,23 @@ export interface Host {
 
 /** The commands of the Profiles screen, on the mock state `host` gives. */
 export function handlers(host: Host): Record<string, (args: Record<string, unknown>) => unknown> {
+  const enabled = (name: string, info: Info | undefined): string[] => {
+    const library = host.library();
+    return name === library.selected_profile ? library.mods.filter((m) => m.enabled).map((m) => m.id) : (info?.mods ?? []);
+  };
   const view = (): ProfilesView => {
     const library = host.library();
     const data = host.data();
     const profiles: ProfileOverview[] = host.names().map((name) => {
       const info = data.info[name] ?? { root: null, last: null, mods: [] };
-      const mods = name === library.selected_profile ? library.mods.filter((m) => m.enabled).map((m) => m.name) : info.mods;
+      const mods = enabled(name, info).flatMap((id) => library.mods.find((m) => m.id === id) ?? []);
       const root = info.root ?? D;
       return {
         name,
         game_root: info.root,
         mods: mods.length,
-        mod_names: mods,
+        mod_ids: mods.map((m) => m.id),
+        mod_names: mods.map((m) => m.name),
         applied: data.applied[root] === name,
         last_applied_unix_ms: info.last,
       };
@@ -84,6 +98,14 @@ export function handlers(host: Host): Record<string, (args: Record<string, unkno
   const taken = (name: string) => ({ id: 'E21', args: { name } });
   return {
     profiles_overview: () => view(),
+    mod_pictures: (args) =>
+      Object.fromEntries(
+        host.library().mods.flatMap((m) =>
+          m.source.kind === 'gamebanana' && (args.modIds as string[]).includes(m.id)
+            ? [[m.id, pictureId(m.source.mod_id, 'small')]]
+            : [],
+        ),
+      ),
     set_profile_installation: (args) => {
       const name = String(args.name);
       const info = host.data().info[name];
@@ -122,7 +144,7 @@ export function handlers(host: Host): Record<string, (args: Record<string, unkno
       }
       const data = host.data();
       const from = data.info[name];
-      data.info[next] = { root: from?.root ?? null, last: null, mods: [...(from?.mods ?? [])] };
+      data.info[next] = { root: from?.root ?? null, last: null, mods: [...enabled(name, from)] };
       host.setNames([...host.names(), next]);
       return host.names();
     },
@@ -172,7 +194,7 @@ export function handlers(host: Host): Record<string, (args: Record<string, unkno
       }
       host.setNames([...host.names(), name]);
       const library = host.library();
-      host.data().info[name] = { root: null, last: null, mods: library.mods.slice(0, 5).map((m) => m.name) };
+      host.data().info[name] = { root: null, last: null, mods: library.mods.slice(0, 5).map((m) => m.id) };
       library.selected_profile = name;
       library.pending = true;
       return {

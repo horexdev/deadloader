@@ -1,16 +1,7 @@
 # Profiles (S5): the list, its dialogs (new, delete, game installation, D9), the import errors and the sidebar switcher.
 profiles-title = Profile
-profiles-count =
-    { $count ->
-        [one] { $count } profil
-        [few] { $count } profile
-        [many] { $count } profili
-       *[other] { $count } profilu
-    }
-profiles-in-game = Teraz w grze: { $list }
-profiles-in-game-item = „{ $name }” na { $drive }
-profiles-in-game-none = Teraz żaden profil nie jest w grze.
-profiles-import = Importuj…
+profiles-lead = Profil pamięta, które mody są włączone i w jakiej kolejności
+profiles-import = Z pliku
 profiles-import-title = Importuj profil z pliku .json
 profiles-import-dialog = Importuj profil
 profiles-export-dialog = Eksportuj profil
@@ -18,10 +9,7 @@ profiles-file-filter = Profile deadloadera
 profiles-new = Nowy profil
 profiles-selected = Wybrany
 profiles-applied = Zastosowany
-profiles-not-applied = Jeszcze niezastosowany
 profiles-selected-title = Profil, który edytujesz w bibliotece i którym grasz
-profiles-pending-title = Zastosuj lub Graj umieszcza go w folderze gry
-profiles-applied-title = Jego pliki są teraz w folderze gry na { $drive }
 profiles-select = Wybierz
 profiles-select-of = Wybierz „{ $name }”
 profiles-more-of = Więcej działań dla „{ $name }”
@@ -45,12 +33,23 @@ profiles-mods =
        *[other] { $count } moda włączonego
     }
 profiles-mods-none = Żaden mod nie jest włączony
-profiles-applied-when = Zastosowano { $when }
-profiles-last-applied = Ostatnio zastosowano { $when }
-profiles-never-applied = Nigdy nie zastosowano
+profiles-mod-count =
+    { $count ->
+        [one] { $count } mod
+        [few] { $count } mody
+        [many] { $count } modów
+       *[other] { $count } moda
+    }
+profiles-mod-count-none = Na razie bez modów
+# Whether the profile is in the game. The "-on" ones name the drive when it isn't the main game folder.
+profiles-state-now = W grze
+profiles-state-now-on = W grze na { $drive }
+profiles-state-waiting = Jeszcze nie w grze
+profiles-state-waiting-on = Jeszcze nie w grze na { $drive }
+profiles-state-was = Był w grze { $when }
+profiles-state-was-on = Był w grze na { $drive } { $when }
+profiles-applied-at = Zastosowano: { $when }
 profiles-just-now = przed chwilą
-profiles-preview-empty = Wybierz ten profil, a potem włącz dla niego mody w bibliotece.
-profiles-footnote = Profil to lista włączonych modów z ich kolejnością, wariantami i wersjami. Wybranie go niczego nie pobiera ani nie usuwa. Zastosuj zmienia tylko pliki, które się różnią.
 profiles-copy-name = { $name } (kopia)
 profiles-copy-name-n = { $name } (kopia { $number })
 profiles-new-title = Nowy profil

@@ -46,13 +46,6 @@ export function folderHolder(view: ProfilesView): ProfileOverview | null {
   return view.profiles.find((p) => p.applied && p !== selected && rootOf(p, view.installations) === root) ?? null;
 }
 
-/** "In the game now": each applied profile and its drive. */
-export function inGame(view: ProfilesView): { name: string; drive: string }[] {
-  return view.profiles
-    .filter((p) => p.applied)
-    .map((p) => ({ name: p.name, drive: driveOf(rootOf(p, view.installations)) }));
-}
-
 /** Who is selected after `deleted` goes: Default, else the first other profile (as the core does). */
 export function nextSelected(names: readonly string[], deleted: string): string | null {
   const rest = names.filter((n) => !same(n, deleted));
@@ -106,4 +99,37 @@ export function downloadsFor(missing: readonly Missing[]): MissingDownload[] {
     }
   }
   return out;
+}
+
+/** What a row says about the game: in it now, not yet, or some time ago. */
+export interface GameState {
+  kind: 'now' | 'waiting' | 'was';
+  /** The drive, when it isn't the main game folder (the one Steam names first). */
+  drive: string | null;
+}
+
+export function stateOf(profile: ProfileOverview, selected: boolean, installations: readonly string[]): GameState {
+  const root = rootOf(profile, installations);
+  const main = installations[0] ?? root;
+  const drive = root === main ? null : driveOf(root) || null;
+  if (profile.applied) {
+    return { kind: 'now', drive };
+  }
+  // The selected one waits for Apply or Play, also when it was in the game before.
+  return { kind: selected || profile.last_applied_unix_ms === null ? 'waiting' : 'was', drive };
+}
+
+/** How many of a profile's mods a row shows with their pictures. */
+export const PICTURES = 5;
+/** A longer list of names is cut: the tooltip must stay readable. */
+const NAMES = 20;
+
+/** The mods of a row's pictures by name, for its tooltip and for screen readers. */
+export function modList(names: readonly string[]): string {
+  return names.slice(0, NAMES).join(', ') + (names.length > NAMES ? '…' : '');
+}
+
+/** The mods whose pictures the rows show, each once. */
+export function picturesFor(view: ProfilesView): string[] {
+  return [...new Set(view.profiles.flatMap((p) => p.mod_ids.slice(0, PICTURES)))];
 }

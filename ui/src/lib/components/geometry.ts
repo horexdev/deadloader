@@ -4,7 +4,7 @@
 /** `--card-w`: minimum catalog card width; cards stretch to fill the row (149). */
 export const CARD_MIN_W = 220;
 /** `--card-info-h`: the fixed info block under the thumbnail (151). */
-export const CARD_INFO_H = 112;
+export const CARD_INFO_H = 86;
 /** `--space-4`: gap between catalog cards. */
 export const GRID_GAP = 16;
 /** `--space-1`: gap between library rows (`.dl-list`). */

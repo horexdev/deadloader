@@ -34,9 +34,9 @@ describe('geometry constants', () => {
 });
 
 describe('catalogCardHeight', () => {
-  it('is the 16:9 thumbnail of the column width plus the info block (236 at 220 px)', () => {
-    expect(catalogCardHeight(220)).toBe(236);
-    expect(catalogCardHeight(298)).toBe(Math.round((298 * 9) / 16) + 112);
+  it('is the 16:9 thumbnail of the column width plus the info block (210 at 220 px)', () => {
+    expect(catalogCardHeight(220)).toBe(210);
+    expect(catalogCardHeight(298)).toBe(Math.round((298 * 9) / 16) + 86);
   });
 });
 

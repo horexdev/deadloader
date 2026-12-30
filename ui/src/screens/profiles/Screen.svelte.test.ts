@@ -17,7 +17,7 @@ vi.mock('@tauri-apps/api/core', async () => {
 const { AppState } = await import('../../lib/app.svelte');
 const { resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, doubleClick, fire, keydown, one, render } = await import('../../lib/test/render');
+const { all, click, doubleClick, fire, hoverTooltip, keydown, one, render } = await import('../../lib/test/render');
 
 const plain = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
@@ -56,23 +56,118 @@ beforeEach(() => {
 });
 
 describe('the Profiles screen (S5)', () => {
-  it('lists the profiles with their markers, mods, installation and last apply', async () => {
+  it('says in one line whether each profile is in the game, and names the other game folder', async () => {
     const { target } = await start();
-    expect(all(target, '.summary span').map((s) => s.textContent)).toEqual([
-      '4 profiles',
-      '·',
-      'In the game now: “Default” on D:, “Sasha” on E:',
+    expect(plain(one(target, '.header').textContent)).toContain('A profile remembers which mods are on and in what order');
+    const states = all(target, '.pf-row').map((r) => [one(r, '.pf-name').textContent, plain(one(r, '.pf-game').textContent)]);
+    expect(states).toEqual([
+      ['Default', 'In the game'],
+      ['Evening', 'Was in the game 3 days ago'],
+      ['Ranked', 'Was in the game 3 weeks ago'],
+      ['Sasha', 'In the game on E:'],
     ]);
+    expect(one(row(target, 'Sasha'), '.pf-game').classList).toContain('is-now');
+    // With more than one game folder the line's tooltip has the whole path, and when it was applied.
+    const tip = hoverTooltip(one(row(target, 'Sasha'), '.pf-game'));
+    expect(tip).toMatch(/^Applied: /);
+    expect(tip).toContain(String.raw`E:\SteamLibrary\steamapps\common\Deadlock`);
+  });
+
+  it('marks the selected profile where the others have their button, for screen readers too', async () => {
+    const { target } = await start();
     const def = row(target, 'Default');
-    expect(def.classList).toContain('is-sel');
-    expect(all(def, '.pf-mark').map((m) => plain(m.textContent))).toEqual(['Selected', 'Applied']);
-    const meta = plain(one(def, '.pf-meta').textContent);
-    expect(meta.startsWith('4 mods enabled')).toBe(true);
-    expect(meta).toContain('Deadlock');
-    expect(meta.endsWith('Applied 2 hours ago')).toBe(true);
-    expect(all(row(target, 'Sasha'), '.pf-mark').map((m) => plain(m.textContent))).toEqual(['Applied']);
-    expect(plain(one(row(target, 'Evening'), '.pf-meta').textContent)).toContain('Last applied 3 days ago');
-    expect(row(target, 'Default').querySelector('button.select')).toBeNull();
+    expect(def.getAttribute('aria-current')).toBe('true');
+    expect(def.querySelector('button.select')).toBeNull();
+    expect(plain(one(def, '.pf-action').textContent)).toBe('Selected');
+    const evening = row(target, 'Evening');
+    expect(evening.hasAttribute('aria-current')).toBe(false);
+    expect(one(evening, '.pf-action button.select').getAttribute('aria-label')).toBe('Select “Evening”');
+  });
+
+  it('shows the first mods as pictures with their names, and how many there are', async () => {
+    const { target } = await start('profiles-many');
+    await vi.waitFor(() => expect(row(target, 'Default').querySelector('.pf-pictures img')).not.toBeNull());
+    const pictures = one(row(target, 'Default'), '.pf-pictures');
+    // Five of the eight; the mod added from the PC has no picture.
+    expect(all(pictures, '.dl-row__thumb')).toHaveLength(5);
+    expect(all(pictures, 'img')).toHaveLength(4);
+    expect(plain(one(row(target, 'Default'), '.pf-count').textContent)).toBe('8 mods');
+    expect(pictures.getAttribute('role')).toBe('img');
+    expect(pictures.tabIndex).toBe(0);
+    const names = pictures.getAttribute('aria-label') ?? '';
+    expect(names.split(', ')).toHaveLength(8);
+    expect(hoverTooltip(pictures)).toBe(names);
+    expect(calls.filter((c) => c.command === 'mod_pictures')).toHaveLength(0); // asked once, while it opened
+  });
+
+  it('shows the rows without pictures when these can’t be found out', async () => {
+    history.replaceState(null, '', '/');
+    resetMock();
+    const app = new AppState();
+    await app.start();
+    const { library } = await import('../../lib/api');
+    const asked = vi.spyOn(library, 'pictures').mockRejectedValue({ id: 'E23', args: {} });
+    const { target } = render(Screen, { app });
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+    await vi.waitFor(() => expect(row(target, 'Evening').querySelector('.dl-row__thumb svg')).not.toBeNull());
+    expect(app.toasts.filter((toast) => toast.kind === 'error')).toEqual([]);
+    vi.restoreAllMocks();
+  });
+
+  it('says that an empty profile has no mods yet', async () => {
+    const { target } = await start('profiles-many');
+    const fresh = row(target, 'Fresh');
+    expect(fresh.querySelector('.pf-pictures')).toBeNull();
+    expect(plain(one(fresh, '.pf-count').textContent)).toBe('No mods yet');
+    expect(plain(one(fresh, '.pf-game').textContent)).toBe('Not in the game yet');
+  });
+
+  it('keeps the keyboard on the profile: after Select, after Rename and after Esc', async () => {
+    const { target } = await start();
+    const dots = (name: string) => one(row(target, name), 'button[aria-haspopup="menu"]');
+    const select = one<HTMLButtonElement>(row(target, 'Evening'), 'button.select');
+    select.focus();
+    click(select);
+    await vi.waitFor(() => expect(document.activeElement).toBe(dots('Evening')));
+    expect(plain(one(row(target, 'Evening'), '.pf-game').textContent)).toBe('Not in the game yet');
+    click(menuItem(target, 'Evening', 'Rename'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(one(target, 'input[data-rename]')));
+    keydown(one(target, 'input[data-rename]'), 'Escape');
+    await vi.waitFor(() => expect(document.activeElement).toBe(dots('Evening')));
+    click(menuItem(target, 'Evening', 'Rename'));
+    const input = one<HTMLInputElement>(target, 'input[data-rename]');
+    input.value = 'Night';
+    fire(input, 'input');
+    keydown(input, 'Enter');
+    await vi.waitFor(() => expect(document.activeElement).toBe(dots('Night')));
+  });
+
+  it('puts the bar that asks to apply under the list, so that the rows stay where they are', async () => {
+    const { target } = await start();
+    click(one(row(target, 'Evening'), 'button.select'));
+    await vi.waitFor(() => expect(target.querySelector('.pending')).not.toBeNull());
+    const list = one(target, '.scroll');
+    expect(list.compareDocumentPosition(one(target, '.pending'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('a double click on Select doesn’t press the button that appears under the pointer', async () => {
+    const { target } = await start();
+    click(one(row(target, 'Evening'), 'button.select'));
+    await vi.waitFor(() => expect(target.querySelector('.pending')).not.toBeNull());
+    const apply = all(target, '.pending button').find((b) => b.textContent?.includes('Apply')) as HTMLElement;
+    apply.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+    await Promise.resolve();
+    expect(commands()).not.toContain('apply');
+  });
+
+  it('says which game folder a selected profile uses when it isn’t the main one', async () => {
+    const { target } = await start();
+    click(one(row(target, 'Sasha'), 'button.select'));
+    await vi.waitFor(() => expect(target.querySelector('.folder')).not.toBeNull());
+    const text = plain(one(target, '.folder').textContent);
+    expect(text).toContain('“Sasha” uses another game folder');
+    expect(text).toContain(String.raw`Apply and Play use E:\SteamLibrary`);
+    expect(target.querySelector('.pending')).toBeNull();
   });
 
   it('selects a profile without applying it, then applies it from the banner', async () => {
@@ -227,14 +322,14 @@ describe('the Profiles screen (S5)', () => {
 
   it('explains an import error in D12, with another file to choose', async () => {
     const { app, target } = await start('profiles-import-error');
-    click(all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement);
+    click(all(target, '.header button').find((b) => b.textContent?.includes('From a file')) as HTMLElement);
     await vi.waitFor(() => expect(app.error?.message.id).toBe('E17'));
     expect(app.error?.actions.map((a) => a.label)).toEqual(['Check for deadloader update', 'Choose another file']);
   });
 
   it('lists missing mods in D9 and downloads the ones GameBanana has', async () => {
     const { app, target } = await start('profiles-missing-mods');
-    click(all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement);
+    click(all(target, '.header button').find((b) => b.textContent?.includes('From a file')) as HTMLElement);
     await vi.waitFor(() => expect(document.body.querySelector('.dl-dialog')).not.toBeNull());
     const dialog = one(document.body, '.dl-dialog');
     expect(one(dialog, '.dl-dialog__title').textContent).toBe('3 mods from “Max ranked” aren’t in your library');
@@ -263,7 +358,7 @@ describe('the Profiles screen (S5)', () => {
 
   it('cancelling D9 undoes the import', async () => {
     const { target } = await start('profiles-missing-mods');
-    click(all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement);
+    click(all(target, '.header button').find((b) => b.textContent?.includes('From a file')) as HTMLElement);
     await vi.waitFor(() => expect(document.body.querySelector('.dl-dialog')).not.toBeNull());
     const cancel = all(document.body, '.dl-dialog__foot button').find((b) => b.textContent?.trim() === 'Cancel');
     click(cancel as HTMLElement);
@@ -298,7 +393,7 @@ describe('the Profiles screen (S5)', () => {
 
     it('Import', async () => {
       const { target } = await start();
-      const button = all(target, '.header button').find((b) => b.textContent?.includes('Import')) as HTMLElement;
+      const button = all(target, '.header button').find((b) => b.textContent?.includes('From a file')) as HTMLElement;
       button.click();
       button.click();
       await vi.waitFor(() => expect(count('import_profile_dialog')).toBe(1));
