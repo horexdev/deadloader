@@ -13,7 +13,7 @@
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import SearchX from '@lucide/svelte/icons/search-x';
   import WifiOff from '@lucide/svelte/icons/wifi-off';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import Banner from '../../lib/components/Banner.svelte';
   import Button from '../../lib/components/Button.svelte';
   import CardSkeleton from '../../lib/components/CardSkeleton.svelte';
@@ -24,6 +24,7 @@
   import Select from '../../lib/components/Select.svelte';
   import Spinner from '../../lib/components/Spinner.svelte';
   import VirtualGrid from '../../lib/components/VirtualGrid.svelte';
+  import { layerOpen } from '../../lib/components/focus';
   import { CARD_MIN_W, GRID_GAP, catalogCardHeight, thumbVariant } from '../../lib/components/geometry';
   import { gridGeometry } from '../../lib/components/virtual';
   import { catalog, imageUrl, isUserMessage, type Card, type Section, type Sort } from '../../lib/api';
@@ -42,6 +43,13 @@
     updateAvailable,
   } from './model';
 
+  interface Props {
+    /** The mod whose page the user comes back from: its card gets the focus. */
+    from?: { section: Section; id: number } | null;
+  }
+
+  const { from = null }: Props = $props();
+
   /** Space around the grid so focus rings at its edges are not clipped. */
   const PADDING = 4;
   const SORTS: Sort[] = [
@@ -55,6 +63,7 @@
   ];
 
   let search: ReturnType<typeof SearchField> | undefined = $state();
+  let grid: ReturnType<typeof VirtualGrid> | undefined = $state();
   let width = $state(0);
   let activeIndex = $state(0);
   let now = $state(Date.now());
@@ -148,9 +157,23 @@
     if (browser.roots.length === 0) {
       void browser.loadCategories();
     }
+    void focusCard();
   });
 
+  /** Back from a mod page: to the card it was opened from, if the grid still has it. */
+  async function focusCard(): Promise<void> {
+    const index = from ? items.findIndex((card) => card.id === from.id && card.section === from.section) : -1;
+    if (index >= 0) {
+      // The grid has to know its size before it can scroll.
+      await tick();
+      grid?.focusIndex(index);
+    }
+  }
+
   function handleWindowKeydown(event: KeyboardEvent): void {
+    if (layerOpen()) {
+      return;
+    }
     const target = event.target as HTMLElement | null;
     const typing = target?.closest('input, textarea, [contenteditable="true"]');
     if ((event.key === 'f' && event.ctrlKey && !event.altKey) || (event.key === '/' && !typing && !event.ctrlKey)) {
@@ -471,6 +494,7 @@
     {:else}
       <div class="grid" bind:clientWidth={width}>
         <VirtualGrid
+          bind:this={grid}
           {items}
           key={(card) => `${card.section}-${card.id}`}
           itemHeight={catalogCardHeight}

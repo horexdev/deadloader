@@ -32,6 +32,7 @@
   import { app } from '../../lib/app.svelte';
   import LoadFailed from '../../shell/LoadFailed.svelte';
   import { Banner, Button, Count, EmptyState, PathTooltip, ProgressBar, SearchField, Tabs } from '../../lib/components';
+  import { layerOpen } from '../../lib/components/focus';
   import { router } from '../../lib/router.svelte';
   import { formatDate, formatNumber, formatSize, formatTime, t } from '../../i18n';
   import Conflicts, { type Done } from './Conflicts.svelte';
@@ -102,7 +103,7 @@
     void checkGameinfo(false);
     const key = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]');
-      if (event.key === '/' && !typing && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (event.key === '/' && !typing && !layerOpen() && !event.ctrlKey && !event.altKey && !event.metaKey) {
         event.preventDefault();
         search?.focus();
       }

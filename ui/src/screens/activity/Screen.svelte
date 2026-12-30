@@ -33,6 +33,7 @@
   import Select, { type SelectOption } from '../../lib/components/Select.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import VirtualGrid from '../../lib/components/VirtualGrid.svelte';
+  import { layerOpen } from '../../lib/components/focus';
   import { ROW_H_COMPACT } from '../../lib/components/geometry';
   import type { IconComponent } from '../../lib/components/types';
   import { activity, type FileOp, type LogEntry } from '../../lib/api';
@@ -216,7 +217,7 @@
   }
 
   function windowKeydown(event: KeyboardEvent) {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || layerOpen()) {
       return;
     }
     const target = event.target as HTMLElement | null;

@@ -16,7 +16,7 @@ const { app } = await import('../../lib/app.svelte');
 const { router } = await import('../../lib/router.svelte');
 const { devtools, invoke, resetMock } = await import('../../mock/core');
 const { default: Screen } = await import('./Screen.svelte');
-const { all, click, fire, keydown, one, render } = await import('../../lib/test/render');
+const { all, click, fire, keydown, one, openDialog, render } = await import('../../lib/test/render');
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 6; i += 1) {
@@ -466,5 +466,15 @@ describe('the Library screen', () => {
     expect(names(target).slice(0, 3)).toEqual([first[2], first[0], first[1]]);
     expect(button(details(), 'Move to the top').getAttribute('aria-disabled')).toBe('true');
     expect(button(details(), 'Move up').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('takes / to the search field, but not from under an open dialog', async () => {
+    const target = await start();
+    const search = one(target, 'input[type="search"]');
+    keydown(document.body, '/');
+    expect(document.activeElement).toBe(search);
+    const inDialog = openDialog();
+    keydown(inDialog, '/');
+    expect(document.activeElement).toBe(inDialog);
   });
 });
