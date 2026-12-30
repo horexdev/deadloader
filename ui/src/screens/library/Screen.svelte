@@ -1,22 +1,21 @@
-<!-- S4 Library (spec 02-screens, boards Library*, Pending*, DialogD5/D6/D10/D11): the selected profile's mods in
-     priority order, with the header, the states (empty, game not found, game running, profile switch, applying), tabs
-     and search, the mod details, the conflicts panel (C1), deleting (D6), the pending changes (S9), foreign files
-     (F9, D11), gameinfo.gi changed by another program (D10) and updates (D5). `#/library/<mod id>` opens that mod's
-     details, and its D5 when an update is available (the catalog's Update button). -->
+<!-- S4 Library: the mods that are on in the selected profile, in its order, and the others by name, with search and a
+     filter for what needs attention; the states (being read, empty, nothing found, game not found, applying), the mod
+     details, the overlaps panel (C1), deleting (D6), the pending changes (S9), foreign files (F9, D11), gameinfo.gi
+     changed by another program (D10) and updates (D5). What waits for Apply is said by the sidebar. `#/library/<mod id>`
+     opens that mod's details, and its D5 when an update is available (the catalog's Update button). -->
 <script lang="ts">
   import CircleArrowUp from '@lucide/svelte/icons/circle-arrow-up';
-  import FolderPlus from '@lucide/svelte/icons/folder-plus';
-  import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
-  import Layers from '@lucide/svelte/icons/layers';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import LibraryBig from '@lucide/svelte/icons/library-big';
+  import Plus from '@lucide/svelte/icons/plus';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import SearchX from '@lucide/svelte/icons/search-x';
   import Undo2 from '@lucide/svelte/icons/undo-2';
-  import { onMount } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import {
     api,
+    imageUrl,
     library as libraryApi,
     links,
     updates as updatesApi,
@@ -32,7 +31,7 @@
   import { app } from '../../lib/app.svelte';
   import LoadFailed from '../../shell/LoadFailed.svelte';
   import Notices from '../../shell/Notices.svelte';
-  import { Banner, Button, Count, EmptyState, PathTooltip, ProgressBar, SearchField, Tabs } from '../../lib/components';
+  import { Banner, Button, Count, EmptyState, ProgressBar, RowSkeleton, SearchField, SegmentedControl } from '../../lib/components';
   import { layerOpen } from '../../lib/components/focus';
   import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
@@ -47,16 +46,23 @@
   import TakeDialog from './TakeDialog.svelte';
   import UpdateDialog from './UpdateDialog.svelte';
   import { progressFiles, progressLeft, progressStep, progressValue } from './progress';
-  import { FILTERS, counts, fileLabel, hasUpdate, matches, undoPart, updateOf, type Context, type FilterId, type Pair } from './model';
+  import { FILTERS, contextOf, counts, fileLabel, hasUpdate, matches, undoPart, updateOf, variantName, type FilterId, type Pair } from './model';
+  import { joined, origin } from './text';
 
   let filter = $state<FilterId>('all');
   let query = $state('');
-  let conflictsClosed = $state(false);
+  /** The mod whose overlaps are shown in place of its details. */
+  let overlapsFor = $state<string | null>(null);
   let busy: string[] = $state([]);
   let done: Done[] = $state([]);
   let deleting = $state<{ mod: ModView; plan: RemovalPlan; files: string[] | null } | null>(null);
   let removing = $state(false);
   let search: SearchField | undefined = $state();
+  let list: ModList | undefined = $state();
+  let split: HTMLElement | undefined = $state();
+  let headerWidth = $state(0);
+  /** The address of each mod's saved picture, null when it has none; no entry until the core has answered. */
+  let pictures = $state<Record<string, string | null>>({});
   let pending = $state<Pending | null>(null);
   let foreign = $state<ForeignItem[]>([]);
   let taking = $state<ForeignItem | null>(null);
@@ -74,19 +80,18 @@
   const view = $derived(app.library);
   const mods = $derived(view?.mods ?? []);
   const order = $derived(mods.map((m) => m.id));
-  const ctx: Context = $derived({ conflicts: view?.conflicts ?? [], updates: app.updates });
+  const ctx = $derived(contextOf(view?.conflicts ?? [], app.updates));
   const tally = $derived(counts(mods, ctx));
-  const shown = $derived(mods.filter((m) => matches(m, filter, query, ctx)));
+  const shows = (mod: ModView): boolean => matches(mod, filter, query, ctx, joined([origin(mod), variantName(mod)]));
   const profile = $derived(view?.selected_profile ?? '');
   const running = $derived(app.game?.running === true);
   const missing = $derived(app.game !== null && !app.game.root);
   const local = $derived(app.settings?.catalog?.enabled !== true);
-  const switched = $derived(
-    view !== null && view.pending_count > 0 && view.applied_profile !== view.selected_profile,
-  );
   const details = $derived(router.path[0] ? (mods.find((m) => m.id === router.path[0]) ?? null) : null);
-  const conflictsOpen = $derived(filter === 'conflicts' && !conflictsClosed && !details);
-  const updatesAvailable = $derived(mods.filter((m) => hasUpdate(m.id, app.updates)).length);
+  const detailsPlace = $derived(details ? mods.filter((m) => m.enabled).indexOf(details) + 1 : 0);
+  const overlapsOpen = $derived(details !== null && overlapsFor === details.id);
+  /** The words of the header's buttons no longer fit next to the title: the icons say it, with tooltips. */
+  const narrow = $derived(headerWidth > 0 && headerWidth < (tally.updates > 1 ? 820 : 600));
   const diskBytes = $derived(mods.reduce((sum, m) => sum + m.bytes, 0));
 
   const checkedText = $derived.by(() => {
@@ -112,6 +117,21 @@
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
+  });
+
+  // The saved pictures of the whole list in one call; again when mods come or a local one got its GameBanana page.
+  const pictured = $derived(mods.map((m) => `${m.id} ${m.source.kind}`).join('\n'));
+  $effect(() => {
+    if (pictured !== '') {
+      void loadPictures(untrack(() => mods.map((m) => m.id)));
+    }
+  });
+
+  // The overlaps belong to the mod they were opened from.
+  $effect(() => {
+    if (overlapsFor !== null && details?.id !== overlapsFor) {
+      overlapsFor = null;
+    }
   });
 
   // S9 follows the library while it is open.
@@ -164,6 +184,12 @@
       updating = null;
     }
   });
+
+  /** The rows don't wait for the pictures, and do without them when they can't be found out. */
+  async function loadPictures(ids: string[]): Promise<void> {
+    const found = await libraryApi.pictures(ids).catch(() => ({}) as Record<string, string>);
+    pictures = Object.fromEntries(ids.map((id) => [id, found[id] ? imageUrl(found[id]) : null]));
+  }
 
   async function loadForeign(): Promise<void> {
     try {
@@ -330,7 +356,7 @@
 
   /** The mod is in front of the user, in the list or in the details: it shows its changes itself. */
   function inView(id: string): boolean {
-    return details?.id === id || shown.some((m) => m.id === id);
+    return details?.id === id || mods.some((m) => m.id === id && shows(m));
   }
 
   /** An edit: the library comes back; with `said`, a notice says what changed and can take it back (138), unless the
@@ -442,15 +468,37 @@
     }
   }
 
-  function open(mod: ModView): void {
-    router.open('library', mod.id);
+  function open(id: string): void {
+    // Only the catalog's Update button asks about the update right away.
+    updateShownFor = id;
+    router.open('library', id);
+  }
+
+  /** Back to the mod's row when its details close. */
+  function rowOf(id: string): HTMLElement | null {
+    return list?.focusMod(id) && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+
+  function openOverlaps(id: string): void {
+    done = [];
+    overlapsFor = id;
+  }
+
+  async function closeOverlaps(): Promise<void> {
+    overlapsFor = null;
+    await tick();
+    split?.querySelector<HTMLElement>('[data-opens="overlaps"]')?.focus();
   }
 
   function closeDetails(): void {
     router.go('library');
   }
 
+  /** What had the focus when the deletion was asked for: the button in the details, or the row's menu. */
+  let deleteOpener: Element | null = null;
+
   async function askDelete(mod: ModView, files: string[] | null): Promise<void> {
+    deleteOpener = document.activeElement;
     try {
       const plan = await api.removalPlan(mod.id, files ?? undefined);
       deleting = { mod, plan, files };
@@ -464,6 +512,9 @@
       return;
     }
     const { mod, files } = deleting;
+    const shownInDetails = details?.id === mod.id;
+    const fromDetails = shownInDetails && split?.querySelector('aside')?.contains(deleteOpener) === true;
+    const next = list?.next(mod.id) ?? null;
     removing = true;
     try {
       await libraryApi.remove(mod.id, files, deletion);
@@ -473,10 +524,26 @@
         title: files ? t('library-deleted-files', { name: mod.name, count: files.length }) : t('library-deleted', { name: mod.name }),
       });
       deleting = null;
-      if (!files) {
-        router.go('library');
-      }
       await app.reloadLibrary();
+      if (files) {
+        // The button of the deleted file is gone with it.
+        await tick();
+        if (document.activeElement === null || document.activeElement === document.body) {
+          split?.querySelector<HTMLElement>('aside')?.focus();
+        }
+        return;
+      }
+      if (shownInDetails) {
+        if (next) {
+          open(next);
+        } else {
+          router.go('library');
+        }
+      }
+      await tick();
+      if (!fromDetails && next) {
+        list?.focusMod(next);
+      }
     } catch (error) {
       app.fail(error);
     } finally {
@@ -538,12 +605,6 @@
     }
   }
 
-  function selectFilter(id: string): void {
-    filter = id as FilterId;
-    conflictsClosed = false;
-    done = [];
-  }
-
   /** What the buttons start: a double click starts it once. */
   const press = {
     add: once(addFromDisk),
@@ -561,59 +622,71 @@
     conflict: once((work: () => void) => work()),
   };
 
-  const tabs = $derived(
-    FILTERS.map((id) => ({ id, label: t(`library-tab-${id}`), count: formatNumber(tally[id]) })),
-  );
-  const selectedRows = $derived(
-    details ? [details.id] : conflictsOpen ? [...new Set(ctx.conflicts.flatMap((c) => [c.winner_mod, c.loser_mod]))] : [],
+  const filters = $derived(
+    FILTERS.map((id) => ({ value: id, label: t(`library-filter-${id}`), count: formatNumber(tally[id]) })),
   );
 </script>
 
-<div class="dl-split">
+<div class="dl-split dl-split--beside" bind:this={split}>
   <div class="main dl-split__main">
-    <div class="header">
+    <div class="header" bind:clientWidth={headerWidth}>
       <div class="heading">
         <h1>{t('library-title')}</h1>
-        <div class="meta">
-          <span>{t('library-profile')} <strong>{profile}</strong></span>
-          {#if mods.length > 0}
-            <span class="sep" aria-hidden="true">·</span>
-            <span>{t('library-enabled-count', { enabled: tally.enabled, total: tally.all })}</span>
-            <span class="sep" aria-hidden="true">·</span>
-            <span>{t('library-disk', { size: formatSize(diskBytes) })}</span>
-          {/if}
-          <span class="sep" aria-hidden="true">·</span>
-          {#if app.game?.root}
-            <span class="path"><PathTooltip path={app.game.root} /></span>
-          {:else if missing}
-            <span class="danger">{t('library-game-not-found')}</span>
-          {/if}
-        </div>
+        {#if mods.length > 0}
+          <div class="sub">{t('library-total', { count: mods.length, size: formatSize(diskBytes) })}</div>
+        {/if}
       </div>
       {#if mods.length > 0}
-        <div class="buttons">
-          <Button icon={FolderPlus} label={t('library-add-disk')} onclick={() => void press.add()} />
-          {#if !local}
-            <Button
-              icon={RefreshCw}
-              label={app.checking ? t('library-checking') : t('library-check')}
-              busy={app.checking}
-              title={checkedText}
-              onclick={() => void press.check()}
-            />
-          {/if}
+        <Button
+          icon={Plus}
+          iconOnly={narrow}
+          label={t('library-add-disk')}
+          title={narrow ? t('library-add-disk') : undefined}
+          onclick={() => void press.add()}
+        />
+        {#if !local}
+          <Button
+            icon={RefreshCw}
+            iconOnly={narrow}
+            label={app.checking ? t('library-checking') : t('library-check')}
+            busy={app.checking}
+            title={narrow ? t('library-check') : checkedText}
+            onclick={() => void press.check()}
+          />
+        {/if}
+        {#if tally.updates > 1}
           <Button
             icon={CircleArrowUp}
+            iconOnly={narrow}
             label={t('library-update-all')}
-            unavailable={updatesAvailable === 0 || app.checking || app.applying}
+            title={narrow ? t('library-update-all') : undefined}
+            unavailable={app.checking || app.applying}
             aria-haspopup="dialog"
             onclick={updateAll}
           >
-            {#if updatesAvailable > 0}<Count value={formatNumber(updatesAvailable)} muted />{/if}
+            {#if !narrow}<Count value={formatNumber(tally.updates)} muted />{/if}
           </Button>
-        </div>
+        {/if}
       {/if}
     </div>
+
+    {#if mods.length > 0}
+      <!-- Above the banners: it stays where it is, whatever they say and however wide the list is. -->
+      <div class="bar">
+        <div class="search">
+          <SearchField
+            bind:this={search}
+            label={t('library-search')}
+            placeholder={t('library-search')}
+            clearLabel={t('library-search-clear')}
+            shortcut={narrow ? undefined : '/'}
+            debounceMs={150}
+            onsearch={(q) => (query = q)}
+          />
+        </div>
+        <SegmentedControl plain label={t('library-show')} options={filters} bind:value={filter} />
+      </div>
+    {/if}
 
     {#if missing}
       <Banner kind="error" title={t('library-missing-what')} text={t('library-missing-why')}>
@@ -627,28 +700,6 @@
       <Banner kind="warning" title={t('library-gameinfo-reset-title')} text={t('library-gameinfo-reset-text')}>
         {#snippet actions()}
           <Button variant="primary" size="sm" label={t('library-gameinfo-fix-now')} onclick={() => void press.fix()} />
-        {/snippet}
-      </Banner>
-    {/if}
-    {#if running}
-      <Banner kind="warning" icon={Gamepad2} title={t('library-running-what')} text={t('library-running-why')}>
-        {#snippet actions()}
-          <Button size="sm" label={t('library-pending')} aria-haspopup="dialog" onclick={() => (app.pendingOpen = !app.pendingOpen)}>
-            {#if view?.pending_count}<Count value={formatNumber(view.pending_count)} muted />{/if}
-          </Button>
-        {/snippet}
-      </Banner>
-    {:else if switched && !app.playing && !app.applying}
-      <Banner
-        kind="neutral"
-        icon={Layers}
-        title={t('library-switch-what', { name: profile })}
-        text={view?.applied_profile
-          ? t('library-switch-why', { name: profile, applied: view.applied_profile })
-          : t('library-switch-why-first', { name: profile })}
-      >
-        {#snippet actions()}
-          <Button size="sm" label={t('library-review-switch')} aria-haspopup="dialog" onclick={() => (app.pendingOpen = true)} />
         {/snippet}
       </Banner>
     {/if}
@@ -692,7 +743,7 @@
             {/if}
             <Button
               variant={local ? 'primary' : 'secondary'}
-              icon={FolderPlus}
+              icon={Plus}
               label={t('library-add-disk')}
               onclick={() => void press.add()}
             />
@@ -700,39 +751,46 @@
         </EmptyState>
       </div>
     {:else if view}
-      <div class="bar">
-        <div class="tabs"><Tabs {tabs} selected={filter} label={t('library-show')} onchange={selectFilter} /></div>
-        <div class="search">
-          <SearchField
-            bind:this={search}
-            label={t('library-search')}
-            placeholder={t('library-search')}
-            clearLabel={t('library-search-clear')}
-            shortcut="/"
-            debounceMs={150}
-            onsearch={(q) => (query = q)}
-          />
-        </div>
+      <ModList
+        bind:this={list}
+        {mods}
+        {shows}
+        filterKey={filter === 'all' && query.trim() === '' ? '' : `${filter} ${query.trim()}`}
+        {ctx}
+        {profile}
+        {pictures}
+        selected={details?.id ?? null}
+        toggleDisabled={missing}
+        {busy}
+        updatesBlocked={app.checking || app.applying}
+        ontoggle={toggle}
+        onmove={move}
+        onopen={(mod) => open(mod.id)}
+        onupdate={(mod) => (updating = mod)}
+        onmodpage={modPage}
+        onfolder={showFolder}
+        ondelete={(mod) => void press.remove(mod, null)}
+      >
+        {#snippet emptyProfile()}
+          <div class="profile-empty">
+            <div class="words">
+              <h2>{t('library-profile-empty-title', { name: profile })}</h2>
+              <p>{t(local ? 'library-profile-empty-local' : 'library-profile-empty-text')}</p>
+            </div>
+            {#if !local}
+              <Button icon={LayoutGrid} label={t('library-browse')} onclick={() => router.go('catalog')} />
+            {/if}
+          </div>
+        {/snippet}
+        {#snippet nothing()}
+          <EmptyState compact icon={SearchX} title={t('library-no-match-title')} text={t('library-no-match-text')} />
+        {/snippet}
+      </ModList>
+    {:else}
+      <div class="loading">
+        <span class="dl-visually-hidden" role="status">{t('library-loading')}</span>
+        {#each [0, 1, 2, 3, 4, 5, 6, 7] as index (index)}<RowSkeleton {index} />{/each}
       </div>
-      {#if shown.length === 0}
-        <EmptyState compact icon={SearchX} title={t('library-no-match-title')} text={t('library-no-match-text')} />
-      {:else}
-        <ModList
-          mods={shown}
-          {order}
-          {ctx}
-          {profile}
-          selected={selectedRows}
-          toggleDisabled={missing}
-          {busy}
-          ontoggle={toggle}
-          onmove={move}
-          onopen={open}
-          onvariant={(mod, file) => void press.variant(mod, file)}
-          onpart={part}
-          onremovefile={(mod, file) => void press.remove(mod, [file])}
-        />
-      {/if}
     {/if}
     {#if foreign.length > 0}
       <Foreign items={foreign} ontake={(item) => (taking = item)} onleave={(item) => void press.leave(item)} onfolder={foreignFolder} />
@@ -741,47 +799,46 @@
 
   <div class="dl-split__strip"><Notices {app} own /></div>
 
-  {#if details}
-    <!-- A panel of its own per mod: what was typed for one mod (a new name, a link) must not stay for the next. -->
-    {#key details.id}
-    <Details
-      mod={details}
-      {profile}
-      position={order.indexOf(details.id) + 1}
-      total={order.length}
-      {ctx}
-      names={name}
-      toggleDisabled={missing}
-      ontoggle={(on) => toggle(details, on)}
-      onmove={(index) => move(details, index)}
-      onvariant={(file) => void press.variant(details, file)}
-      onclose={closeDetails}
-      ondelete={(files) => void press.remove(details, files)}
-      onfolder={() => showFolder(details)}
-      onmodpage={() => modPage(details)}
-      onconflicts={() => {
-        closeDetails();
-        selectFilter('conflicts');
-      }}
-      onrename={(next) => rename(details, next)}
-      onlink={(url) => link(details, url)}
-      oncamerarepair={(file) => repairCamera(details, file)}
-      oncameraundo={(file) => useOriginal(details, file)}
-      update={updateOf(details.id, app.updates)?.kind === 'update_available'}
-      onupdate={() => (updating = details)}
-    />
-    {/key}
-  {:else if conflictsOpen}
+  {#if details && overlapsOpen}
     <Conflicts
       {mods}
+      about={details.id}
       {ctx}
       {done}
-      onclose={() => (conflictsClosed = true)}
+      onclose={() => void closeOverlaps()}
+      back={() => rowOf(details.id)}
       onmove={(pair) => void press.conflict(() => conflictMove(pair))}
       ondisable={(pair) => void press.conflict(() => conflictDisable(pair))}
-      onvariant={open}
+      onvariant={(mod) => open(mod.id)}
       onundo={(d) => void press.conflict(() => conflictUndo(d))}
     />
+  {:else if details}
+    <!-- A panel of its own per mod: what was typed for one mod (a new name, a link) must not stay for the next. -->
+    {#key details.id}
+      {@const id = details.id}
+      <Details
+        mod={details}
+        place={detailsPlace}
+        picture={pictures[id]}
+        {ctx}
+        names={name}
+        toggleDisabled={missing}
+        ontoggle={(on) => toggle(details, on)}
+        onvariant={(file) => void press.variant(details, file)}
+        onpart={(file, on) => part(details, file, on)}
+        onclose={closeDetails}
+        back={() => rowOf(id)}
+        ondelete={(files) => void press.remove(details, files)}
+        onfolder={() => showFolder(details)}
+        onmodpage={() => modPage(details)}
+        onoverlaps={() => openOverlaps(id)}
+        onrename={(next) => rename(details, next)}
+        onlink={(url) => link(details, url)}
+        oncamerarepair={(file) => repairCamera(details, file)}
+        oncameraundo={(file) => useOriginal(details, file)}
+        onupdate={() => (updating = details)}
+      />
+    {/key}
   {/if}
   {#if app.pendingOpen}
     <PendingPanel
@@ -845,7 +902,20 @@
 {/if}
 
 <style>
-  /* From the design's library screen (LibraryStates, Library, LibraryEmpty). */
+  .main {
+    --library-side: 24px;
+
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  @media (max-width: 1099px) {
+    .main {
+      --library-side: 16px;
+    }
+  }
+
   /* A small window at a large zoom (decision 217): the header scrolls away with the list. */
   @media (max-height: 460px) {
     .main {
@@ -853,71 +923,61 @@
     }
   }
 
-  .main {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px 24px 0;
-    overflow: hidden;
-  }
-
   .header {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px 16px;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    padding: 16px var(--library-side) 12px;
   }
 
   .heading {
-    display: grid;
-    gap: 4px;
-    flex: 1 1 320px;
+    flex: 1 1 0;
     min-width: 0;
   }
 
   h1 {
     margin: 0;
+    overflow: hidden;
     font: var(--type-title-lg);
     color: var(--ink);
-  }
-
-  .meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font: var(--type-body-sm);
-    color: var(--ink-muted);
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .meta strong {
-    font-weight: 500;
-    color: var(--ink);
+  .sub {
+    overflow: hidden;
+    font: var(--type-body-sm);
+    color: var(--ink-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .sep {
-    color: var(--ink-disabled);
+  .header > :global(.dl-btn) {
+    flex: none;
   }
 
-  .path {
+  .bar {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    padding: 0 var(--library-side) 12px;
+  }
+
+  .search {
+    flex: 0 1 280px;
     min-width: 0;
   }
 
-  .danger {
-    color: var(--danger);
-  }
-
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+  .bar > :global(.dl-seg) {
+    flex: none;
   }
 
   /* A lower screen (a notice came) takes its height from the list, never from the banners. */
   .main > :global(.dl-banner) {
     flex: none;
+    margin: 0 var(--library-side) 12px;
   }
 
   .progress {
@@ -925,30 +985,53 @@
     padding-bottom: 4px;
   }
 
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 8px 16px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .tabs :global(.dl-tabs) {
-    border-bottom: 0;
-    flex-wrap: wrap;
-  }
-
-  .search {
-    flex: 0 1 260px;
-    margin-left: auto;
-    margin-bottom: 6px;
+  .empty,
+  .loading {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
   }
 
   .empty {
-    flex: 1 1 auto;
     display: grid;
     align-content: start;
-    padding-top: 56px;
-    border-top: 1px solid var(--line);
+    padding: 56px var(--library-side) 0;
+    overflow: auto;
+  }
+
+  /* The library is usually there at once: no flash of an empty shape. */
+  .loading {
+    padding: 40px var(--library-side) 0;
+    animation: dl-fade-in var(--duration-slow) var(--ease-standard) 200ms both;
+  }
+
+  .profile-empty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    align-items: center;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .words {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+
+  .words h2,
+  .words p {
+    margin: 0;
+    font: var(--type-body);
+  }
+
+  .words h2 {
+    font-weight: 600;
+  }
+
+  .words p {
+    color: var(--ink-muted);
   }
 </style>

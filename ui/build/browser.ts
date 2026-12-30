@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createServer } from 'vite';
+import { mockPictures } from './mock-pictures.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -52,7 +53,7 @@ export async function openBrowser(path: string): Promise<Page> {
     logLevel: 'error',
     // Its own cache: `pnpm dev:mock` may be running from the same folder.
     cacheDir: 'node_modules/.vite-layout',
-    plugins: [svelte()],
+    plugins: [svelte(), mockPictures()],
     resolve: { alias: { '@tauri-apps/api/core': join(root, 'src/mock/core.ts') }, conditions: ['browser', 'module', 'development'] },
     optimizeDeps: { entries: ['index.html', 'src/screens/*/Screen.svelte', 'src/wizard/Wizard.svelte'] },
     server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },

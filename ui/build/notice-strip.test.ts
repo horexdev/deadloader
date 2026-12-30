@@ -60,7 +60,7 @@ const SCREENS = [
   },
   {
     name: 'the Library with a banner over the list',
-    address: '?scenario=library-switch#/library',
+    address: '?scenario=library-game-missing#/library',
     ready: `document.querySelector('.dl-row') && document.querySelector('.main > .dl-banner')`,
     fixed: ['main h1', '.main > .bar', '.dl-row'],
     scroller: '.list .viewport',

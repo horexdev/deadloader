@@ -1,49 +1,56 @@
-<!-- Mod details (S4, board LibraryDetails): enabled + position with "to the top / up / down" (decision 216), versions (old ones kept, 22/137/170), variants, the
-     installed files with size and "from <archive>", linked or copied, local mods' name and GameBanana link (F10),
-     conflicts, delete (D6) and the library folder. -->
+<!-- Mod details: whether the mod is on and in which place, its files (which variant, which parts), its version with the
+     older ones kept (22/137/170), what it overlaps with, a local mod's name and GameBanana link (F10), delete (D6) and
+     the library folder. -->
 <script lang="ts">
-  import ArrowDown from '@lucide/svelte/icons/arrow-down';
-  import ArrowUp from '@lucide/svelte/icons/arrow-up';
-  import ArrowUpToLine from '@lucide/svelte/icons/arrow-up-to-line';
-  import Check from '@lucide/svelte/icons/check';
   import CircleArrowUp from '@lucide/svelte/icons/circle-arrow-up';
-  import CircleCheck from '@lucide/svelte/icons/circle-check';
-  import Files from '@lucide/svelte/icons/files';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
-  import GitCompareArrows from '@lucide/svelte/icons/git-compare-arrows';
   import Link from '@lucide/svelte/icons/link';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import X from '@lucide/svelte/icons/x';
   import type { LinkFailure, ModView } from '../../lib/api';
-  import { Badge, Banner, Button, RowVariant, TextInput, Toggle } from '../../lib/components';
+  import { Banner, Button, ModThumb, panel, RowVariant, TextInput, Toggle, tooltip } from '../../lib/components';
   import { formatSize, t } from '../../i18n';
-  import { cameraRepair, fileLabel, isLocal, oldCamera, parts, variantGroups, versionText, type Context } from './model';
+  import {
+    cameraRepair,
+    file as fileOf,
+    fileLabel,
+    isLocal,
+    oldCamera,
+    parts,
+    updateOf,
+    variantGroups,
+    versionText,
+    type Context,
+  } from './model';
+  import { joined, origin } from './text';
 
   interface Props {
     mod: ModView;
-    profile: string;
-    position: number;
-    total: number;
+    /** Its place among the mods that are on. */
+    place: number;
+    /** The address of its saved picture; null: none; undefined: not known yet. */
+    picture?: string | null | undefined;
     ctx: Context;
     /** Names of the other mods, by id. */
     names: (id: string) => string;
     toggleDisabled?: boolean;
     ontoggle: (enabled: boolean) => void;
-    /** `index` in the whole order (0 = wins over all). */
-    onmove: (index: number) => void;
     onvariant: (file: string) => void;
+    /** Switches one part of the mod on or off. */
+    onpart: (file: string, on: boolean) => void;
     onclose: () => void;
+    /** Where the focus goes when the panel closes. */
+    back: () => HTMLElement | null | undefined;
     ondelete: (files: string[] | null) => void;
     onfolder: () => void;
     onmodpage: () => void;
-    onconflicts: () => void;
+    onoverlaps: () => void;
     onrename: (name: string) => Promise<void>;
     /** F10: resolves to the number of archives matched, or a problem with the address. */
     onlink: (url: string) => Promise<LinkFailure | { matched: number; total: number }>;
-    /** An update is available (D5). */
-    update?: boolean;
-    onupdate?: () => void;
+    /** D5, when there is an update. */
+    onupdate: () => void;
     /** ADR 0010: make a repaired copy of the file with the old camera; resolves when it is done or has failed. */
     oncamerarepair: (file: string) => Promise<void>;
     /** ADR 0010: go back from the repaired copy to the original file. */
@@ -52,27 +59,29 @@
 
   const {
     mod,
-    profile,
-    position,
-    total,
+    place,
+    picture,
     ctx,
     names,
     toggleDisabled = false,
     ontoggle,
-    onmove,
     onvariant,
+    onpart,
     onclose,
+    back,
     ondelete,
     onfolder,
     onmodpage,
-    onconflicts,
+    onoverlaps,
     onrename,
     onlink,
-    update = false,
     onupdate,
     oncamerarepair,
     oncameraundo,
   }: Props = $props();
+
+  const uid = $props.id();
+  const attach = panel({ onclose: () => onclose(), back: () => back() });
 
   const local = $derived(isLocal(mod));
   const split = $derived(parts(mod));
@@ -94,15 +103,24 @@
     cameraBusy = false;
   }
 
-  const mainFile = $derived(mod.files.find((f) => f.id === split.main[0]));
-  const conflicts = $derived(
+  /** The parts that work together, each with its switch; a mod of one file has the mod's own. */
+  const several = $derived(mod.add_ons.length + mod.variant_groups.length > 1);
+  const together = $derived(mod.add_ons.filter(([, on]) => on).length + mod.variant_groups.length > 1);
+
+  const status = $derived(updateOf(mod.id, ctx.updates));
+  const version = $derived.by(() => {
+    const main = split.main[0];
+    const own = versionText(main === undefined ? null : fileOf(mod, main)?.version) ?? t('library-no-version');
+    return status?.kind === 'up_to_date' && !newer ? t('library-up-to-date', { version: own }) : own;
+  });
+  const overlaps = $derived(
     ctx.conflicts
       .filter((c) => c.winner_mod === mod.id || c.loser_mod === mod.id)
-      .map((c) =>
-        c.winner_mod === mod.id
-          ? { wins: true, other: c.loser_mod, count: c.paths.length }
-          : { wins: false, other: c.winner_mod, count: c.paths.length },
-      ),
+      .map((c) => {
+        const covers = c.winner_mod === mod.id;
+        return { covers, other: covers ? c.loser_mod : c.winner_mod, count: c.paths.length };
+      })
+      .sort((a, b) => Number(a.covers) - Number(b.covers)),
   );
 
   // svelte-ignore state_referenced_locally
@@ -130,98 +148,31 @@
   }
 </script>
 
-<aside class="panel dl-split__panel" aria-label={t('library-details')}>
+<aside class="panel dl-split__panel" tabindex="-1" aria-labelledby={`${uid}-name`} {@attach attach}>
   <div class="head">
+    <ModThumb src={picture} {local} large />
     <div class="title">
-      <h2>{mod.name}</h2>
-      <span class="sub">{local ? t('library-local') : (mod.author ?? t('library-unknown-author'))} · {local ? t('library-from-disk') : t('library-gamebanana')}</span>
-      {#if !local}
-        <button type="button" class="dl-link link" onclick={onmodpage}>{t('library-open-mod-page')}</button>
-      {/if}
+      <h2 id={`${uid}-name`}>{mod.name}</h2>
+      <span class="caption">{local ? origin(mod) : joined([origin(mod), t('library-gamebanana')])}</span>
     </div>
-    <Button variant="ghost" size="sm" iconOnly icon={X} label={t('library-close-details')} onclick={onclose} />
+    <Button variant="ghost" iconOnly icon={X} label={t('library-close-details')} onclick={onclose} />
+  </div>
+  <div class="row">
+    <Toggle
+      checked={mod.enabled}
+      ariaLabel={t('library-toggle', { name: mod.name })}
+      disabled={toggleDisabled}
+      title={toggleDisabled ? t('library-toggle-missing') : undefined}
+      onchange={ontoggle}
+    />
+    <span class="state">
+      {#if mod.enabled}{t('library-is-on')}<span class="place">{t('library-place', { place })}</span>{:else}{t('library-is-off')}{/if}
+    </span>
+    {#if !local}
+      <button type="button" class="dl-link link" onclick={onmodpage}>{t('library-open-mod-page')}</button>
+    {/if}
   </div>
   <div class="body">
-    <div class="row">
-      <Toggle
-        checked={mod.enabled}
-        label={t('library-enabled-in', { profile })}
-        disabled={toggleDisabled}
-        title={toggleDisabled ? t('library-toggle-missing') : undefined}
-        onchange={ontoggle}
-      />
-      <span class="caption">{t('library-position', { position, total })}</span>
-      <span class="moves">
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={ArrowUpToLine}
-          label={t('library-move-top')}
-          title={t('library-move-top')}
-          unavailable={position <= 1}
-          onclick={() => onmove(0)}
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={ArrowUp}
-          label={t('library-move-up')}
-          title={t('library-move-up')}
-          unavailable={position <= 1}
-          onclick={() => onmove(position - 2)}
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={ArrowDown}
-          label={t('library-move-down')}
-          title={t('library-move-down')}
-          unavailable={position >= total}
-          onclick={() => onmove(position)}
-        />
-      </span>
-    </div>
-
-    <section class="section">
-      <h3>{t('library-version')}</h3>
-      <div class="version">
-        <div class="stack">
-          <strong>{versionText(mainFile?.version) ?? t('library-no-version')}</strong>
-          <span class="caption">{local ? t('library-imported') : t('library-from-gamebanana')}</span>
-        </div>
-        <Badge icon={Check} label={t('library-active')} variant="active" />
-      </div>
-      {#if update}
-        <div class="actions">
-          <span class="caption">{t('library-update-on-gb')}</span>
-          <Button size="sm" icon={CircleArrowUp} label={t('library-update')} aria-haspopup="dialog" onclick={onupdate} />
-        </div>
-      {/if}
-      {#if newer}
-        <div class="actions">
-          <span class="caption">{t('library-newer-in-library')}</span>
-          <Button size="sm" label={t('library-switch-to')} onclick={() => onvariant(newer)} />
-        </div>
-      {/if}
-      <div class="actions">
-        <Button
-          size="sm"
-          label={t('library-delete-old')}
-          unavailable={older.length === 0}
-          title={older.length === 0 ? t('library-no-older') : undefined}
-          onclick={() => older.length > 0 && ondelete(older.map((f) => f.id))}
-        />
-        <span class="caption">
-          {older.length === 0
-            ? t('library-no-older')
-            : t('library-older', { count: older.length, size: formatSize(older.reduce((s, f) => s + f.len, 0)) })}
-        </span>
-      </div>
-    </section>
-
     {#if camera}
       <section class="section" aria-label={t('library-camera')}>
         <Banner kind="warning" title={t('library-camera-old-title')} text={t('library-camera-old-text')}>
@@ -253,48 +204,110 @@
       </section>
     {/if}
 
-    {#each variantGroups(mod) as group, g (g)}
-      <div class="variants" role="radiogroup" aria-label={t('library-variants')}>
-        <div class="dl-row-block__head">
-          <span>{t('library-variants')}</span><span>{t('library-variants-downloaded', { count: group.files.length })}</span>
-        </div>
-        {#each group.files as id (id)}
-          <RowVariant
-            name={fileLabel(mod, id)}
-            size={formatSize(mod.files.find((f) => f.id === id)?.len ?? 0)}
-            group={`${mod.id}-panel-${g}`}
-            checked={group.active === id}
-            activeLabel={t('library-active')}
-            onselect={() => onvariant(id)}
-          />
-        {/each}
-      </div>
-    {/each}
-
     <section class="section">
       <h3>{t('library-files')}</h3>
-      {#each mod.files.filter((f) => active.has(f.id)) as f (f.id)}
-        <div class="file">
-          <div class="stack">
-            <span class="dl-mono name">{f.inner_path.split('/').pop()}</span>
-            <span class="dl-mono from">{t('library-from', { archive: f.archive_name })}</span>
-          </div>
-          <span class="caption">{t('library-on-disk', { size: formatSize(f.len) })}</span>
+      {#each variantGroups(mod) as group, g (g)}
+        <div class="box" role="radiogroup" aria-label={t('library-variants')}>
+          {#each group.files as id (id)}
+            <RowVariant
+              name={fileLabel(mod, id)}
+              size={formatSize(fileOf(mod, id)?.len ?? 0)}
+              group={`${mod.id}-panel-${g}`}
+              checked={group.active === id}
+              activeLabel={t('library-active')}
+              onselect={() => onvariant(id)}
+            />
+          {/each}
         </div>
       {/each}
-      {#if mod.in_game}
-        <span class="fit">
-          <Badge
-            icon={mod.in_game.copied ? Files : Link}
-            label={mod.in_game.copied
-              ? t('library-copied', { size: formatSize(mod.in_game.bytes) })
-              : t('library-linked')}
-          />
-        </span>
-      {:else}
-        <span class="caption">{t('library-not-in-game')}</span>
+      {#if mod.add_ons.length > 0}
+        <div class="box">
+          {#each mod.add_ons as [id, on] (id)}
+            {@const name = fileLabel(mod, id)}
+            <div class="file">
+              {#if several}
+                <Toggle
+                  checked={on}
+                  ariaLabel={t('library-toggle', { name })}
+                  disabled={toggleDisabled}
+                  title={toggleDisabled ? t('library-toggle-missing') : undefined}
+                  onchange={(next) => onpart(id, next)}
+                />
+              {/if}
+              <div class="stack">
+                <span class={['name', !on && several && 'is-off']} {@attach tooltip({ text: t('library-from', { archive: fileOf(mod, id)?.archive_name ?? '' }) })}
+                  >{name}</span
+                >
+                <span class="caption">{formatSize(fileOf(mod, id)?.len ?? 0)}</span>
+              </div>
+              {#if several}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon={Trash2}
+                  label={t('library-delete-file')}
+                  title={t('library-delete-file')}
+                  aria-haspopup="dialog"
+                  onclick={() => ondelete([id])}
+                />
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
+      {#if together}<p class="caption">{t('library-files-together')}</p>{/if}
+      <p class="caption">
+        {mod.in_game
+          ? mod.in_game.copied
+            ? t('library-copied', { size: formatSize(mod.in_game.bytes) })
+            : t('library-linked')
+          : t('library-not-in-game')}
+      </p>
+    </section>
+
+    <section class="section">
+      <h3>{t('library-version')}</h3>
+      <div>{version}</div>
+      {#if status?.kind === 'update_available'}
+        <div class="actions">
+          <span class="caption">{t('library-update-on-gb')}</span>
+          <Button size="sm" icon={CircleArrowUp} label={t('library-update')} aria-haspopup="dialog" onclick={onupdate} />
+        </div>
+      {/if}
+      {#if newer}
+        <div class="actions">
+          <span class="caption">{t('library-newer-in-library')}</span>
+          <Button size="sm" label={t('library-switch-to')} onclick={() => onvariant(newer)} />
+        </div>
+      {/if}
+      {#if older.length > 0}
+        <div class="actions">
+          <span class="caption"
+            >{t('library-older', { count: older.length, size: formatSize(older.reduce((sum, f) => sum + f.len, 0)) })}</span
+          >
+          <Button size="sm" label={t('library-delete-old')} aria-haspopup="dialog" onclick={() => ondelete(older.map((f) => f.id))} />
+        </div>
       {/if}
     </section>
+
+    <!-- What a mod that is off would overlap with isn't known. -->
+    {#if mod.enabled}
+      <section class="section">
+        <h3>{t('library-others')}</h3>
+        {#each overlaps as o (o.other)}
+          <div class="overlap">
+            {t(o.covers ? 'library-covers' : 'library-covered', { name: names(o.other) })}
+            <span class="caption">{t('library-files-count', { count: o.count })}</span>
+          </div>
+        {:else}
+          <div>{t('library-no-overlaps')}</div>
+        {/each}
+        {#if overlaps.length > 0}
+          <span class="fit"><Button size="sm" label={t('library-show-overlaps')} data-opens="overlaps" onclick={onoverlaps} /></span>
+        {/if}
+      </section>
+    {/if}
 
     {#if local}
       <section class="section">
@@ -325,217 +338,209 @@
         {/if}
       </section>
     {/if}
-
-    <section class="section">
-      <h3>{t('library-tab-conflicts')}</h3>
-      {#if conflicts.length === 0}
-        <span class="ok"><CircleCheck class="dl-icon" />{t('library-no-conflicts')}</span>
-      {:else}
-        {#each conflicts as c (c.other)}
-          <span class="conflict">
-            <GitCompareArrows class="dl-icon" />
-            {c.wins
-              ? t('library-conflict-wins', { name: names(c.other), count: c.count })
-              : t('library-conflict-loses', { name: names(c.other), count: c.count })}
-          </span>
-        {/each}
-        <span class="fit"><Button size="sm" label={t('library-show-conflicts')} onclick={onconflicts} /></span>
-      {/if}
-    </section>
   </div>
   <div class="foot">
     <Button icon={Trash2} label={t('library-delete-mod')} aria-haspopup="dialog" onclick={() => ondelete(null)} />
-    <span class="push"></span>
     <Button variant="ghost" icon={FolderOpen} label={t('library-open-folder')} onclick={onfolder} />
   </div>
 </aside>
 
 <style>
-  /* From the design's mod details panel (LibraryStates `details`). */
   .panel {
-    flex: none;
-    width: 400px;
     display: flex;
+    flex: none;
     flex-direction: column;
-    background: var(--surface);
-    border-left: 1px solid var(--line);
+    width: 400px;
+    box-sizing: border-box;
     overflow: hidden;
+    background: var(--bg-app);
+    border-left: 1px solid var(--line);
+  }
+
+  .panel:focus {
+    outline: none;
+  }
+
+  .panel:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 
   @media (max-width: 1099px) {
+    .panel {
+      width: 360px;
+    }
+  }
+
+  /* No room for the list next to it: over the list. */
+  @media (max-width: 899px) {
     .panel {
       position: absolute;
       top: 0;
       right: 0;
       bottom: 0;
       z-index: 40;
-      width: 380px;
       box-shadow: var(--shadow-3);
     }
   }
 
   .head {
     display: flex;
-    align-items: flex-start;
+    flex: none;
     gap: 12px;
-    padding: 16px 12px 14px 20px;
-    border-bottom: 1px solid var(--line);
+    align-items: flex-start;
+    padding: 16px 12px 12px 20px;
   }
 
   .title {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    display: grid;
-    gap: 2px;
   }
 
   h2 {
     margin: 0;
-    font: var(--type-title-sm);
+    font: 600 16px/22px var(--font-sans);
     color: var(--ink);
+    overflow-wrap: anywhere;
   }
 
   h3 {
     margin: 0;
-    font: var(--type-caption-strong);
-    color: var(--ink-subtle);
-  }
-
-  .sub {
     font: var(--type-body-sm);
+    font-weight: 600;
     color: var(--ink-muted);
-  }
-
-  .link {
-    font: var(--type-body-sm);
-    width: fit-content;
-    padding: 0;
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .body {
-    flex: 1 1 auto;
-    overflow: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: 18px;
-    padding: 16px 20px;
   }
 
   .row {
     display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    padding: 0 20px 16px;
+    border-bottom: 1px solid var(--line);
   }
 
-  .moves {
-    display: flex;
-    gap: var(--space-1);
+  .state {
+    flex: 1 1 auto;
   }
 
-  .caption {
-    font: var(--type-caption);
+  .place {
     color: var(--ink-subtle);
+  }
+
+  .link {
+    flex: none;
+    padding: 0;
+    font: var(--type-body);
+    color: var(--ink-muted);
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: 0;
+  }
+
+  .link:hover {
+    color: var(--ink);
+  }
+
+  .body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+    padding: 16px 20px;
+    overflow: auto;
+  }
+
+  /* The body scrolls; nothing in it gives up height for that. */
+  .body > :global(*) {
+    flex: none;
   }
 
   .section {
     display: grid;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 
-  .version {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
-    background: var(--surface-raised);
+  .section > h3:has(+ .box) {
+    margin-bottom: 4px;
+  }
+
+  .caption {
+    margin: 0;
+    font: var(--type-body-sm);
+    color: var(--ink-subtle);
+  }
+
+  .box {
+    display: grid;
+    margin-bottom: 4px;
+    /* The fill of the chosen variant follows the round corners. */
+    overflow: clip;
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: 8px;
+  }
+
+  .box > :global(:first-child) {
+    border-top: 0;
+  }
+
+  .file {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 6px 12px;
+    border-top: 1px solid var(--line);
   }
 
   .stack {
     display: grid;
-    gap: 2px;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    font: var(--type-body-strong);
+    color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name.is-off {
+    color: var(--ink-muted);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 8px 12px;
-  }
-
-  .variants {
-    display: grid;
-    background: var(--surface-sunken);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    /* The fill of the chosen variant follows the round corners. */
-    overflow: hidden;
-  }
-
-  .file {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
     align-items: center;
-    padding: 8px;
-    background: var(--surface-sunken);
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    padding: 4px 0;
   }
 
-  .name {
-    color: var(--ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .from {
-    font: var(--type-mono-sm);
-    color: var(--ink-subtle);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .overlap {
+    overflow-wrap: anywhere;
   }
 
   .fit {
     width: fit-content;
-  }
-
-  .ok,
-  .conflict {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font: var(--type-body-sm);
-    color: var(--ink-muted);
-  }
-
-  .ok :global(.dl-icon) {
-    color: var(--success);
-  }
-
-  .conflict :global(.dl-icon) {
-    color: var(--warning);
+    padding-top: 4px;
   }
 
   .foot {
     display: flex;
-    align-items: center;
+    flex: none;
+    flex-wrap: wrap;
     gap: 8px;
+    justify-content: space-between;
     padding: 12px 20px;
     border-top: 1px solid var(--line);
-  }
-
-  .push {
-    margin-left: auto;
   }
 </style>

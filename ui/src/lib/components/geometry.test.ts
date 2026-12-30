@@ -5,9 +5,9 @@ import {
   CARD_INFO_H,
   CARD_MIN_W,
   GRID_GAP,
-  LIST_GAP,
   ROW_H,
   ROW_H_COMPACT,
+  SECTION_H,
   catalogCardHeight,
   thumbVariant,
 } from './geometry';
@@ -22,14 +22,13 @@ describe('geometry constants', () => {
     expect(CARD_MIN_W).toBe(token('card-w'));
     expect(CARD_INFO_H).toBe(token('card-info-h'));
     expect(GRID_GAP).toBe(token('space-4'));
-    expect(LIST_GAP).toBe(token('space-1'));
     expect(ROW_H).toBe(token('row-h'));
     expect(ROW_H_COMPACT).toBe(token('row-h-compact'));
   });
 
-  it('match the gaps the design stylesheet uses for the grid and the list', () => {
+  it('match what the design stylesheet uses for the grid and the head of a section', () => {
     expect(components).toMatch(/\.dl-card-grid \{[^}]*gap: var\(--space-4\)/);
-    expect(components).toMatch(/\.dl-list \{[^}]*gap: var\(--space-1\)/);
+    expect(components).toMatch(new RegExp(`\\.dl-section__head \\{[^}]*height: ${SECTION_H}px`));
   });
 });
 

@@ -98,6 +98,17 @@ describe('SegmentedControl', () => {
     expect(items.map((i) => i.tabIndex)).toEqual([-1, 0, -1]);
   });
 
+  it('can stand without a frame and count what each option shows', () => {
+    const counted = [
+      { value: 'all', label: 'All', count: '22' },
+      { value: 'updates', label: 'With an update', count: '1' },
+    ];
+    const { target } = render(SegmentedControl, { options: counted, value: 'all', label: 'Show', plain: true });
+    expect(one(target, '.dl-seg').classList).toContain('dl-seg--plain');
+    expect(all(target, '.dl-seg__item').map((i) => i.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['All 22', 'With an update 1']);
+    expect(all(target, '.dl-seg__count').map((c) => c.textContent?.trim())).toEqual(['22', '1']);
+  });
+
   it('only moves the focus with the arrow keys when asked to, and selects on a click (220)', () => {
     const props = $state({ options, value: 'hidden', label: 'NSFW', manual: true });
     const { target } = render(SegmentedControl, props);

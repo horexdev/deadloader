@@ -4,7 +4,7 @@
 // `game-missing`, `running` (four pending changes), `waiting` (the same without the game running), `applied` (the game
 // closes once the UI listens: N12 and S9's result), `applying` (an apply reports its progress once the UI listens;
 // Apply is slow and reports too) and `checking` (slow answers), `foreign`, `gameinfo-foreign` (D10), `updates` (D5 with
-// a file mapping), `switch` (Evening applied, Weekend selected: S9's switch with its file list). The shared `switched`
+// a file mapping), `profile-empty` (nothing is on), `overlaps` (mods with several), `many` (300 mods), `switch` (Evening applied, Weekend selected: S9's switch with its file list). The shared `switched`
 // scenario shows the profile switch.
 
 import type {
@@ -122,6 +122,17 @@ export function libraryConflicts(): ConflictView[] {
       ],
     },
   ];
+}
+
+/** What `winner` and `loser` both change, in `count` files. */
+function overlap(winner: string, loser: string, count: number): ConflictView {
+  return {
+    winner_mod: winner,
+    winner_file: `${winner}-1`,
+    loser_mod: loser,
+    loser_file: `${loser}-1`,
+    paths: Array.from({ length: count }, (_, i) => `models/heroes/shared/part_${i + 1}.vmdl_c`),
+  };
 }
 
 export function updateReport(changedFiles: boolean): UpdateReport {
@@ -467,6 +478,31 @@ export class LibraryMock {
         }
         break;
       }
+      case 'library-profile-empty':
+        lib.selected_profile = 'Evening';
+        lib.applied_profile = 'Evening';
+        for (const m of lib.mods) {
+          m.enabled = false;
+        }
+        this.game = snapshotOf(lib.mods);
+        break;
+      case 'library-overlaps':
+        // Haze covers three others; Porcelain is covered by two and covers one.
+        this.overlaps.push(
+          overlap('gb-710001', 'gb-710005', 3),
+          overlap('gb-710001', 'gb-710006', 1),
+          overlap('gb-710001', 'gb-710007', 2),
+          overlap('gb-710005', 'gb-710011', 4),
+        );
+        break;
+      case 'library-many':
+        lib.mods = Array.from({ length: 300 }, (_, i) => {
+          const [name, author] = [`Mod ${i + 1} of many`, ['lumen', 'orbit', 'nightjar'][i % 3] ?? ''];
+          return gb(100 + i, name, author, '1', 5 + (i % 40), i % 5 < 2);
+        });
+        this.overlaps.push(...Array.from({ length: 60 }, (_, i) => overlap(`gb-${710_100 + i * 5}`, `gb-${710_101 + i * 5}`, 2)));
+        this.game = snapshotOf(lib.mods);
+        break;
       case 'library-applying':
         this.slow = true;
         this.applyOnSubscribe = true;

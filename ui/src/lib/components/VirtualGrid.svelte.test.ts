@@ -2,7 +2,7 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GridHarness from '../test/GridHarness.svelte';
 import { all, fire, keydown, one, render } from '../test/render';
-import { CARD_MIN_W, GRID_GAP, LIST_GAP, ROW_H, catalogCardHeight } from './geometry';
+import { CARD_MIN_W, GRID_GAP, ROW_H, catalogCardHeight } from './geometry';
 
 // happy-dom has no layout: give the viewport a size and drive ResizeObserver by hand.
 const size = { width: 1280, height: 800 };
@@ -50,6 +50,7 @@ function scrollTo(viewport: HTMLElement, top: number) {
 }
 
 const catalog = { itemHeight: catalogCardHeight, minItemWidth: CARD_MIN_W, gap: GRID_GAP, overscan: 2 };
+const LIST_GAP = 4;
 const library = { itemHeight: ROW_H, gap: LIST_GAP, overscan: 3 };
 
 const cells = (root: ParentNode) => all(root, '[role="listitem"]');

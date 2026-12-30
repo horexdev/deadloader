@@ -1,12 +1,36 @@
-# The Library (S4): header, states, list, mod details, conflicts (C1), deleting (D6).
+# The Library (S4): header, states, list, mod details, overlaps (C1), deleting (D6).
 library-title = Библиотека
-library-profile = Профиль
-library-enabled-count = Включено { $enabled } из { $total }
-library-disk = { $size } на диске
+library-total =
+    { $count ->
+        [one] { $count } мод
+        [few] { $count } мода
+        [many] { $count } модов
+       *[other] { $count } мода
+    }, { $size } на диске
+library-loading = Читаем библиотеку…
+library-filter-all = Все
+library-filter-updates = С обновлением
+library-filter-overlaps = Перекрываются
+library-section-on = Включены в профиле { $name }
+library-section-on-hint = Чем выше мод, тем он главнее
+library-section-off = Выключены
+library-section-off-hint = По имени
+library-join = { $first }, { $next }
+library-row-variant = вариант { $name }
+library-covers = Перекрывает { $name }
+library-covers-more = Перекрывает { $name } и ещё { $more }
+library-covered = Перекрыт модом { $name }
+library-covered-more = Перекрыт модом { $name } и ещё { $more }
+library-note-damaged = Файлы повреждены
+library-note-camera = В игре может сбиться камера
+library-already-top = Он уже на самом верху
+library-already-bottom = Он уже последний
+library-profile-empty-title = В профиле { $name } пока нет модов
+library-profile-empty-text = Включите что-нибудь из списка ниже или найдите новое в каталоге.
+library-profile-empty-local = Включите что-нибудь из списка ниже.
 library-not-checked = Обновления ещё не проверялись
 library-checked-today = Обновления проверены сегодня в { $time }
 library-checked-on = Обновления проверены { $date }
-library-game-not-found = Игра не найдена
 library-add-disk = Добавить с ПК
 library-add-title = Добавить моды с ПК
 library-add-filter = Файлы модов
@@ -30,13 +54,7 @@ library-search-again = Искать снова
 library-gameinfo-reset-title = Deadlock обновился. Моды выключены
 library-gameinfo-reset-text = Обновление убрало строки модов из gameinfo.gi. Deadlock запускается без модов, пока вы не нажмёте «Исправить».
 library-gameinfo-fix-now = Исправить
-library-running-what = Deadlock запущен
-library-running-why = Ваши изменения применятся, когда вы закроете игру.
 library-pending = Ожидающие изменения
-library-switch-what = Профиль «{ $name }» ещё не в игре
-library-switch-why = В игре всё ещё «{ $applied }». Примените «{ $name }» сейчас или нажмите «Играть», чтобы применить его и запустить игру.
-library-switch-why-first = Примените «{ $name }» сейчас или нажмите «Играть», чтобы применить его и запустить игру.
-library-review-switch = Посмотреть переключение
 library-applying-what = Применяется профиль «{ $name }»…
 library-applying-why = Можно продолжать работу. «Играть» снова станет доступна, когда это закончится.
 library-applying-step = Шаг { $done } из { $total }
@@ -46,65 +64,24 @@ library-applying-both = Связано файлов: { $linked }, скопиро
 library-applying-left-seconds = Осталось около { $seconds } с
 library-applying-left-minutes = Осталось около { $minutes } мин { $seconds } с
 library-show = Показать
-library-tab-all = Все
-library-tab-enabled = Включённые
-library-tab-disabled = Выключенные
-library-tab-updates = Обновления
-library-tab-conflicts = Конфликты
-library-tab-local = Локальные
-library-search = Поиск в библиотеке
+library-search = Найти мод
 library-search-clear = Очистить поиск
-library-higher-wins = Когда два мода меняют один и тот же файл, побеждает тот, что выше в списке.
 library-reorder-hint = Порядок: перетащите за маркер или наведите на него фокус и нажмите Пробел
-library-list-label = Моды профиля «{ $name }» в порядке приоритета
 library-toggle = { $name } включён
 library-toggle-missing = Deadlock не найден. Выберите папку игры, чтобы применять изменения
 library-grip = Переместить { $name }, позиция { $position } из { $total }
 library-more = Другие действия для { $name }
-library-show-variants = Показать варианты
-library-hide-variants = Скрыть варианты
-library-show-addons = Показать дополнения
-library-hide-addons = Скрыть дополнения
 library-live-picked = { $name } взят, позиция { $position } из { $total }. ↑ ↓ перемещают, Пробел кладёт, Esc отменяет.
 library-live-moved = { $name }, позиция { $position } из { $total }.
 library-live-moved-grabbed = { $name }, позиция { $position } из { $total }. Пробел кладёт, Esc отменяет.
 library-live-dropped = { $name } положен на позицию { $position } из { $total }.
 library-live-back = { $name } снова на позиции { $position } из { $total }.
 library-live-drag = Отпустите, чтобы положить { $name } над { $above }, на позицию { $position } из { $total }.
-library-badge-pending = Ожидает
-library-badge-damaged = Файлы повреждены
-library-badge-update = Есть обновление
-library-badge-wins = Конфликт · побеждает
-library-badge-loses = Конфликт · проигрывает
-library-badge-variants =
-    { $count ->
-        [one] { $count } вариант
-        [few] { $count } варианта
-        [many] { $count } вариантов
-       *[other] { $count } варианта
-    }
-library-badge-local = Локальный
-library-badge-copied = Скопирован · +{ $size }
-library-local = Локальный
 library-unknown-author = Автор неизвестен
 library-gamebanana = GameBanana
-library-from-disk = с вашего ПК
-library-addons-sub =
-    { $count ->
-        [one] + { $count } дополнение
-        [few] + { $count } дополнения
-        [many] + { $count } дополнений
-       *[other] + { $count } дополнения
-    }
 library-variants = Варианты
-library-variants-downloaded = Скачано: { $count }
 library-active = Активен
-library-select-to-switch = Выберите, чтобы переключить
-library-parts = Файлы этого мода
-library-main-files = Основные файлы
 library-from = из { $archive }
-library-on-with-mod = Включается вместе с модом · { $size }
-library-remove-addon = Удалить дополнение
 library-toast-enabled = { $name } включён
 library-toast-disabled = { $name } выключен
 library-toast-variant = { $name }: вариант переключён на { $variant }
@@ -112,26 +89,33 @@ library-empty-title = Библиотека пуста
 library-empty-text = Установите моды из каталога или добавьте файлы .vpk, .zip, .7z или .rar с вашего ПК. Файлы можно также перетащить в это окно.
 library-empty-local-text = В локальном режиме каталог выключен. Добавьте файлы .vpk, .zip, .7z или .rar с вашего ПК или перетащите их в это окно.
 library-browse = Открыть каталог
-library-no-match-title = Здесь нет модов
-library-no-match-text = Ни один мод не подходит под эту вкладку и поиск. Выберите другую вкладку или очистите поиск.
+library-no-match-title = Ничего не нашлось
+library-no-match-text = Попробуйте другое слово или другой фильтр.
 
 ## Mod details
-library-details = Сведения о моде
-library-open-mod-page = Открыть страницу мода
+library-open-mod-page = Страница мода
 library-close-details = Закрыть сведения
-library-enabled-in = Включён в «{ $profile }»
-library-position = Позиция { $position } из { $total }
-library-move-top = В самый верх
+library-is-on = Включён
+library-place = , { $place }-й по порядку
+library-is-off = Выключен
+library-files-together = Они меняют разное, поэтому работают вместе.
+library-delete-file = Удалить этот файл
+library-up-to-date = { $version }, новее пока нет
+library-others = Другие моды
+library-no-overlaps = Ни с кем не пересекается
+library-show-overlaps = Показать перекрытия
+library-overlaps = Перекрытия
+library-close-overlaps = Закрыть перекрытия
+library-no-overlaps-title = Перекрытий нет
+library-move-top = Поднять на самый верх
 library-move-up = Выше
 library-move-down = Ниже
 library-version = Версия
 library-no-version = Версия не указана
-library-from-gamebanana = С GameBanana
 library-imported = Добавлен с вашего ПК
 library-newer-in-library = В библиотеке есть более новая версия.
 library-switch-to = Переключиться
 library-delete-old = Удалить старые версии
-library-no-older = Старые версии не сохранены
 library-older =
     { $count ->
         [one] Сохранена { $count } старая версия · { $size }
@@ -139,8 +123,7 @@ library-older =
         [many] Сохранено { $count } старых версий · { $size }
        *[other] Сохранено { $count } старой версии · { $size }
     }
-library-files = Файлы
-library-on-disk = { $size } на диске
+library-files = Файлы мода
 library-linked = Связан · без лишнего места на диске
 library-copied = Скопирован · ещё { $size } на диске
 library-not-in-game = Не в папке игры
@@ -155,17 +138,11 @@ library-link-not-a-page = Это не страница мода на GameBanana.
 library-link-removed = Этого мода больше нет на GameBanana.
 library-link-failed = Не удалось прочитать страницу. Проверьте адрес и попробуйте ещё раз.
 library-imported-from = Импортирован из
-library-no-conflicts = Нет конфликтов с другими включёнными модами
-library-conflict-wins = Побеждает { $name } · файлов: { $count }
-library-conflict-loses = Проигрывает { $name } · файлов: { $count }
-library-show-conflicts = Показать конфликты
-library-delete-mod = Удалить мод…
+library-delete-mod = Удалить мод
 library-open-folder = Открыть папку
 
-## Conflicts (C1)
+## Overlaps (C1)
 library-conflicts-sub = Два включённых мода меняют одни и те же файлы игры. Побеждает тот, что выше в списке.
-library-close-conflicts = Закрыть конфликты
-library-no-conflicts-title = Конфликтов нет
 library-wins = Побеждает
 library-loses = Проигрывает
 library-off = Выкл.
@@ -190,7 +167,7 @@ library-identical = Одинаковые файлы (с той же контро
 
 ## D6 Delete mod
 library-d6-title = Удалить «{ $name }»?
-library-d6-files-title = Удалить старые версии «{ $name }»?
+library-d6-files-title = Удалить файлы «{ $name }»?
 library-d6-what =
     { $count ->
         [one] { $count } файл · { $size }.
@@ -212,7 +189,6 @@ library-deleted-files = Удалено файлов { $name }: { $count }
 
 ## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
 
-library-badge-camera = Старая камера
 library-camera = Камера
 library-camera-old-title = Старая камера
 library-camera-old-text = Этот скин сделан до обновления игры от 16 октября 2026 года. С ним камера оказывается внутри героя и перестаёт следовать за ним.

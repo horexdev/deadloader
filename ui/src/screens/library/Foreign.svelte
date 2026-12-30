@@ -110,7 +110,7 @@
     flex: none;
     max-height: 45%;
     overflow: auto;
-    margin: 8px 0 12px;
+    margin: 8px var(--library-side) 12px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 8px;

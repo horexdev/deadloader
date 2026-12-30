@@ -9,6 +9,8 @@
     icon: IconComponent;
     /** Deletes something: red, below a line. */
     danger?: boolean;
+    /** Begins a group of its own: a line above it. */
+    line?: boolean;
     /** Why it can't be chosen now; the item stays in the menu and says it in its tooltip. */
     unavailable?: string | undefined;
     onchoose: () => void;
@@ -25,9 +27,11 @@
     /** The name of the button and of the menu: "More actions for “Evening”". */
     label: string;
     items: RowMenuItem[];
+    /** -1 in a row that does not hold the list's tab stop. */
+    tabindex?: 0 | -1;
   }
 
-  const { label, items }: Props = $props();
+  const { label, items, tabindex }: Props = $props();
 
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined = $state();
@@ -102,6 +106,7 @@
   aria-haspopup="menu"
   aria-expanded={open ? 'true' : 'false'}
   aria-label={label}
+  {tabindex}
   {@attach tooltip({ text: open ? '' : label })}
   onclick={() => void toggle()}><Ellipsis class="dl-icon" /></button
 >
@@ -121,7 +126,7 @@
   >
     {#each items as item, index (index)}
       {@const Icon = item.icon}
-      {#if item.danger && index > 0}<div class="dl-menu__sep" role="separator"></div>{/if}
+      {#if (item.danger || item.line) && index > 0}<div class="dl-menu__sep" role="separator"></div>{/if}
       <button
         type="button"
         class={['dl-option item', item.danger && 'item--danger']}

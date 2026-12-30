@@ -1,5 +1,5 @@
-// The library list's virtualization (decision 120): rows are `--row-h` high; an expanded block (a mod with its
-// variants or add-ons) is taller and its height is measured once rendered. Pure functions, no DOM.
+// Which part of a long list is on screen (decision 120): the library's rows are all `--row-h` high; other lists stack
+// blocks of measured heights. Pure functions, no DOM.
 
 export interface Layout {
   /** Top of each item in px. */
@@ -50,33 +50,30 @@ export function indexAt(at: Layout, y: number): number {
   return lo;
 }
 
+/** The rows of one section in view: `count` rows of `size` px, the view beginning `scrolled` px below the first one. */
+export function rowsIn(count: number, size: number, scrolled: number, height: number, overscan: number): { start: number; end: number } {
+  const within = (index: number) => Math.min(count, Math.max(0, index));
+  return {
+    start: within(Math.floor(scrolled / size) - overscan),
+    end: within(Math.ceil((scrolled + height) / size) + overscan),
+  };
+}
+
 /**
  * Where a row dragged by the pointer lands: the index it takes in the list without it, from the pointer's height
  * (the middle of each other row decides above or below).
  */
-export function dropIndex(at: Layout, heights: ReadonlyMap<number, number>, fallback: number, from: number, y: number): number {
+export function dropIndex(count: number, size: number, from: number, y: number): number {
   let index = 0;
-  for (let i = 0; i < at.tops.length; i += 1) {
-    if (i === from) {
-      continue;
-    }
-    const middle = (at.tops[i] ?? 0) + (heights.get(i) ?? fallback) / 2;
-    if (y > middle) {
+  for (let i = 0; i < count; i += 1) {
+    if (i !== from && y > (i + 0.5) * size) {
       index += 1;
     }
   }
   return index;
 }
 
-/** The scroll position that shows all of item `i`. */
-export function scrollFor(at: Layout, heights: ReadonlyMap<number, number>, fallback: number, i: number, scrollTop: number, height: number): number {
-  const top = at.tops[i] ?? 0;
-  const bottom = top + (heights.get(i) ?? fallback);
-  if (top < scrollTop) {
-    return top;
-  }
-  if (bottom > scrollTop + height) {
-    return Math.max(0, bottom - height);
-  }
-  return scrollTop;
+/** The scroll position nearest to `scrollTop` that shows all of a row at `top`. */
+export function scrollFor(top: number, size: number, scrollTop: number, height: number): number {
+  return Math.min(top, Math.max(scrollTop, top + size - height, 0));
 }

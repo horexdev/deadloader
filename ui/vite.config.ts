@@ -1,26 +1,8 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { firstLoadBudget } from './build/budget.ts';
-import { mockPicture } from './build/mock-pictures.ts';
-
-/** `pnpm dev:mock` only: catalog pictures as coloured placeholders (`build/mock-pictures.ts`). */
-function mockPictures(): Plugin {
-  return {
-    name: 'deadloader-mock-pictures',
-    configureServer(server) {
-      server.middlewares.use('/__mock/img', (req, res) => {
-        const reply = mockPicture(req.url ?? '', req.headers.referer);
-        setTimeout(() => {
-          res.statusCode = reply.status;
-          res.setHeader('Content-Type', 'image/svg+xml');
-          res.end(reply.body);
-        }, reply.delayMs);
-      });
-    },
-  };
-}
+import { mockPictures } from './build/mock-pictures.ts';
 
 export default defineConfig(({ mode }) => ({
   // What the page loads before its first frame (decision 120); screens and the wizard load when shown.

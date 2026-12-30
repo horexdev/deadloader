@@ -1,3 +1,5 @@
+import type { Plugin } from 'vite';
+
 /**
  * `pnpm dev:mock` only: the placeholder pictures the browser preview shows instead of the core's image protocol.
  * The page's address (sent as the request's referrer) can slow them down (`?scenario=pictures-slow`) or fail some
@@ -37,4 +39,21 @@ function scenarioOf(referer: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** `pnpm dev:mock` only: pictures as coloured placeholders. */
+export function mockPictures(): Plugin {
+  return {
+    name: 'deadloader-mock-pictures',
+    configureServer(server) {
+      server.middlewares.use('/__mock/img', (req, res) => {
+        const reply = mockPicture(req.url ?? '', req.headers.referer);
+        setTimeout(() => {
+          res.statusCode = reply.status;
+          res.setHeader('Content-Type', 'image/svg+xml');
+          res.end(reply.body);
+        }, reply.delayMs);
+      });
+    },
+  };
 }

@@ -1,12 +1,36 @@
-# The Library (S4): header, states, list, mod details, conflicts (C1), deleting (D6).
+# The Library (S4): header, states, list, mod details, overlaps (C1), deleting (D6).
 library-title = Knihovna
-library-profile = Profil
-library-enabled-count = Zapnuto { $enabled } z { $total }
-library-disk = { $size } na disku
+library-total =
+    { $count ->
+        [one] { $count } mod
+        [few] { $count } mody
+        [many] { $count } modu
+       *[other] { $count } modů
+    }, { $size } na disku
+library-loading = Načítá se knihovna…
+library-filter-all = Vše
+library-filter-updates = S aktualizací
+library-filter-overlaps = Překrývají se
+library-section-on = Zapnuté v profilu { $name }
+library-section-on-hint = Čím výš mod je, tím víc platí
+library-section-off = Vypnuté
+library-section-off-hint = Podle názvu
+library-join = { $first }, { $next }
+library-row-variant = varianta { $name }
+library-covers = Překrývá { $name }
+library-covers-more = Překrývá { $name } a další ({ $more })
+library-covered = Překrytý modem { $name }
+library-covered-more = Překrytý modem { $name } a dalšími ({ $more })
+library-note-damaged = Poškozené soubory
+library-note-camera = Ve hře se může pokazit kamera
+library-already-top = Už je úplně nahoře
+library-already-bottom = Už je poslední
+library-profile-empty-title = V profilu { $name } zatím nejsou žádné mody
+library-profile-empty-text = Zapněte něco ze seznamu níže, nebo najděte něco nového v katalogu.
+library-profile-empty-local = Zapněte něco ze seznamu níže.
 library-not-checked = Aktualizace zatím nebyly zkontrolovány
 library-checked-today = Aktualizace zkontrolovány dnes v { $time }
 library-checked-on = Aktualizace zkontrolovány { $date }
-library-game-not-found = Hra nenalezena
 library-add-disk = Přidat z počítače
 library-add-title = Přidat mody z počítače
 library-add-filter = Soubory modů
@@ -24,13 +48,7 @@ library-search-again = Hledat znovu
 library-gameinfo-reset-title = Deadlock byl aktualizován. Mody jsou vypnuté
 library-gameinfo-reset-text = Aktualizace odstranila z gameinfo.gi řádky pro mody. Deadlock se spouští bez modů, dokud nestisknete Opravit.
 library-gameinfo-fix-now = Opravit
-library-running-what = Deadlock běží
-library-running-why = Vaše změny se použijí, až hru zavřete.
 library-pending = Čekající změny
-library-switch-what = Profil { $name } ještě není ve hře
-library-switch-why = Ve hře je stále { $applied }. Použijte { $name } hned, nebo stiskněte Hrát. Profil se použije a hra se spustí.
-library-switch-why-first = Použijte { $name } hned, nebo stiskněte Hrát. Profil se použije a hra se spustí.
-library-review-switch = Zobrazit přepnutí
 library-applying-what = Používá se profil { $name }…
 library-applying-why = Můžete dál procházet. Hrát bude zase k dispozici, až to skončí.
 library-applying-step = Krok { $done } z { $total }
@@ -40,53 +58,24 @@ library-applying-both = Propojeno souborů: { $linked }, zkopírováno: { $copie
 library-applying-left-seconds = Zbývá asi { $seconds } s
 library-applying-left-minutes = Zbývá asi { $minutes } min { $seconds } s
 library-show = Zobrazit
-library-tab-all = Vše
-library-tab-enabled = Zapnuté
-library-tab-disabled = Vypnuté
-library-tab-updates = Aktualizace
-library-tab-conflicts = Konflikty
-library-tab-local = Místní
-library-search = Hledat v knihovně
+library-search = Najít mod
 library-search-clear = Vymazat hledání
-library-higher-wins = Když dva mody mění stejný soubor, vyhrává ten výš v seznamu.
 library-reorder-hint = Pořadí: přetáhněte úchyt, nebo na něj přesuňte fokus a stiskněte mezerník
-library-list-label = Mody v profilu { $name } podle priority
 library-toggle = { $name } zapnut
 library-toggle-missing = Deadlock nebyl nalezen. Vyberte složku hry, abyste mohli použít změny
 library-grip = Přesunout { $name }, pozice { $position } z { $total }
 library-more = Další akce pro { $name }
-library-show-variants = Zobrazit varianty
-library-hide-variants = Skrýt varianty
-library-show-addons = Zobrazit doplňky
-library-hide-addons = Skrýt doplňky
 library-live-picked = { $name } zvednut, pozice { $position } z { $total }. ↑ ↓ přesouvá, mezerník pustí, Esc zruší.
 library-live-moved = { $name }, pozice { $position } z { $total }.
 library-live-moved-grabbed = { $name }, pozice { $position } z { $total }. Mezerník pustí, Esc zruší.
 library-live-dropped = { $name } puštěn na pozici { $position } z { $total }.
 library-live-back = { $name } je zpět na pozici { $position } z { $total }.
 library-live-drag = Pusťte a { $name } se umístí nad { $above }, na pozici { $position } z { $total }.
-library-badge-pending = Čeká
-library-badge-damaged = Poškozené soubory
-library-badge-update = Dostupná aktualizace
-library-badge-wins = Konflikt · vyhrává
-library-badge-loses = Konflikt · prohrává
-library-badge-variants = Variant: { $count }
-library-badge-local = Místní
-library-badge-copied = Zkopírován · +{ $size }
-library-local = Místní
 library-unknown-author = Neznámý autor
 library-gamebanana = GameBanana
-library-from-disk = z počítače
-library-addons-sub = + doplňků: { $count }
 library-variants = Varianty
-library-variants-downloaded = Staženo: { $count }
 library-active = Aktivní
-library-select-to-switch = Vyberte pro přepnutí
-library-parts = Soubory tohoto modu
-library-main-files = Hlavní soubory
 library-from = z { $archive }
-library-on-with-mod = Zapíná se s modem · { $size }
-library-remove-addon = Odebrat doplněk
 library-toast-enabled = { $name } zapnut
 library-toast-disabled = { $name } vypnut
 library-toast-variant = { $name }: přepnuto na { $variant }
@@ -94,29 +83,35 @@ library-empty-title = Knihovna je prázdná
 library-empty-text = Nainstalujte mody z katalogu, nebo přidejte soubory .vpk, .zip, .7z či .rar ze svého počítače. Soubory můžete také přetáhnout do tohoto okna.
 library-empty-local-text = V místním režimu je katalog vypnutý. Přidejte soubory .vpk, .zip, .7z či .rar ze svého počítače, nebo je přetáhněte do tohoto okna.
 library-browse = Procházet katalog
-library-no-match-title = Žádné mody
-library-no-match-text = Této kartě a hledání neodpovídá žádný mod. Zkuste jinou kartu nebo vymažte hledání.
+library-no-match-title = Nic se nenašlo
+library-no-match-text = Zkuste jiné slovo nebo jiný filtr.
 
 ## Mod details
-library-details = Podrobnosti modu
-library-open-mod-page = Otevřít stránku modu
+library-open-mod-page = Stránka modu
 library-close-details = Zavřít podrobnosti
-library-enabled-in = Zapnut v profilu { $profile }
-library-position = Pozice { $position } z { $total }
+library-is-on = Zapnutý
+library-place = , { $place }. v pořadí
+library-is-off = Vypnutý
+library-files-together = Mění různé věci, takže fungují společně.
+library-delete-file = Smazat tento soubor
+library-up-to-date = { $version }, nic novějšího zatím není
+library-others = Ostatní mody
+library-no-overlaps = S žádným se nepřekrývá
+library-show-overlaps = Zobrazit překrytí
+library-overlaps = Překrytí
+library-close-overlaps = Zavřít překrytí
+library-no-overlaps-title = Žádná překrytí
 library-move-top = Přesunout úplně nahoru
 library-move-up = Přesunout výš
 library-move-down = Přesunout níž
 library-version = Verze
 library-no-version = Verze neuvedena
-library-from-gamebanana = Z GameBanana
 library-imported = Přidán z počítače
 library-newer-in-library = V knihovně je novější verze.
 library-switch-to = Přepnout na
 library-delete-old = Smazat staré verze
-library-no-older = Žádné starší verze nejsou uložené
 library-older = Uložené starší verze: { $count } · { $size }
-library-files = Soubory
-library-on-disk = { $size } na disku
+library-files = Soubory tohoto modu
 library-linked = Propojeno · bez místa navíc na disku
 library-copied = Zkopírováno · { $size } místa navíc na disku
 library-not-in-game = Mimo složku hry
@@ -131,17 +126,11 @@ library-link-not-a-page = Toto není stránka modu na GameBanana. Vložte adresu
 library-link-removed = Tento mod už na GameBanana není.
 library-link-failed = Stránku se nepodařilo načíst. Zkontrolujte adresu a zkuste to znovu.
 library-imported-from = Importováno z
-library-no-conflicts = Žádné konflikty s jinými zapnutými mody
-library-conflict-wins = Vyhrává nad { $name } · souborů: { $count }
-library-conflict-loses = Prohrává s { $name } · souborů: { $count }
-library-show-conflicts = Zobrazit konflikty
-library-delete-mod = Smazat mod…
+library-delete-mod = Smazat mod
 library-open-folder = Otevřít složku
 
-## Conflicts (C1)
+## Overlaps (C1)
 library-conflicts-sub = Dva zapnuté mody mění stejné soubory hry. Vyhrává ten výš v seznamu.
-library-close-conflicts = Zavřít konflikty
-library-no-conflicts-title = Žádné konflikty
 library-wins = Vyhrává
 library-loses = Prohrává
 library-off = Vypnuto
@@ -160,7 +149,7 @@ library-identical = Shodné soubory (stejný kontrolní součet) nejsou konflikt
 
 ## D6 Delete mod
 library-d6-title = Smazat „{ $name }“?
-library-d6-files-title = Smazat staré verze „{ $name }“?
+library-d6-files-title = Smazat soubory modu „{ $name }“?
 library-d6-what = Souborů: { $count } · { $size }.
 library-d6-profiles = Používá se v profilech ({ $count }): { $names }. Bude z nich odebrán i ze složky hry.
 library-d6-no-profiles = Žádný profil ho nepoužívá.
@@ -176,7 +165,6 @@ library-deleted-files = Smazáno souborů z { $name }: { $count }
 
 ## A skin whose hero model was made before the game update of 16 October 2026 (the camera breaks with it)
 
-library-badge-camera = Stará kamera
 library-camera = Kamera
 library-camera-old-title = Stará kamera
 library-camera-old-text = Tento skin vznikl před aktualizací hry z 16. října 2026. S ním je kamera uvnitř hrdiny a přestane ho sledovat.

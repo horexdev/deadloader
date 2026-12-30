@@ -8,7 +8,7 @@
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import X from '@lucide/svelte/icons/x';
   import type { ModView, Pending, PendingChange } from '../../lib/api';
-  import { Button, Count, EmptyState } from '../../lib/components';
+  import { Button, Count, EmptyState, panel } from '../../lib/components';
   import { formatNumber, formatTime, t } from '../../i18n';
   import FolderFiles from './FolderFiles.svelte';
   import { fileLabel, versionText, type Context } from './model';
@@ -31,6 +31,8 @@
 
   const { pending, mods, ctx, profile, running, missing, applying, onclose, onrevert, ondiscard, onapply, onundoall }: Props =
     $props();
+
+  const attach = panel({ onclose: () => onclose() });
 
   const KINDS = ['enable', 'disable', 'order', 'variant', 'version'] as const;
 
@@ -109,7 +111,7 @@
   }
 </script>
 
-<div class="panel dl-split__main" role="dialog" aria-labelledby="pending-title">
+<div class="panel dl-split__main" role="dialog" tabindex="-1" aria-labelledby="pending-title" {@attach attach}>
   <div class="head">
     <h2 id="pending-title">{mode === 'applied' ? t('library-applied-title') : t('library-pending')}</h2>
     {#if mode !== 'applied' && mode !== 'empty'}<Count value={formatNumber(count)} />{/if}
@@ -243,6 +245,15 @@
     border-radius: 12px;
     box-shadow: var(--shadow-3);
     overflow: hidden;
+  }
+
+  .panel:focus {
+    outline: none;
+  }
+
+  .panel:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 
   .head {

@@ -87,4 +87,23 @@ describe('RowMenu', () => {
     expect(remove).not.toHaveBeenCalled();
     expect(one(target, '[role="menu"]')).toBeTruthy();
   });
+
+  it('leaves the tab order with its row, and separates groups with a line', () => {
+    const items = [
+      { label: 'Up', icon: Pencil, onchoose: vi.fn() },
+      { label: 'Mod page', icon: Pencil, line: true, onchoose: vi.fn() },
+      { label: 'Delete', icon: Trash, danger: true, onchoose: vi.fn() },
+    ];
+    const { target } = render(RowMenu, { label: 'More actions', items, tabindex: -1 });
+    const trigger = one<HTMLButtonElement>(target, 'button[aria-haspopup="menu"]');
+    expect(trigger.tabIndex).toBe(-1);
+    click(trigger);
+    expect(all(target, '[role="menu"] > *').map((e) => e.getAttribute('role'))).toEqual([
+      'menuitem',
+      'separator',
+      'menuitem',
+      'separator',
+      'menuitem',
+    ]);
+  });
 });

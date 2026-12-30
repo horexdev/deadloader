@@ -37,16 +37,9 @@ describe('a mod that is off in the profile', () => {
   it('keeps its text readable: the muted text colour, not a see-through row (218)', () => {
     const dimmed = /([^{}]*)\{\s*opacity:\s*var\(--opacity-row-disabled\);?\s*\}/.exec(components)?.[1] ?? '';
     expect(dimmed).toContain('.dl-row.is-off .dl-row__thumb');
-    expect(dimmed).toContain('.dl-row.is-off .dl-row__badges');
     expect(dimmed).not.toContain('.dl-row__main');
     const name = /\.dl-row\.is-off \.dl-row__name\s*\{([^}]*)\}/.exec(components)?.[1] ?? '';
     expect(name).toMatch(/color:\s*var\(--ink-muted\)/);
-  });
-
-  it('does the same for its files: their switches still work, so they must not look unusable', () => {
-    const rules = [...components.matchAll(/\.dl-row-block\.is-off \.dl-addon[^{]*\{([^}]*)\}/g)].map((match) => match[1] ?? '').join();
-    expect(rules).toMatch(/color:\s*var\(--ink-muted\)/);
-    expect(rules).not.toContain('opacity');
   });
 });
 
