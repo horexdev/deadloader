@@ -65,6 +65,20 @@ describe('the catalog model', () => {
     expect(fileAction({ fileId: 42, modId: 700_000, mod: undefined, updates: null, tasks: [] })).toEqual({ kind: 'install' });
   });
 
+  it('offers to switch on a downloaded part that is off', () => {
+    const mod = libraryMod(0, true);
+    const [first, second] = mod.files;
+    mod.variant_groups = [];
+    mod.add_ons = [[first?.id ?? '', true], [second?.id ?? '', false]];
+    const query = { fileId: second?.remote_file_id ?? 0, modId: 700_000, mod, updates: null, tasks: [] };
+    expect(fileAction(query)).toEqual({ kind: 'switch', file: second?.id });
+    mod.add_ons = [[first?.id ?? '', true], [second?.id ?? '', true]];
+    expect(fileAction(query)).toEqual({ kind: 'installed' });
+    // The profile doesn't use the mod at all: its own switch in the Library turns it on.
+    mod.add_ons = [[first?.id ?? '', false], [second?.id ?? '', false]];
+    expect(fileAction(query)).toEqual({ kind: 'installed' });
+  });
+
   it('shows a running download of the file with its progress', () => {
     const task: TaskSnapshot = {
       id: 3,

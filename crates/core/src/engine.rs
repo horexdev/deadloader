@@ -411,7 +411,7 @@ pub fn scan_installation(
     scan(fs, &addons_path(game_root), &applied)
 }
 
-/// The profile's files in priority order: per entry its chosen variants, then its add-ons.
+/// The profile's files in priority order, as its entries list them (the session puts them in order first).
 fn resolve(
     manifest: &Manifest,
     profile: &Profile,

@@ -76,6 +76,11 @@ export function fileAction({ fileId, modId, mod, updates, tasks }: FileQuery): F
     if (variant) {
       return { kind: 'switch', file: variant.id };
     }
+    // None of the listed file's own files is in use; with another part of the mod in use, this part is off.
+    const part = files.find((file) => mod.add_ons.some(([id]) => id === file.id));
+    if (part && mod.files.some((file) => isActive(mod, file.id))) {
+      return { kind: 'switch', file: part.id };
+    }
     if (files.length > 0) {
       return { kind: 'installed' };
     }
