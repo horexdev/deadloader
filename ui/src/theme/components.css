@@ -601,7 +601,7 @@
 .dl-sidebar__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); height: 64px; padding: 0 var(--space-2) 0 var(--space-4); }
 .dl-sidebar__lockup { display: block; height: 32px; width: auto; }
 .dl-sidebar__appicon { display: block; width: 32px; height: 32px; }
-.dl-sidebar__nav { display: grid; gap: 2px; padding: var(--space-2); align-content: start; flex: 1; min-height: 0; overflow: auto; }
+.dl-sidebar__nav { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); align-content: start; flex: 1; min-height: 0; overflow: auto; }
 .dl-nav-item {
   position: relative; display: flex; align-items: center; gap: var(--space-3);
   min-height: 40px; padding: var(--space-2) var(--space-3);
@@ -619,11 +619,16 @@
 .dl-nav-item[aria-disabled="true"] { color: var(--ink-disabled); background: transparent; cursor: not-allowed; }
 .dl-nav-item__dot { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--ink); flex: none; }
 .dl-nav-item__dot--quiet { background: var(--ink-subtle); }
-.dl-sidebar__foot { display: grid; gap: var(--space-2); padding: var(--space-3); border-top: 1px solid var(--line); }
+.dl-sidebar__foot { display: grid; gap: var(--space-2); padding: var(--space-3); }
 .dl-sidebar__foot .dl-btn--play { width: 100%; }
+/* A low window: everything fits, with both buttons of the profile, when the items are as high as the rail's. */
+@media (max-height: 680px) {
+  .dl-sidebar .dl-nav-item { min-height: 36px; }
+  .dl-sidebar__foot { padding-block: var(--space-2); }
+}
 /* A small window at a large zoom (decision 217): the whole sidebar scrolls, so every item stays reachable. */
-@media (max-height: 460px) {
-  .dl-sidebar { overflow-y: auto; }
+@media (max-height: 599px) {
+  .dl-sidebar { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
   .dl-sidebar__nav { flex: none; overflow: visible; }
 }
 /* A narrow window at a large zoom: the name of a mod matters more than its badges, which would push it out. */
@@ -638,13 +643,20 @@
 .dl-profile:hover { background: var(--surface-hover); }
 .dl-profile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dl-profile__name { font: var(--type-body-strong); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dl-profile__state { grid-column: 1; font: var(--type-caption); color: var(--active-text); }
+.dl-profile__state { grid-column: 1; font: var(--type-body-sm); color: var(--active-text); }
 .dl-profile__state--pending { color: var(--warning); }
 .dl-profile .dl-icon { grid-row: 1 / 3; grid-column: 2; color: var(--ink-muted); }
-.dl-game-status { display: flex; align-items: center; gap: var(--space-2); font: var(--type-caption); color: var(--ink-muted); padding: 0 var(--space-1); }
-.dl-game-status__dot { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--success); flex: none; }
-.dl-game-status--running .dl-game-status__dot { background: var(--warning); }
-.dl-game-status--missing .dl-game-status__dot { background: var(--danger); }
+.dl-profile:not(:has(.dl-profile__state)) .dl-icon { grid-row: 1; }
+/* What waits to go into the game: two buttons under the profile, there only while something waits. */
+.dl-waiting { display: grid; gap: var(--space-2); }
+/* One line about the game and the network; each part leads to its place. */
+.dl-status { margin: 0; padding: var(--space-1); font: var(--type-body-sm); color: var(--ink-subtle); }
+.dl-status a { padding: var(--space-1) 0; color: inherit; text-decoration: none; border-radius: var(--radius-xs); }
+.dl-status a:hover { color: var(--ink); text-decoration: underline; }
+.dl-status a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dl-status a[data-state="running"], .dl-status a[data-state="local"] { color: var(--ink-muted); }
+.dl-status a[data-state="missing"] { color: var(--danger); }
+.dl-status a[data-state="offline"] { color: var(--warning); }
 
 /* Rail: below sidebar-auto-collapse, or collapsed by the user */
 .dl-sidebar--rail { width: var(--sidebar-rail-w); }
@@ -656,40 +668,19 @@
 .dl-sidebar--rail .dl-sidebar__foot { padding: var(--space-2) var(--space-1); justify-items: center; }
 .dl-sidebar--rail .dl-btn--play { width: var(--control-lg); padding: 0; }
 .dl-sidebar--rail .dl-btn--play .dl-btn__label { display: none; }
+.dl-sidebar--rail .dl-sidebar__foot .dl-nav-item { width: var(--control-lg); }
+/* Beside the scrollbar of a low window there is room for the buttons and nothing more. */
+@media (max-height: 599px) {
+  .dl-sidebar--rail .dl-sidebar__foot { padding-inline: 0; }
+}
+.dl-profile-icon[data-state="applied"] { color: var(--active-text); }
+.dl-profile-icon[data-state="pending"] { color: var(--warning); }
+.dl-status-icon[data-state="missing"] { color: var(--danger); }
+.dl-status-icon[data-state="offline"] { color: var(--warning); }
 /* Overlay: the expanded sidebar opened from the rail below sidebar-auto-collapse */
 .dl-sidebar--overlay { position: absolute; top: 0; left: 0; bottom: 0; z-index: var(--z-sidebar-overlay); box-shadow: var(--shadow-3); border-right-color: var(--line-strong); animation: dl-sidebar-in var(--duration-slow) var(--ease-standard); }
 .dl-sidebar-scrim { position: absolute; inset: 0; z-index: calc(var(--z-sidebar-overlay) - 1); background: var(--scrim); }
 @keyframes dl-sidebar-in { from { transform: translateX(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
-
-/* Network status + activity (Sidebar foot): online / offline / local mode on every screen, opens Activity */
-.dl-net {
-  --net-tint: var(--success);
-  position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%;
-  min-height: 32px; padding: var(--space-1) var(--space-2);
-  font: var(--type-caption); color: var(--ink-muted); text-align: left;
-  background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-.dl-net:hover, .dl-net.is-hover { background: var(--surface-hover); color: var(--ink); }
-.dl-net:active, .dl-net.is-active { background: var(--surface-pressed); }
-.dl-net:focus-visible, .dl-net.is-focus { outline: 2px solid var(--focus); outline-offset: -2px; }
-.dl-net__icon { position: relative; display: grid; place-items: center; color: var(--net-tint); flex: none; }
-.dl-net__label { flex: 1; min-width: 0; }
-.dl-net__label b { font-weight: 600; color: var(--net-tint); }
-.dl-net__activity { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--ink-subtle); font: var(--type-caption); }
-.dl-net__activity .dl-icon { width: 14px; height: 14px; }
-.dl-net[data-active="true"] .dl-net__activity { color: var(--ink); }
-.dl-net--offline { --net-tint: var(--warning); }
-.dl-net--local { --net-tint: var(--info); }
-.dl-net--offline .dl-net__label, .dl-net--local .dl-net__label { color: var(--ink); }
-/* Rail: icon only, activity becomes a corner dot */
-.dl-sidebar--rail .dl-net { justify-content: center; padding: var(--space-2) 0; width: 40px; }
-.dl-sidebar--rail .dl-net__label, .dl-sidebar--rail .dl-net__activity { display: none; }
-.dl-sidebar--rail .dl-net[data-active="true"] .dl-net__icon::after {
-  content: ""; position: absolute; top: -3px; right: -4px; width: 7px; height: 7px;
-  border-radius: var(--radius-pill); background: var(--ink); box-shadow: 0 0 0 2px var(--bg-chrome);
-}
-.dl-sidebar--rail .dl-net--offline, .dl-sidebar--rail .dl-net--local { background: var(--surface); box-shadow: inset 0 0 0 1px var(--net-tint); }
 
 /* ───────── Path with full-path tooltip ───────── */
 .dl-path { position: relative; display: inline-flex; max-width: 100%; min-width: 0; vertical-align: middle; }
