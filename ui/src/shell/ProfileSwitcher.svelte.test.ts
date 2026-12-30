@@ -45,14 +45,21 @@ describe('the sidebar’s profile switcher', () => {
   it('says which profile is in the game, and that the selected one isn’t yet, in the words of the rest', async () => {
     const { app, target } = await open();
     const states = () => all(target, '[role="option"]').map((o) => o.querySelector('.state')?.textContent ?? '');
-    expect(states()).toEqual(['In the game', '', '', '']);
+    expect(states()).toEqual(['In the game', '', '', 'In the game on E:']);
     app.library = { ...(app.library as NonNullable<typeof app.library>), selected_profile: 'Evening', pending: true, pending_count: 1 };
     flushSync();
-    expect(states()).toEqual(['In the game', 'Not in the game yet', '', '']);
+    expect(states()).toEqual(['In the game', 'Not in the game yet', '', 'In the game on E:']);
     // Edits of the profile that is in the game wait too: the same words as under its name in the sidebar.
     app.library = { ...app.library, selected_profile: 'Default', pending_count: 2 };
     flushSync();
-    expect(states()).toEqual(['Not in the game yet', '', '', '']);
+    expect(states()).toEqual(['Not in the game yet', '', '', 'In the game on E:']);
+    // The selected one in the other game folder, as its row on the Profiles screen says it.
+    app.library = { ...app.library, selected_profile: 'Sasha', pending_count: 0 };
+    flushSync();
+    expect(states()).toEqual(['In the game', '', '', 'In the game on E:']);
+    app.library = { ...app.library, pending_count: 1 };
+    flushSync();
+    expect(states()).toEqual(['In the game', '', '', 'Not in the game on E: yet']);
   });
 
   it('selects another profile without applying it (F6)', async () => {

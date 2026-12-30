@@ -36,6 +36,17 @@ describe('Dialog', () => {
     expect(one(dialog, '.dl-dialog__foot .go')).toBeTruthy();
   });
 
+  it('keeps the browser from going to another page under it, wherever the focus is', () => {
+    const back = () => keydown(document.body, 'ArrowLeft', { altKey: true });
+    expect(back()).toBe(true);
+    const { instance } = render(Dialog, { title: 'Open this link?', children: body, footer: plainFooter, oncancel: vi.fn() });
+    expect(back()).toBe(false);
+    expect(keydown(document.body, 'ArrowRight', { altKey: true })).toBe(false);
+    expect(keydown(document.body, 'ArrowLeft')).toBe(true);
+    destroy(instance);
+    expect(back()).toBe(true);
+  });
+
   it('uses the alertdialog role, the danger look and the size classes', () => {
     const { target } = render(Dialog, {
       title: 'Delete “Faun Celeste”?',

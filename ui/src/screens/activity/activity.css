@@ -51,7 +51,8 @@
 .act-table { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; background: var(--bg-app); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .act-table--center { justify-content: center; }
 .act-table--center .dl-empty { max-width: 500px; margin: 0 auto; }
-.act-head { display: grid; align-items: center; column-gap: 8px; flex: none; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); font: var(--type-caption-strong); color: var(--ink-subtle); white-space: nowrap; }
+/* The names end where the rows do: before the scrollbar, when the rows have one. */
+.act-head { display: grid; align-items: center; column-gap: 8px; flex: none; height: 32px; padding: 0 calc(100% - var(--rows-w, 100%) + 8px) 0 8px; border-bottom: 1px solid var(--line); font: var(--type-caption-strong); color: var(--ink-subtle); white-space: nowrap; }
 .act-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .act-body .dl-empty { padding: 32px 16px; }
 .act-row { display: grid; align-items: center; column-gap: 8px; height: var(--row-h-compact); padding: 0 8px; border-bottom: 1px solid var(--line); font: var(--type-body-sm); color: var(--ink-muted); white-space: nowrap; cursor: pointer; outline: none; }

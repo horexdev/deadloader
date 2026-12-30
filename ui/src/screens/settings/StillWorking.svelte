@@ -1,5 +1,6 @@
-<!-- In the foot of a dialog that can't be left while it works (D7, D8): after a moment it says that the work goes on.
-     Render it with the dialog: its room is kept from the start, so nothing moves when the line appears. -->
+<!-- In the foot of a dialog that can't be left while it works (D7, D8, the reset): after a moment it says that the
+     work goes on. Render it with the dialog: its room is kept from the start, so nothing moves when the line appears.
+     In every language it fits two lines from the size `md` on. -->
 <script lang="ts">
   import { t } from '../../i18n';
 

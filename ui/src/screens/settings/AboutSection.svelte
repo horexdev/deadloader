@@ -11,6 +11,7 @@
   import { maintenance, type About } from '../../lib/api';
   import type { AppState } from '../../lib/app.svelte';
   import { openLink } from '../../lib/links';
+  import { once } from '../../lib/once';
   import { notice } from '../../lib/notice.svelte';
   import { LANGUAGE_NAMES, formatDate, formatSize, isLang, t } from '../../i18n';
   import Group from './Group.svelte';
@@ -32,6 +33,8 @@
   function link(url: string): void {
     openLink(url).catch((error: unknown) => app.fail(error));
   }
+
+  const pressOpen = once(() => maintenance.openFolder({ place: 'data' }).catch((error: unknown) => app.fail(error)));
 
   function copy(value: string): void {
     navigator.clipboard
@@ -182,7 +185,7 @@
       <Button
         icon={FolderOpen}
         label={t('settings-open-folder')}
-        onclick={() => maintenance.openFolder({ place: 'data' }).catch((error: unknown) => app.fail(error))}
+        onclick={() => void pressOpen()}
       />
     {/snippet}
     {#snippet full()}

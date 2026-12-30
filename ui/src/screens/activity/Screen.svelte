@@ -38,6 +38,7 @@
   import { activity, type FileOp, type LogEntry } from '../../lib/api';
   import { app } from '../../lib/app.svelte';
   import Notices from '../../shell/Notices.svelte';
+  import { once } from '../../lib/once';
   import { router } from '../../lib/router.svelte';
   import { formatNumber, t } from '../../i18n';
   import Details from './Details.svelte';
@@ -91,6 +92,8 @@
   let search: SearchField | undefined = $state();
   let list: VirtualGrid<Row> | undefined = $state();
   let activeIndex = $state(0);
+  /** The rows' width: the table's without its scrollbar, when it has one. */
+  let rowsWidth = $state(0);
 
   const masking = $derived(app.settings?.logs?.mask_user_path !== false);
   const local = $derived(app.settings?.catalog?.enabled === false);
@@ -231,6 +234,8 @@
     }
   }
 
+  const pressOpenLogs = once(openLogs);
+
   async function openLogs() {
     try {
       await activity.openFolder();
@@ -282,7 +287,7 @@
         <h1 class="act-title">{t('activity-title')}</h1>
         {#if innerHeight >= 700}<p class="act-sub">{t('activity-sub', { days: retention })}</p>{/if}
       </div>
-      <button type="button" class="dl-btn dl-btn--ghost" onclick={() => void openLogs()}
+      <button type="button" class="dl-btn dl-btn--ghost" onclick={() => void pressOpenLogs()}
         ><FolderOpen class="dl-icon" />{t('activity-open-logs')}</button
       >
     </div>
@@ -441,7 +446,7 @@
       {@const aria = t(`activity-${view.tab === 'network' ? 'net' : view.tab}-aria`)}
       {@const grid = view.tab === 'network' ? gridNet : view.tab === 'files' ? gridFiles : gridApp}
       <div class="act-table" aria-label={aria}>
-        <div class="act-head" style:grid-template-columns={grid} aria-hidden="true">
+        <div class="act-head" style:grid-template-columns={grid} style:--rows-w={rowsWidth > 0 ? `${rowsWidth}px` : undefined} aria-hidden="true">
           {#if view.tab === 'network'}
             <span class="act-c"><span class="dl-visually-hidden">{t('activity-c-redirects')}</span></span>
             {@render column('time')}
@@ -475,6 +480,7 @@
             <VirtualGrid
               bind:this={list}
               bind:activeIndex
+              bind:width={rowsWidth}
               items={rows}
               key={(row) => rowKey(row)}
               itemHeight={ROW_H_COMPACT}
@@ -496,7 +502,7 @@
       {masking}
       over={narrow}
       onclose={() => view.select(null)}
-      onopenlogs={() => void openLogs()}
+      onopenlogs={() => void pressOpenLogs()}
       onsettings={() => router.go('settings')}
     />
   {/if}
